@@ -1055,11 +1055,11 @@ body.page-datos-cliente #login-desktop {
 .user-scrim {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, .45);
+  background: rgba(0, 0, 0, 0.42);
   opacity: 0;
   pointer-events: none;
-  transition: opacity .2s ease;
-  z-index: 90;
+  transition: opacity 0.28s cubic-bezier(0.2, 0, 0, 1);
+  z-index: 10010;
 }
 
 .user-scrim.open {
@@ -1068,52 +1068,68 @@ body.page-datos-cliente #login-desktop {
 }
 
 /* =====================================================
-   DRAWER — MATERIAL 3 (ANTI DESBORDE)
+   MODAL NAVIGATION DRAWER — MATERIAL 3 (PC + MÓVIL)
 ===================================================== */
 .user-drawer {
   position: fixed;
-  top: 80px;
-  right: 16px;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  left: auto;
 
-  width: min(360px, calc(100% - 24px));
+  width: min(340px, 84vw);
   max-width: 360px;
-  max-height: calc(100vh - 100px);
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
 
-  background: #16181a;
-  color: #fff;
-  border-radius: 24px;
+  background: #FFFFFF;
+  color: #2B2B2B;
+  border-radius: 16px 0 0 16px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
 
   box-shadow:
-    0 18px 40px rgba(0, 0, 0, .75),
-    0 0 0 1px rgba(255, 255, 255, .04);
+    0 8px 32px rgba(0, 0, 0, 0.18),
+    0 2px 8px rgba(0, 0, 0, 0.08);
 
   contain: layout paint;
-  will-change: transform, opacity;
+  will-change: transform;
 
-  transform: translateX(120%);
-  opacity: 0;
+  transform: translateX(104%);
+  opacity: 1;
+  visibility: hidden;
   pointer-events: none;
 
   transition:
-    transform .28s cubic-bezier(.2, 0, 0, 1),
-    opacity .2s ease;
+    transform 0.3s cubic-bezier(0.2, 0, 0, 1),
+    visibility 0.3s;
 
-  z-index: 200;
+  z-index: 10020;
 }
 
 .user-drawer.open {
   transform: translateX(0);
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
+}
+
+.drawer-top-fixed {
+  flex-shrink: 0;
+  background: #FFFFFF;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) 12px 0 12px;
+  z-index: 2;
 }
 
 .drawer-scroll {
   overflow-y: auto;
   flex: 1;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 4px 12px calc(env(safe-area-inset-bottom, 0px) + 16px) 12px;
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
@@ -1122,14 +1138,41 @@ body.page-datos-cliente #login-desktop {
   display: none;
 }
 
-@media (max-width: 900px) {
-  .user-drawer {
-    left: 12px;
-    right: 12px;
-    width: auto;
-    max-width: none;
-    max-height: calc(100vh - 80px);
-  }
+.drawer-mobile-headline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 4px 4px 8px 16px;
+}
+
+.drawer-brand-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #377b4c;
+  letter-spacing: -0.01em;
+}
+
+.drawer-close-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: #6B6B6B;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.18s ease;
+}
+
+.drawer-close-btn:hover {
+  background: #F5F7F6;
+}
+
+.drawer-close-btn:active {
+  background: rgba(55, 123, 76, 0.10);
 }
 
 /* =====================================================
@@ -1140,18 +1183,15 @@ body.page-datos-cliente #login-desktop {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 14px 18px;
-  margin: 12px 12px;
-  border-radius: 18px;
-  background: linear-gradient(180deg,
-      rgba(255, 255, 255, 0.04),
-      rgba(255, 255, 255, 0.02));
-  color: #fff;
+  margin: 8px 4px 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #F5F7F6;
+  color: #2B2B2B;
   text-decoration: none;
   cursor: pointer;
-  box-shadow:
-    0 10px 28px rgba(0, 0, 0, 0.45),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  border: 1px solid #E0E0E0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
   transition:
     transform .2s cubic-bezier(.2, 0, 0, 1),
     box-shadow .2s ease,
@@ -1159,8 +1199,8 @@ body.page-datos-cliente #login-desktop {
 }
 
 .drawer-notification:hover {
-  transform: translateY(-2px);
-  background: rgba(255, 255, 255, 0.06);
+  transform: translateY(-1px);
+  background: #ebf2ee;
 }
 
 .drawer-notification:active {
@@ -1183,8 +1223,8 @@ body.page-datos-cliente #login-desktop {
   align-items: center;
   justify-content: center;
   box-shadow:
-    0 6px 18px rgba(215, 38, 56, 0.55),
-    inset 0 0 0 2px rgba(255, 255, 255, 0.18);
+    0 6px 18px rgba(215, 38, 56, 0.35),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.25);
 }
 
 .drawer-notification-icon i {
@@ -1200,64 +1240,59 @@ body.page-datos-cliente #login-desktop {
 #drawer-notification-title {
   font-size: 15px;
   font-weight: 600;
+  color: #2B2B2B;
 }
 
 #drawer-notification-time {
   font-size: 12px;
-  opacity: .7;
+  color: #6B6B6B;
 }
 
 #drawer-notification-message {
   margin-top: 4px;
   font-size: 13px;
-  opacity: .85;
-}
-
-@media (max-width: 900px) {
-  .drawer-notification {
-    padding: 12px 14px;
-  }
+  color: #6B6B6B;
 }
 
 /* =====================================================
-   PERFIL — AVATAR PREMIUM FLOTANTE (BLINDADO)
+   PERFIL — DRAWER HEADER (M3)
 ===================================================== */
+.drawer-header {
+  padding: 4px 4px 8px;
+}
+
 .user-drawer-profile-link {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 16px 18px;
-
-  max-height: 88px;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 16px;
+  background: #F5F7F6;
+  color: #2B2B2B;
   overflow: hidden;
   flex-shrink: 0;
-
   text-decoration: none;
-  color: inherit;
+  transition: background 0.18s ease;
 }
 
-/* =========================
-   CONTENEDOR AVATAR
-========================= */
+.user-drawer-profile-link:hover {
+  background: #ebf2ee;
+}
+
 .user-drawer-avatar {
-  width: 52px;
-  height: 52px;
-  min-width: 52px;
-  min-height: 52px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
 
   border-radius: 50% !important;
-  /* 🔑 blindaje */
   overflow: hidden !important;
-  /* 🔑 blindaje */
 
   background: #f0f0f0;
   border: none;
   padding: 0 !important;
 
-  box-shadow:
-    0 10px 26px rgba(0, 0, 0, 0.28),
-    0 4px 12px rgba(0, 0, 0, 0.18);
-
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   flex-shrink: 0;
   position: relative;
 
@@ -1266,19 +1301,11 @@ body.page-datos-cliente #login-desktop {
     box-shadow .22s ease;
 }
 
-/* =========================
-   HOVER SUAVE (PC)
-========================= */
 .user-drawer-profile-link:hover .user-drawer-avatar {
-  transform: translateY(-3px) scale(1.03);
-  box-shadow:
-    0 16px 36px rgba(0, 0, 0, 0.35),
-    0 6px 18px rgba(0, 0, 0, 0.22);
+  transform: scale(1.03);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
 }
 
-/* =========================
-   IMAGEN AVATAR
-========================= */
 .user-drawer-avatar img {
   width: 100% !important;
   height: 100% !important;
@@ -1303,38 +1330,35 @@ body.page-datos-cliente #login-desktop {
 }
 
 #drawer-name {
-  font-size: 15px;
+  color: #2B2B2B;
+  font-size: 14px;
   font-weight: 600;
+  line-height: 1.3;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 #drawer-email {
-  font-size: 13px;
-  opacity: .7;
+  color: #6B6B6B;
+  opacity: 1;
+  font-size: 12px;
+  line-height: 1.3;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* =====================================================
-   FLECHA PERFIL DRAWER — VERDE
-===================================================== */
-.user-drawer-arrow {
+.user-drawer-profile-link .material-symbols-outlined {
   margin-left: auto;
-  font-size: 22px;
-  color: var(--verde);
-  /* 🔑 VERDE */
-  opacity: 0.85;
+  font-size: 20px;
+  color: #377b4c;
   flex-shrink: 0;
-  transition: transform .2s ease, opacity .2s ease;
+  transition: transform .2s ease;
 }
 
-/* Hover elegante */
-.user-drawer-profile-link:hover .user-drawer-arrow {
+.user-drawer-profile-link:hover .material-symbols-outlined {
   transform: translateX(2px);
-  opacity: 1;
 }
 
 /* =========================
@@ -1346,12 +1370,10 @@ body.page-datos-cliente #login-desktop {
   box-sizing: border-box;
 }
 
-/* Header del drawer */
 .user-drawer-header {
   padding: 20px 18px;
 }
 
-/* Nombre */
 .user-drawer-name {
   margin: 0 !important;
   line-height: 1.25 !important;
@@ -1359,7 +1381,6 @@ body.page-datos-cliente #login-desktop {
   font-weight: 600;
 }
 
-/* Email */
 .user-drawer-email {
   margin: 4px 0 0 !important;
   line-height: 1.15 !important;
@@ -1367,80 +1388,117 @@ body.page-datos-cliente #login-desktop {
   opacity: 0.85;
 }
 
-/* Evita herencia de formularios */
 .user-drawer p,
 .user-drawer label {
   margin: 0 !important;
 }
 
 /* =====================================================
-   ITEMS DRAWER
+   SUBENCABEZADOS E ITEMS DRAWER (M3)
 ===================================================== */
-.user-drawer-item {
-  padding: 12px 18px;
+.drawer-section-label {
+  display: block;
+  padding: 12px 16px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #6B6B6B;
+  line-height: 1.2;
+}
+
+.user-drawer-item,
+button.user-drawer-item {
+  height: 56px;
+  padding: 0 20px 0 16px;
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
+  border-radius: 28px;
+  margin: 2px 0;
 
-  color: #fff;
+  color: #2B2B2B;
   text-decoration: none;
   cursor: pointer;
-  font-size: 15px;
-}
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.25;
 
-.user-drawer-item:hover {
-  background: rgba(255, 255, 255, .06);
-}
-
-.user-drawer-item.login {
-  color: var(--verde);
-  font-weight: 600;
-}
-
-#seguir-comprando-item {
-  color: #fff;
+  background: transparent;
+  border: none;
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+  transition: background-color 0.18s ease, color 0.18s ease;
 }
 
 .user-drawer-item .material-symbols-outlined {
-  color: var(--verde);
+  font-size: 24px;
+  color: #6B6B6B;
+  flex-shrink: 0;
+  transition: color 0.18s ease;
 }
 
-.user-drawer-item.logout .material-symbols-outlined {
-  color: #ff4b4b;
+.user-drawer-item:hover {
+  background: #F5F7F6;
 }
 
+.user-drawer-item:active {
+  background: rgba(55, 123, 76, 0.10);
+}
+
+.user-drawer-item.active {
+  background: rgba(55, 123, 76, 0.14);
+  color: #2E7D32;
+  font-weight: 600;
+}
+
+.user-drawer-item.active:hover {
+  background: rgba(55, 123, 76, 0.18);
+}
+
+.user-drawer-item.active .material-symbols-outlined {
+  color: #2E7D32;
+}
+
+.user-drawer-item.no-user .material-symbols-outlined,
 .user-drawer-item.login .material-symbols-outlined {
-  color: var(--verde);
+  color: #377b4c;
+}
+
+.user-drawer-item.login {
+  color: #377b4c;
+  font-weight: 600;
 }
 
 .user-drawer-item.logout {
   width: 100%;
-  /* 🔑 ocupa todo el drawer */
-  padding: 12px 18px;
-
+  height: 56px;
+  padding: 0 20px 0 16px;
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
+  border-radius: 28px;
 
-  color: #ff4b4b;
+  color: #C62828;
+  font-size: 14px;
   font-weight: 500;
 
   background: transparent;
   border: none;
   cursor: pointer;
   text-align: left;
-
-  transition: background .2s ease;
+  transition: background-color 0.18s ease;
 }
 
-/* Hover rojo a TODO el bloque */
+.user-drawer-item.logout .material-symbols-outlined {
+  color: #C62828;
+}
+
 .user-drawer-item.logout:hover {
-  background: rgba(255, 75, 75, 0.14);
+  background: rgba(198, 40, 40, 0.08);
 }
 
-/* Click (active) */
 .user-drawer-item.logout:active {
-  background: rgba(255, 75, 75, 0.22);
+  background: rgba(198, 40, 40, 0.14);
 }
 
 /* =====================================================
@@ -1451,23 +1509,19 @@ body.page-datos-cliente #login-desktop {
 }
 
 /* =====================================================
-   DRAWER — DIVISORES VERDE LIMPIO (FINAL REAL)
+   DRAWER — DIVISORES M3
 ===================================================== */
-
 .user-drawer-divider,
 .user-drawer hr {
   border: 0 !important;
-  border-top: 2px solid var(--verde) !important;
-  /* verde marca */
-  opacity: 0.85;
-  /* elegante, no chillón */
-  margin: 16px 0;
+  border-top: 1px solid #E0E0E0 !important;
+  opacity: 1 !important;
+  margin: 8px 16px !important;
 }
 
 /* =====================================================
    INDICADOR DE NOTIFICACIÓN — PUNTO
 ===================================================== */
-
 .drawer-dot {
   width: 9px;
   height: 9px;
@@ -1627,20 +1681,41 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  margin-left: auto;
+  width: auto;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
 
-  width: 20px;
-  height: 20px;
-  margin-left: 8px;
-
-  font-size: 0.75rem;
+  font-size: 12px;
   font-weight: 600;
 
-  color: #fff;
-  background-color: var(--verde);
-  /* verde como el carrito */
-
-  border-radius: 50%;
+  color: #2E7D32;
+  background-color: rgba(55, 123, 76, 0.14);
   line-height: 1;
+}
+
+.user-drawer-item.active .drawer-badge {
+  background-color: #377b4c;
+  color: #FFFFFF;
+}
+
+/* =====================================================
+   MÓVIL (<= 768px) — ANCLAJE IZQUIERDO NAVIGATION DRAWER
+===================================================== */
+@media (max-width: 768px) {
+  .user-drawer {
+    left: 0;
+    right: auto;
+    width: min(320px, 84vw);
+    border-radius: 0 16px 16px 0;
+    transform: translateX(-104%);
+  }
+
+  .user-drawer.open {
+    transform: translateX(0);
+  }
 }
 
 /* Bloque de reordenamiento avanzado eliminado por redundancia con el bloque inicial */

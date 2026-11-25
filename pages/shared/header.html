@@ -6,7 +6,7 @@
 
   <!-- BLOQUE IZQUIERDA: LOGO -->
   <div class="header-left-stitch">
-    <button id="menu-toggle" class="menu-toggle mobile-only" aria-label="Menú">
+    <button id="menu-toggle" class="menu-toggle mobile-only" aria-label="Menú" aria-expanded="false" aria-controls="user-drawer">
       <span class="material-symbols-outlined">menu</span>
       <span id="menu-notification-badge" class="notification-badge hidden"><i class="fa-solid fa-bell"></i></span>
     </button>
@@ -70,7 +70,7 @@
 
     <!-- Autenticación -->
     <div class="header-auth-group">
-      <button class="header-avatar-button" id="btn-header-user" aria-label="Mi Perfil">
+      <button class="header-avatar-button" id="btn-header-user" aria-label="Mi Perfil" aria-expanded="false" aria-controls="user-drawer">
         <img id="avatar-user" src="/imagenes/barista.png" alt="Usuario">
         <span id="avatar-notification-badge" class="notification-badge hidden"><i class="fa-solid fa-bell"></i></span>
       </button>
@@ -91,8 +91,14 @@
 <!-- =====================================================
      DRAWER — MATERIAL 3 (FUNCIONALIDAD COMPLETA)
 ====================================================== -->
-<aside id="user-drawer" class="user-drawer">
-  <div class="drawer-scroll">
+<aside id="user-drawer" class="user-drawer" role="navigation" aria-label="Menú principal" aria-hidden="true">
+  <div class="drawer-top-fixed">
+    <div class="drawer-mobile-headline">
+      <span class="drawer-brand-title">Café Cortero</span>
+      <button type="button" id="drawer-close-btn" class="drawer-close-btn" aria-label="Cerrar menú">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
 
     <div class="drawer-header logged hidden">
        <a href="/pages/profile/perfil.html" class="user-drawer-profile-link">
@@ -108,9 +114,13 @@
     </div>
 
     <hr class="user-drawer-divider logged hidden">
+  </div>
+
+  <div class="drawer-scroll">
 
     <!-- PRIVADO: CLIENTE -->
     <div class="drawer-nav-section client-only logged hidden">
+        <div class="drawer-section-label">Mi cuenta</div>
         <a href="/pages/home/index.html" class="user-drawer-item">
           <span class="material-symbols-outlined">home</span>
           Inicio
@@ -128,6 +138,7 @@
 
     <!-- PRIVADO: ADMIN -->
     <div class="drawer-nav-section admin-only logged hidden">
+        <div class="drawer-section-label">Administración</div>
         <a href="/pages/home/index.html" class="user-drawer-item">
           <span class="material-symbols-outlined">home</span>
           Inicio
@@ -164,8 +175,11 @@
         </a>
     </div>
 
+    <hr class="user-drawer-divider logged hidden">
+
     <!-- PÚBLICO -->
     <div class="drawer-nav-section">
+        <div class="drawer-section-label logged hidden">Explorar</div>
         <a href="/pages/home/index.html#productos" class="user-drawer-item">
           <span class="material-symbols-outlined">local_cafe</span>
           Variedades de café
@@ -178,7 +192,7 @@
           <span class="material-symbols-outlined">mail</span>
           Contáctanos
         </a>
-        <button id="pwa-install-btn" class="user-drawer-item hidden" style="background: transparent; border: none; width: 100%; text-align: left; font-family: inherit; font-size: inherit;">
+        <button id="pwa-install-btn" class="user-drawer-item hidden">
           <span class="material-symbols-outlined">download</span>
           Instalar App
         </button>
@@ -187,6 +201,7 @@
     <hr class="user-drawer-divider">
 
     <div class="drawer-footer">
+        <div class="drawer-section-label">Cuenta</div>
         <a href="/pages/auth/login.html" class="user-drawer-item no-user">
           <span class="material-symbols-outlined">login</span>
           Iniciar Sesión

@@ -150,6 +150,7 @@ if (!window.__HEADER_CORE_LOADED__) {
 
       if (notif) notif.classList.add("hidden");
       syncAttendantHeader(null);
+      syncActiveDrawerItem();
       return;
     }
 
@@ -202,6 +203,7 @@ if (!window.__HEADER_CORE_LOADED__) {
     // ☕ PÍLDORA ATENDIDO POR (ADMIN POS / BARISTA) EN HEADER
     // -----------------------------
     syncAttendantHeader(user);
+    syncActiveDrawerItem();
   }
 
   function syncAttendantHeader(currentUser) {
@@ -250,6 +252,85 @@ if (!window.__HEADER_CORE_LOADED__) {
   /* =====================================================
      DRAWER
   ===================================================== */
+  function normalizeDrawerPath(pathname) {
+    if (!pathname || pathname === "/" || pathname === "/pages/home" || pathname === "/pages/home/") {
+      return "/pages/home/index.html";
+    }
+    return pathname;
+  }
+
+  function isDrawerItemVisible(link, drawer) {
+    if (!link || !drawer) return false;
+    if (link.closest(".hidden")) return false;
+    const isLogged = drawer.classList.contains("logged");
+    if (isLogged && link.closest(".no-user")) return false;
+    if (!isLogged && link.closest(".logged")) return false;
+    return true;
+  }
+
+  function syncActiveDrawerItem(targetHref) {
+    const drawer = $("user-drawer");
+    if (!drawer) return;
+
+    drawer.querySelectorAll(".user-drawer-item").forEach((el) => {
+      el.classList.remove("active");
+      el.removeAttribute("aria-current");
+    });
+
+    let currentUrl = window.location;
+    if (typeof targetHref === "string" && targetHref.trim()) {
+      try {
+        currentUrl = new URL(targetHref, window.location.origin);
+      } catch {
+        currentUrl = window.location;
+      }
+    }
+
+    const currentPath = normalizeDrawerPath(currentUrl.pathname);
+    const currentHash = currentUrl.hash || "";
+
+    const visibleLinks = Array.from(drawer.querySelectorAll("a.user-drawer-item")).filter(
+      (link) => isDrawerItemVisible(link, drawer)
+    );
+
+    const parsedLinks = visibleLinks.map((link) => {
+      const url = new URL(link.getAttribute("href") || "", window.location.origin);
+      return {
+        link,
+        path: normalizeDrawerPath(url.pathname),
+        hash: url.hash || ""
+      };
+    });
+
+    let match = null;
+
+    if (currentHash) {
+      match =
+        parsedLinks.find((item) => item.path === currentPath && item.hash === currentHash)?.link ||
+        null;
+    }
+
+    if (!match) {
+      match =
+        parsedLinks.find((item) => !item.hash && item.path === currentPath)?.link ||
+        (currentPath.startsWith("/pages/admin/finanzas/")
+          ? parsedLinks.find((item) => item.path === "/pages/admin/finanzas/index.html")?.link || null
+          : null);
+    }
+
+    if (!match && !drawer.classList.contains("logged") && currentPath === "/pages/home/index.html" && !currentHash) {
+      match =
+        parsedLinks.find(
+          (item) => item.path === "/pages/home/index.html" && item.hash === "#productos"
+        )?.link || null;
+    }
+
+    if (match) {
+      match.classList.add("active");
+      match.setAttribute("aria-current", "page");
+    }
+  }
+
   function openDrawer() {
     const drawer = $("user-drawer");
     const scrim = $("user-scrim");
@@ -258,7 +339,11 @@ if (!window.__HEADER_CORE_LOADED__) {
     if (drawer.classList.contains("open")) return;
     drawer.classList.add("open");
     scrim.classList.add("open");
+    drawer.setAttribute("aria-hidden", "false");
+    $("menu-toggle")?.setAttribute("aria-expanded", "true");
+    $("btn-header-user")?.setAttribute("aria-expanded", "true");
     document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
   }
 
   function closeDrawer() {
@@ -268,7 +353,11 @@ if (!window.__HEADER_CORE_LOADED__) {
 
     drawer.classList.remove("open");
     scrim.classList.remove("open");
+    drawer.setAttribute("aria-hidden", "true");
+    $("menu-toggle")?.setAttribute("aria-expanded", "false");
+    $("btn-header-user")?.setAttribute("aria-expanded", "false");
     document.body.style.overflow = "";
+    document.documentElement.style.overflow = "";
   }
 
   function toggleDrawer() {
@@ -287,11 +376,50 @@ if (!window.__HEADER_CORE_LOADED__) {
     HEADER_INITIALIZED = true;
 
     $("menu-toggle")?.addEventListener("click", toggleDrawer);
+    $("drawer-close-btn")?.addEventListener("click", closeDrawer);
     $("btn-header-user")?.addEventListener("click", e => {
       e.stopPropagation();
       toggleDrawer();
     });
     $("user-scrim")?.addEventListener("click", closeDrawer);
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && $("user-drawer")?.classList.contains("open")) {
+        closeDrawer();
+      }
+    });
+
+    window.addEventListener("hashchange", () => syncActiveDrawerItem());
+
+    const drawerEl = $("user-drawer");
+    if (drawerEl) {
+      let touchStartX = 0;
+      let touchStartY = 0;
+
+      drawerEl.addEventListener(
+        "touchstart",
+        (e) => {
+          if (e.touches.length !== 1) return;
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+        },
+        { passive: true }
+      );
+
+      drawerEl.addEventListener(
+        "touchend",
+        (e) => {
+          if (window.innerWidth > 768 || !drawerEl.classList.contains("open")) return;
+          if (!e.changedTouches.length) return;
+          const dx = e.changedTouches[0].clientX - touchStartX;
+          const dy = e.changedTouches[0].clientY - touchStartY;
+          if (dx < -60 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+            closeDrawer();
+          }
+        },
+        { passive: true }
+      );
+    }
 
     // Botón de instalación PWA
     const installBtn = $("pwa-install-btn");
@@ -316,6 +444,9 @@ if (!window.__HEADER_CORE_LOADED__) {
       const item = e.target.closest(".user-drawer-item, .user-drawer-profile-link, .drawer-notification");
       if (item) {
         const href = item.getAttribute("href") || "";
+        if (href) {
+          syncActiveDrawerItem(href);
+        }
         if (href.includes("admin-whatsapp") || href.includes("admin-pedidos") || href.includes("mis-pedidos")) {
           localStorage.setItem("wa_notif_count", "0");
           setWaNotifCount(0);
@@ -337,6 +468,7 @@ if (!window.__HEADER_CORE_LOADED__) {
     });
 
     syncUserUI();
+    syncActiveDrawerItem();
     updateCartCount();
     updateHeaderCartTitle();
 

@@ -14,9 +14,14 @@ if (!window.__AUTH_UI_LOADED__) {
      HELPERS
   ===================================================== */
   const closeDrawer = () => {
-    $("user-drawer")?.classList.remove("open");
+    const drawer = $("user-drawer");
+    drawer?.classList.remove("open");
+    drawer?.setAttribute("aria-hidden", "true");
     $("user-scrim")?.classList.remove("open");
+    $("menu-toggle")?.setAttribute("aria-expanded", "false");
+    $("btn-header-user")?.setAttribute("aria-expanded", "false");
     document.body.style.overflow = "";
+    document.documentElement.style.overflow = "";
   };
 
   /* =====================================================

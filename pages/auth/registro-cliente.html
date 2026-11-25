@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Crear Cuenta | Café Cortero</title>
 
   <!-- Tipografía global -->
@@ -16,7 +16,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&display=swap" rel="stylesheet">
 
   <!-- CSS del formulario -->
-  <link rel="stylesheet" href="/css/auth/registro-cliente.css?v=7">
+  <link rel="stylesheet" href="/css/auth/registro-cliente.css?v=13">
 </head>
 
 <body>
@@ -25,17 +25,13 @@
 
     <section class="register-card">
 
-      <!-- BOTÓN BACK DENTRO DE LA TARJETA -->
-      <button class="back-btn" onclick="window.location.href='/pages/auth/login.html'">
-        <span class="material-symbols-outlined">chevron_left</span>
-      </button>
-
       <!-- HEADER -->
       <div class="register-header">
         <div class="logo-container" onclick="window.location.href='/pages/home/index.html'">
           <img src="/imagenes/logo.png" alt="Café Cortero" class="logo-img">
         </div>
-        <h2 class="register-title">Crear cuenta</h2>
+        <h2 class="register-title">Café Cortero</h2>
+        <p class="register-subtitle">Crear cuenta</p>
       </div>
 
       <!-- CARD FORMULARIO -->
@@ -112,6 +108,13 @@
           </button>
 
         </form>
+        <div class="back-home-wrap">
+          <p class="login-account-text">
+            ¿Ya tienes cuenta?
+            <a href="/pages/auth/login.html" class="login-account-link">Inicia sesión</a>
+          </p>
+          <a href="/pages/home/index.html" class="back-home-link">Volver al inicio</a>
+        </div>
         <!-- snackbar-->
         <div id="snackbar" class="snackbar hidden" role="status" aria-live="polite">
           <span class="snackbar__msg"></span>

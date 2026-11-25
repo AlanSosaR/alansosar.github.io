@@ -4,6 +4,7 @@
 *,
 *::before,
 *::after {
+  box-sizing: border-box;
   -webkit-tap-highlight-color: transparent !important;
   outline: none !important;
 }
@@ -18,7 +19,6 @@ img,
 .material-symbols-outlined,
 .m3-input,
 .m3-btn,
-.back-btn,
 .social-icon {
   -webkit-tap-highlight-color: transparent !important;
   outline: none !important;
@@ -28,19 +28,28 @@ img,
    GENERAL
 =============================== */
 html, body {
-  height: 100%;
+  height: auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
 }
 
 body {
-  font-family: "Roboto", sans-serif;
-  background-color: #ffffff;
+  font-family: var(--font-base, "Roboto", sans-serif);
+  background-color: #FFFFFF;
   margin: 0;
-  padding: 40px 20px;
+  padding: 0;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
-  min-height: 100vh;
-  color: #2E2A27;
+  color: #2B2B2B;
   position: relative;
 }
 /* =====================================================
@@ -194,63 +203,31 @@ body {
 
 .login-container {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
   width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 /* ===============================
-   TARJETA PRINCIPAL
+   CONTENEDOR PRINCIPAL PLANO
 =============================== */
 .login-card {
   position: relative;
-  background: #ffffff;
-  border: 1.5px solid #E0E0E0;
-  border-radius: 20px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
-  padding: 50px 40px 30px;
-  max-width: 420px;
-  width: 100%;
-  min-height: 520px;
-  transition: box-shadow 0.3s ease, transform 0.2s ease;
-  margin: 20px 0;
-}
-
-.login-card:hover {
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.12);
-  transform: translateY(-2px);
-}
-
-/* ===============================
-   BOTÓN ATRÁS
-=============================== */
-.back-btn {
-  position: absolute;
-  top: 18px;
-  left: 18px;
-  z-index: 20;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: #ffffff;
-  color: #377b4c;
+  background: transparent;
   border: none;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  border-radius: 0;
+  box-shadow: none;
+  padding: calc(env(safe-area-inset-top, 0px) + 16px) 24px calc(env(safe-area-inset-bottom, 0px) + 16px);
+  max-width: 440px;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
   display: flex;
-  align-items: center;
+  flex-direction: column;
   justify-content: center;
-  cursor: pointer;
-  transition: .25s ease;
-}
-
-.back-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(0,0,0,0.18);
-}
-
-.back-btn .material-symbols-outlined {
-  font-size: 26px;
-  font-weight: 600;
 }
 
 /* ===============================
@@ -258,21 +235,22 @@ body {
 =============================== */
 .login-header {
   text-align: center;
-  margin-bottom: 24px;
+  margin-bottom: 18px;
 }
 
 .logo-container {
   cursor: pointer;
   display: flex;
   justify-content: center;
-  margin-bottom: 12px;
+  margin-top: -8px;
+  margin-bottom: -4px;
 
   /* Material 3 elevation */
   filter: drop-shadow(0 10px 24px rgba(0,0,0,.25));
 }
 
 .logo-container img {
-  width: 110px;
+  width: 210px;
 
   /* Sensación de flotación */
   transform: translateY(0);
@@ -293,28 +271,38 @@ body {
 }
 
 .login-title {
-  font-family: "Fraunces", serif;
-  font-size: 1.8rem;
-  color: #512615;
+  font-family: var(--font-base, "Roboto", sans-serif);
+  font-size: 1.85rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #377b4c;
   margin: 0;
 }
 
+.login-subtitle {
+  font-size: 1rem;
+  font-weight: 400;
+  color: #6B6B6B;
+  margin: 6px 0 0;
+}
+
 /* ===============================
-   TARJETA INTERIOR
+   CONTENEDOR INTERIOR FORM
 =============================== */
 .login-inner-card {
-  background: #ffffff;
-  border: 1.6px solid #512615;
-  border-radius: 16px;
-  padding: 28px 25px;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+  width: 100%;
 }
 
 /* ===============================
    CAMPOS
 =============================== */
 .m3-field {
-  margin-bottom: 22px;
+  margin-bottom: 12px;
   position: relative;
 }
 
@@ -323,9 +311,9 @@ body {
   display: block !important;
   color: #D32F2F;
   font-size: 0.82rem;
-  margin-top: 4px;
+  margin-top: 2px;
   opacity: 0;
-  height: 16px;
+  height: 14px;
   transition: opacity .22s ease;
 }
 
@@ -341,9 +329,15 @@ body {
   transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
+.m3-input:focus-within {
+  border-color: #2E7D32;
+}
+
 /* INPUT */
 .m3-input input {
   flex: 1;
+  min-width: 0;
+  width: 100%;
   border: none;
   outline: none;
   background: transparent;
@@ -421,11 +415,12 @@ body {
 
 .m3-btn {
   width: 100%;
+  min-height: 48px;
   background-color: #377b4c;
   color: #ffffff;
   border: none;
   border-radius: 12px;
-  padding: 12px;
+  padding: 12px 16px;
   font-size: 1rem;
   font-weight: 500;
   cursor: pointer;
@@ -465,46 +460,97 @@ body {
    LINKS
 =============================== */
 .links {
-  margin-top: 20px;
+  margin-top: 16px;
   text-align: center;
-}
-
-.forgot-link {
-  display: inline-block;
-  margin-top: 8px;
-  margin-bottom: 8px;
-  font-size: 0.92rem;
-  color: #512615;
-  text-decoration: underline;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 /* ===============================
    REGISTRO
 =============================== */
 .crear-cuenta-texto {
-  margin: 8px 0;
-  color: #512615;
-  font-size: 0.92rem;
+  margin: 0;
+  color: #6B6B6B;
+  font-size: 0.95rem;
 }
 
 .registrate-link {
+  color: #2E7D32;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.2s ease;
+}
+
+.registrate-link:hover {
   color: #377b4c;
-  font-weight: 600;
+}
+
+.forgot-link {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 0.92rem;
+  color: #6B6B6B;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.2s ease;
+}
+
+.forgot-link:hover {
+  color: #377b4c;
+}
+
+.back-home-wrap {
+  margin-top: 6px;
+}
+
+.back-home-link {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.92rem;
+  font-weight: 400;
+  color: #6B6B6B;
   text-decoration: none;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.back-home-link:hover {
+  background-color: #F5F7F6;
+  color: #377b4c;
+}
+
+.back-home-link:active {
+  background-color: rgba(55, 123, 76, 0.12);
 }
 
 /* ===============================
    SEPARADOR
 =============================== */
 .separator {
-  margin: 12px 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0;
   text-align: center;
 }
 
+.separator::before,
+.separator::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #E0E0E0;
+}
+
 .separator span {
-  padding: 0 10px;
-  background: #fff;
-  color: #512615;
+  padding: 0 4px;
+  background: #FFFFFF;
+  color: #6B6B6B;
+  font-size: 0.9rem;
 }
 
 /* ===============================
@@ -517,15 +563,15 @@ body {
 }
 
 .social-icon {
-  width: 48px;
-  height: 48px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
   background: #ffffff;
-  border: none;
+  border: 1px solid #E0E0E0;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
   cursor: pointer;
   transition: transform .18s, box-shadow .18s;
 }
@@ -543,10 +589,25 @@ body {
 /* ===============================
    RESPONSIVE
 =============================== */
-@media (max-width: 480px) {
-  .login-card { padding: 50px 25px 30px; }
-  .login-inner-card { padding: 22px; }
-  .login-title { font-size: 1.5rem; }
+@media (max-width: 768px) {
+  .login-title {
+    font-size: 1.7rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .login-card {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  .logo-container img {
+    width: 188px;
+  }
+
+  .login-title {
+    font-size: 1.55rem;
+  }
 }
 /* Evita el “flash” del login mientras se valida la sesión */
 html.auth-checking,

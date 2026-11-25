@@ -4,6 +4,7 @@
 *,
 *::before,
 *::after {
+  box-sizing: border-box;
   -webkit-tap-highlight-color: transparent !important;
   outline: none !important;
 }
@@ -18,7 +19,6 @@ img,
 .material-symbols-outlined,
 .m3-input,
 .m3-btn,
-.back-btn,
 .social-icon {
   -webkit-tap-highlight-color: transparent !important;
   outline: none !important;
@@ -28,67 +28,54 @@ img,
    BASE / TIPOGRAFÍA
 =============================== */
 html, body {
-  height: 100%;
+  height: auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display",
-               "Inter", "Roboto", sans-serif;
-  background-color: #ffffff;
+  font-family: var(--font-base, -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Roboto", sans-serif);
+  background-color: #FFFFFF;
   margin: 0;
   padding: 0;
-  min-height: 100vh;
   color: #2E2A27;
 }
 
 .register-container {
   display: flex;
+  align-items: stretch;
   justify-content: center;
   width: 100%;
-  padding: 30px 20px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 0;
 }
 
 /* ===============================
-   TARJETA PRINCIPAL
+   CONTENEDOR PRINCIPAL PLANO
 =============================== */
 .register-card {
-  background: #ffffff;
-  border-radius: 20px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
-  padding: 30px 40px;
-  max-width: 420px;
-  width: 100%;
-  position: relative;
-}
-
-/* BOTÓN ATRÁS */
-.back-btn {
-  position: absolute;
-  top: 18px;
-  left: 18px;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: #ffffff;
-  color: #377b4c;
+  background: transparent;
   border: none;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.14);
+  border-radius: 0;
+  box-shadow: none;
+  padding: calc(env(safe-area-inset-top, 0px) + 16px) 24px calc(env(safe-area-inset-bottom, 0px) + 16px);
+  max-width: 440px;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
-  align-items: center;
+  flex-direction: column;
   justify-content: center;
-  cursor: pointer;
-  transition: .25s ease;
-}
-
-.back-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(0,0,0,0.18);
-}
-
-.back-btn .material-symbols-outlined {
-  font-size: 26px;
-  font-weight: 600;
-  color: #377b4c;
+  position: relative;
 }
 
 /* ===============================
@@ -96,45 +83,56 @@ body {
 =============================== */
 .register-header {
   text-align: center;
-  margin-bottom: 25px;
+  margin-bottom: 18px;
 }
 
 .logo-container {
   cursor: pointer;
   display: flex;
   justify-content: center;
-  margin-bottom: 12px;
+  margin-top: -8px;
+  margin-bottom: -4px;
 }
 
 .logo-container img {
-  width: 105px;
+  width: 210px;
   transition: 0.3s;
 }
 
 .register-title {
-  font-family: "Fraunces", serif;
-  font-size: 1.8rem;
+  font-family: var(--font-base, "Roboto", sans-serif);
+  font-size: 1.85rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   margin: 0;
-  color: #512615;
+  color: #377b4c;
+}
+
+.register-subtitle {
+  font-size: 1rem;
+  font-weight: 400;
+  color: #6B6B6B;
+  margin: 6px 0 0;
 }
 
 /* ===============================
-   CARD INTERIOR
+   CONTENEDOR FORM
 =============================== */
 .register-inner-card {
-  background: #ffffff;
-  border: 1.6px solid #512615;
-  border-radius: 16px;
-  padding: 28px 25px;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
-  margin-top: 15px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+  margin-top: 0;
+  width: 100%;
 }
 
 /* ===============================
    CAMPOS MATERIAL 3
 =============================== */
 .m3-field {
-  margin-bottom: 28px;
+  margin-bottom: 14px;
 }
 
 .m3-input {
@@ -188,6 +186,8 @@ body {
 /* INPUT */
 .m3-input input {
   flex: 1;
+  min-width: 0;
+  width: 100%;
   border: none;
   outline: none;
   font-size: 1rem;
@@ -302,6 +302,53 @@ body {
   to { transform: rotate(360deg); }
 }
 
+.back-home-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  margin-top: 16px;
+}
+
+.login-account-text {
+  margin: 0;
+  font-size: 0.95rem;
+  color: #6B6B6B;
+}
+
+.login-account-link {
+  color: #2E7D32;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.2s ease;
+}
+
+.login-account-link:hover {
+  color: #377b4c;
+}
+
+.back-home-link {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.92rem;
+  font-weight: 400;
+  color: #6B6B6B;
+  text-decoration: none;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.back-home-link:hover {
+  background-color: #F5F7F6;
+  color: #377b4c;
+}
+
+.back-home-link:active {
+  background-color: rgba(55, 123, 76, 0.12);
+}
+
 /* ===============================
    SNACKBAR — Material 3 Expressive (BOTTOM BAR)
 =============================== */
@@ -370,20 +417,13 @@ body {
 /* ===============================
    RESPONSIVE
 =============================== */
-@media (max-width: 480px) {
-  .register-card {
-    padding: 22px;
-    max-width: 360px;
-  }
-
-  .register-inner-card {
-    padding: 20px;
-  }
-
+@media (max-width: 768px) {
   .register-title {
-    font-size: 1.5rem;
+    font-size: 1.7rem;
   }
+}
 
+@media (max-width: 480px) {
   #snackbar.snackbar {
     bottom: 60px;
     padding: 10px 16px;
@@ -392,5 +432,20 @@ body {
   .snack-logo {
     width: 22px;
     height: 22px;
+  }
+}
+
+@media (max-width: 380px) {
+  .register-card {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  .logo-container img {
+    width: 188px;
+  }
+
+  .register-title {
+    font-size: 1.55rem;
   }
 }
