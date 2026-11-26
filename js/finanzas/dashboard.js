@@ -17,6 +17,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
   let movimientos = [];
   let busqueda = "";
   let pagina = 1;
+  let verTodoMovs = false;
   const REGS_POR_PAGINA = 5;
 
   // Cached calculated totals for synchronization
@@ -37,6 +38,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
   const els = {
     segBtns: () => $$(".hero-segmented .fin-seg-btn, .fin-segmented .fin-seg-btn"),
     periodoLabel: () => $(".fin-periodo-label"),
+    periodoLabels: () => $$(".fin-periodo-label"),
     saldoMonto: () => $(".fin-saldo-monto"),
     saldoCompare: () => $(".fin-saldo-compare"),
     ingresosMonto: () => $("#ingresos-monto"),
@@ -69,13 +71,14 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
   }
 
   function fmtMonto(n) {
-    return `HNL ${fmtSoloNum(n)}`;
+    return `L ${fmtSoloNum(n)}`;
   }
 
   function fmtMontoHTML(n, signo, color) {
-    const s = signo || "";
-    const c = color || "#512615";
-    return `${s ? `<span style="margin-right:2px;">${s}</span>` : ""}<span style="font-size:0.8em;opacity:0.8;margin-right:3px;font-family:'JetBrains Mono',monospace;">HNL</span><span style="color:${c};font-weight:700;" class="font-mono">${fmtSoloNum(n)}</span>`;
+    const s = signo ? `${signo} ` : "";
+    const hasHexColor = typeof color === "string" && color.startsWith("#");
+    const colorStyle = hasHexColor ? `color:${color};` : "";
+    return `${s ? `<span style="margin-right:2px;${colorStyle}">${s}</span>` : ""}<span style="${colorStyle}font-weight:700;" class="font-mono">L ${fmtSoloNum(n)}</span>`;
   }
 
   function obtenerNombreUsuario() {
@@ -231,12 +234,12 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     if (diferencia > 0) {
       estado = "positive";
       icono = "trending_up";
-      badgeText = `+${fmtMonto(diferencia).replace("HNL ", "")}`;
+      badgeText = `+${fmtSoloNum(diferencia)}`;
       texto = `Iniciaste ${pre} con ${fmtMonto(saldoInicial)} y subiste +${fmtMonto(diferencia)}.`;
     } else if (diferencia < 0) {
       estado = "negative";
       icono = "trending_down";
-      badgeText = `-${fmtMonto(Math.abs(diferencia)).replace("HNL ", "")}`;
+      badgeText = `-${fmtSoloNum(Math.abs(diferencia))}`;
       texto = `Iniciaste ${pre} con ${fmtMonto(saldoInicial)} y bajaste -${fmtMonto(Math.abs(diferencia))}.`;
     } else {
       estado = "neutral";
@@ -278,7 +281,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       const inp = document.getElementById("fin-search-input");
       if (inp) inp.value = "";
       const rango = getRangoFechas(periodo, periodoOffset);
-      if (els.periodoLabel()) els.periodoLabel().textContent = rango.label;
+      els.periodoLabels().forEach((el) => { el.textContent = rango.label; });
 
       // Consultas paralelas
       const [periodResult, allResult] = await Promise.all([
@@ -305,20 +308,35 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       const ahrTotal = ahorros.reduce((s, i) => s + Number(i.monto), 0);
       const saldoInicial = saldoActual - ingTotal + egrTotal + ahrTotal;
 
-      // Actualizar centro de la dona (solo monto limpio en JetBrains Mono sin split H/NL)
+      // Actualizar saldo actual principal y centro de la dona
       const heroSaldoEl = document.getElementById("fin-saldo-monto-hero");
+      const donutSaldoEl = document.getElementById("fin-donut-saldo-monto");
       if (heroSaldoEl) {
         heroSaldoEl.textContent = fmtSoloNum(saldoActual);
       } else if (els.saldoMonto()) {
         els.saldoMonto().textContent = fmtSoloNum(saldoActual);
       }
+      if (donutSaldoEl) {
+        donutSaldoEl.textContent = fmtSoloNum(saldoActual);
+      }
 
-      // Actualizar tarjetas de KPI 2x2
-      if (els.ingresosMonto()) els.ingresosMonto().innerHTML = fmtMontoHTML(ingTotal, "+", "#377b4c");
+      // Actualizar tarjetas de KPIs (Dashboard)
+      if (els.ingresosMonto()) els.ingresosMonto().innerHTML = fmtMontoHTML(ingTotal, "", "#2E7D32");
       if (els.egresosMonto()) els.egresosMonto().innerHTML = fmtMontoHTML(egrTotal, "", "#C62828");
       if (els.ahorroMonto()) els.ahorroMonto().innerHTML = fmtMontoHTML(ahrTotal, "", "#512615");
-      setEmptyText("ingresos-empty", ingTotal, els.ingresosMonto());
-      setEmptyText("egresos-empty", egrTotal, els.egresosMonto());
+
+      // Actualizar resumen en Reportes (Entró / Salió / Neto)
+      const repIngEl = document.getElementById("rep-ingresos-monto");
+      const repEgrEl = document.getElementById("rep-egresos-monto");
+      const repNetoEl = document.getElementById("rep-neto-monto");
+      const netoTotal = ingTotal - egrTotal;
+      if (repIngEl) repIngEl.innerHTML = fmtMontoHTML(ingTotal, "", "#2E7D32");
+      if (repEgrEl) repEgrEl.innerHTML = fmtMontoHTML(egrTotal, "", "#C62828");
+      if (repNetoEl) {
+        repNetoEl.innerHTML = netoTotal < 0
+          ? fmtMontoHTML(Math.abs(netoTotal), "-", "#C62828")
+          : fmtMontoHTML(netoTotal, "", "#2B2B2B");
+      }
 
       const badgeInfo = actualizarBadge(saldoActual, ingTotal, egrTotal, ahrTotal);
 
@@ -337,8 +355,9 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
         badgeText: badgeInfo.texto,
       };
 
-      // 1. Renderizar Dona 360 SVG
+      // 1. Renderizar Dona 360 SVG y Desglose Gastos
       renderDonut360();
+      renderGastosBreakdown();
 
       // 2. Sincronizar Banner Superior de Categoría Activa
       actualizarActivePill();
@@ -346,8 +365,13 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       // 3. Renderizar Gráfica de Barras Lun-Dom
       renderChart(data);
 
-      // 4. Renderizar Lista de Historial
+      // 4. Renderizar Lista de Historial y actualizar subtítulo de Movimientos
       renderHistorial(data);
+      const movSubEl = document.getElementById("movimientos-trigger-sub");
+      if (movSubEl) {
+        const count = data.length;
+        movSubEl.textContent = `${count} ${count === 1 ? "movimiento" : "movimientos"} en este período · Historial y filtros`;
+      }
 
     } catch (err) {
       console.error("📊 Error en cargarDashboard:", err);
@@ -377,7 +401,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       const countEl = document.getElementById("porcobrar-count");
       const detalleEl = document.getElementById("porcobrar-detalle");
 
-      if (montoEl) montoEl.innerHTML = fmtMontoHTML(total, "", "#F9A825");
+      if (montoEl) montoEl.innerHTML = fmtMontoHTML(total, "", "#B26A00");
       if (countEl) countEl.textContent = count;
 
       if (detalleEl) {
@@ -401,27 +425,25 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
   }
 
   /* ============================================================
-     1.C GEOMETRÍA ESTRICTA DE LA DONA SVG 360 (CHUNKY PILL ARCS)
+     1.C GEOMETRÍA DE DONA CONTINUA (ANILLO PLANO CON COLORES DE LA APP)
      ============================================================ */
   function renderDonut360() {
     const svg = document.getElementById("fin-donut-svg");
     if (!svg) return;
 
-    const { saldoActual, ingTotal, egrTotal, ahrTotal, saldoInicial, porCobrarTotal } = currentTotals;
+    const { ingTotal, egrTotal, ahrTotal, saldoInicial, porCobrarTotal } = currentTotals;
     const baseMonto = Math.max(0, saldoInicial);
 
-    // Lista de rubros con sus especificaciones de la paleta oficial Café Cortero
+    // Lista de rubros con la paleta oficial Café Cortero
     const categories = [
-      { id: "ingreso", label: "Ingresos", monto: Math.max(0, ingTotal), color: "#377b4c", icon: "trending_up" },
-      { id: "base", label: "Base inicial", monto: baseMonto, color: "#8D6E63", icon: "account_balance" },
-      { id: "egreso", label: "Egresos", monto: Math.max(0, egrTotal), color: "#C62828", icon: "trending_down" },
-      { id: "ahorro", label: "Ahorro", monto: Math.max(0, ahrTotal), color: "#512615", icon: "savings" },
-      { id: "porcobrar", label: "Por cobrar", monto: Math.max(0, porCobrarTotal), color: "#F9A825", icon: "receipt_long" },
+      { id: "ingreso", label: "Entró", monto: Math.max(0, ingTotal), color: "#377b4c" },
+      { id: "base", label: "Base inicial", monto: baseMonto, color: "#8D6E63" },
+      { id: "egreso", label: "Salió", monto: Math.max(0, egrTotal), color: "#C62828" },
+      { id: "ahorro", label: "Ahorrado", monto: Math.max(0, ahrTotal), color: "#512615" },
+      { id: "porcobrar", label: "Por cobrar", monto: Math.max(0, porCobrarTotal), color: "#F9A825" },
     ];
 
-    // Regla matemática obligatoria:
-    // Ángulo mínimo de 24° a categorías con 0.00 HNL
-    // Grados restantes distribuidos proporcionalmente entre las categorías con saldo positivo
+    // Regla de distribución angular (mínimo 24° a categorías en 0 para visibilidad)
     const MIN_ANGLE = 24;
     const zeroCats = categories.filter(c => c.monto <= 0);
     const positiveCats = categories.filter(c => c.monto > 0);
@@ -441,8 +463,6 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       });
     }
 
-    // Geometría SVG estricta:
-    // cx = 140, cy = 140, R = 102, stroke-width = 28 (libre interior = 176px)
     const cx = 140;
     const cy = 140;
     const R = 102;
@@ -452,7 +472,6 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       return {
         x: centerX + (radius * Math.cos(angleInRadians)),
         y: centerY + (radius * Math.sin(angleInRadians)),
-        rad: angleInRadians,
       };
     }
 
@@ -464,17 +483,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${radius} ${radius} 0 ${largeArcFlag} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
     }
 
-    // Micro-iconos SVG en vector 24x24
-    const MICRO_ICONS = {
-      trending_up: `<path d="M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z"/>`,
-      account_balance: `<path d="M4 10v7h3v-7H4zm6 0v7h3v-7h-3zM2 22h19v-3H2v3zm14-12v7h3v-7h-3zm-4.5-9L2 6v2h19V6l-9.5-5z"/>`,
-      trending_down: `<path d="M16 18l2.29-2.29-4.88-4.88-4 4L2 7.41 3.41 6l6 6 4-4 6.3 6.29L22 12v6z"/>`,
-      savings: `<path d="M19.83 7.5l-2.27-2.27c.07-.42.18-.81.33-1.17.37-.88.16-1.92-.54-2.61a2.12 2.12 0 00-3 0c-.75.75-.92 1.83-.53 2.76-.71.55-1.63.95-2.67 1.14L10 3.7c-.39-.39-1.02-.39-1.41 0-.39.39-.39 1.02 0 1.41l.95.95C7.38 6.64 5.76 7.9 4.67 9.5 3.03 11.9 2.5 15.02 3.19 18l.81 3.23c.12.48.56.81 1.05.81.65 0 1.15-.56 1.09-1.21L6 19.5c.34-.11.68-.24 1-.39v1.89c0 .55.45 1 1 1s1-.45 1-1v-2.5c1.28-.7 2.45-1.64 3.41-2.77l.6.6v2.67c0 .55.45 1 1 1s1-.45 1-1v-1.67c.73-.97 1.3-2.07 1.66-3.26l2.16-.54c.72-.18 1.17-.92.99-1.64l-.5-2.02c-.1-.4-.36-.72-.72-.89zM13 9.5c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z"/>`,
-      receipt_long: `<path d="M18 17H6v-2h12v2zm0-4H6v-2h12v2zm0-4H6V7h12v2zM3 22l1.5-1.5L6 22l1.5-1.5L9 22l1.5-1.5L12 22l1.5-1.5L15 22l1.5-1.5L18 22l1.5-1.5L21 22V2l-1.5 1.5L18 2l-1.5 1.5L15 2l-1.5 1.5L12 2l-1.5 1.5L9 2 7.5 3.5 6 2 4.5 3.5 3 2v20z"/>`,
-    };
-
-    // Colores hexadecimales sólidos apastelados (100% opacos) para arcos inactivos:
-    // Prohibido usar opacity < 1 o rgba() en los <path> inactivos de la dona
+    // Colores hexadecimales sólidos apastelados para segmentos inactivos al filtrar
     const INACTIVE_COLORS = {
       ingreso: "#CBE2D2",
       base: "#DDD3CF",
@@ -484,26 +493,18 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     };
 
     let pathsHtml = "";
-    let iconsHtml = "";
     let currentAngle = -90;
     const isFiltered = activeRubro !== "all";
 
-    // Gestionar clase de estado en el contenedor y SVG
     const stage = svg.closest(".fin-donut-stage") || svg.closest(".fin-donut-view");
     if (stage) {
       stage.classList.toggle("donut-filtered", isFiltered);
-      if (isFiltered) {
-        stage.setAttribute("data-active-filter", activeRubro);
-      } else {
-        stage.removeAttribute("data-active-filter");
-      }
+      if (isFiltered) stage.setAttribute("data-active-filter", activeRubro);
+      else stage.removeAttribute("data-active-filter");
     }
     svg.classList.toggle("donut-filtered", isFiltered);
-    if (isFiltered) {
-      svg.setAttribute("data-active-filter", activeRubro);
-    } else {
-      svg.removeAttribute("data-active-filter");
-    }
+    if (isFiltered) svg.setAttribute("data-active-filter", activeRubro);
+    else svg.removeAttribute("data-active-filter");
 
     categories.forEach((cat) => {
       const angle = angles[cat.id];
@@ -511,56 +512,29 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       const endAngle = currentAngle + angle;
       currentAngle = endAngle;
 
-      const arcPath = describeArc(cx, cy, R, startAngle, endAngle);
-
-      // Posición concéntrica del ícono en el centro de la barra
-      const midAngle = startAngle + (angle / 2);
-      const iconPt = polarToCartesian(cx, cy, R, midAngle);
       const isActive = activeRubro === cat.id;
-
-      // Color 100% opaco y ancho según estado
       const arcColor = (!isFiltered || isActive) ? cat.color : (INACTIVE_COLORS[cat.id] || "#DDD3CF");
-      const arcStroke = isActive ? 32 : 28;
+      const arcStroke = isActive ? 42 : 38;
 
-      pathsHtml += `
-        <g class="fin-donut-pill ${isActive ? 'active-pill-segment' : ''}" data-rubro="${cat.id}" style="cursor:pointer;">
-          <!-- 3. Efecto Cápsulas Entrelazadas (Cutout Border stroke 36 con fondo blanco #FFFFFF) -->
-          <path d="${arcPath}" fill="none" stroke="#FFFFFF" stroke-width="36" stroke-linecap="round" />
-          <!-- Arco de Color Sólido (100% Opaco, sin manchas en extremos redondeados) -->
-          <path d="${arcPath}" fill="none" stroke="${arcColor}" stroke-width="${arcStroke}" stroke-linecap="round" />
-        </g>
-      `;
-
-      // 4. Micro-ícono visible en la dona:
-      // - ESTADO INICIAL ("Ambos" / Sin Filtro): ningún segmento muestra su icono circular. La dona se ve completamente limpia.
-      // - ESTADO FILTRADO (Al seleccionar una tarjeta o arco): ÚNICAMENTE aparece el micro-ícono circular en el rubro seleccionado.
-      if (isFiltered && isActive) {
-        const circleFill = cat.color;
-        const iconFill = "#FFFFFF";
-        const circleStroke = "#FFFFFF";
-        const circleRadius = 12.5;
-        const strokeWidth = 2.5;
-        const iconSize = 13;
-        const iconOffset = iconSize / 2;
-
-        iconsHtml += `
-          <g class="fin-donut-icon-node active-node" data-rubro="${cat.id}" style="cursor:pointer;">
-            <circle cx="${iconPt.x.toFixed(2)}" cy="${iconPt.y.toFixed(2)}" r="${circleRadius}" fill="${circleFill}" stroke="${circleStroke}" stroke-width="${strokeWidth}" style="filter: drop-shadow(0 2px 6px rgba(0,0,0,0.22));" />
-            <svg x="${(iconPt.x - iconOffset).toFixed(2)}" y="${(iconPt.y - iconOffset).toFixed(2)}" width="${iconSize}" height="${iconSize}" viewBox="0 0 24 24" fill="${iconFill}" style="pointer-events:none;">
-              ${MICRO_ICONS[cat.icon]}
-            </svg>
+      if (angle >= 359.9) {
+        pathsHtml += `
+          <g class="fin-donut-pill ${isActive ? 'active-pill-segment' : ''}" data-rubro="${cat.id}" style="cursor:pointer;">
+            <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${arcColor}" stroke-width="${arcStroke}" />
+          </g>
+        `;
+      } else {
+        const arcPath = describeArc(cx, cy, R, startAngle, endAngle);
+        pathsHtml += `
+          <g class="fin-donut-pill ${isActive ? 'active-pill-segment' : ''}" data-rubro="${cat.id}" style="cursor:pointer;">
+            <path d="${arcPath}" fill="none" stroke="${arcColor}" stroke-width="${arcStroke}" stroke-linecap="butt" />
           </g>
         `;
       }
     });
 
-    svg.innerHTML = `
-      <g class="fin-donut-paths-group">${pathsHtml}</g>
-      <g class="fin-donut-icons-group">${iconsHtml}</g>
-    `;
+    svg.innerHTML = `<g class="fin-donut-paths-group">${pathsHtml}</g>`;
 
-    // Listeners interactivos sobre los arcos y nodos de iconos de la dona
-    svg.querySelectorAll(".fin-donut-pill, .fin-donut-icon-node").forEach((el) => {
+    svg.querySelectorAll(".fin-donut-pill").forEach((el) => {
       el.addEventListener("click", () => {
         const rubro = el.dataset.rubro;
         seleccionarRubro(activeRubro === rubro ? "all" : rubro);
@@ -573,63 +547,63 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
      ============================================================ */
   function actualizarActivePill() {
     const pill = els.activePill();
-    if (!pill) return;
-
-    const iconSym = document.getElementById("active-pill-icon-sym");
-    const titleEl = document.getElementById("active-pill-title");
-    const subEl = document.getElementById("active-pill-sub");
-    const montoEl = document.getElementById("active-pill-monto");
-    const clearBtn = document.getElementById("active-pill-clear");
-
     const { saldoActual, ingTotal, egrTotal, ahrTotal, saldoInicial, porCobrarTotal, porCobrarCount, badgeText } = currentTotals;
 
-    // Limpiar clases de highlight
-    pill.classList.remove("highlight-ingreso", "highlight-egreso", "highlight-ahorro", "highlight-porcobrar");
+    if (pill) {
+      const iconSym = document.getElementById("active-pill-icon-sym");
+      const titleEl = document.getElementById("active-pill-title");
+      const subEl = document.getElementById("active-pill-sub");
+      const montoEl = document.getElementById("active-pill-monto");
+      const clearBtn = document.getElementById("active-pill-clear");
 
-    if (activeRubro === "ingreso") {
-      pill.classList.add("highlight-ingreso");
-      if (iconSym) iconSym.textContent = "trending_up";
-      if (titleEl) titleEl.textContent = "Ingresos · Ventas POS";
-      if (subEl) subEl.textContent = `Registrados ${movimientos.filter(r => r.tipo === "ingreso").length} movimientos de ingreso`;
-      if (montoEl) montoEl.innerHTML = `<span style="color:#377b4c;">+${fmtMonto(ingTotal)}</span>`;
-      if (clearBtn) clearBtn.classList.add("visible");
-    } else if (activeRubro === "egreso") {
-      pill.classList.add("highlight-egreso");
-      if (iconSym) iconSym.textContent = "trending_down";
-      if (titleEl) titleEl.textContent = "Egresos · Gastos Operativos";
-      if (subEl) subEl.textContent = `Registrados ${movimientos.filter(r => r.tipo === "egreso").length} egresos en el período`;
-      if (montoEl) montoEl.innerHTML = `<span style="color:#C62828;">-${fmtMonto(egrTotal)}</span>`;
-      if (clearBtn) clearBtn.classList.add("visible");
-    } else if (activeRubro === "ahorro") {
-      pill.classList.add("highlight-ahorro");
-      if (iconSym) iconSym.textContent = "savings";
-      if (titleEl) titleEl.textContent = "Ahorro · Reservas";
-      if (subEl) subEl.textContent = `Registrados ${movimientos.filter(r => r.tipo === "ahorro").length} apartados en el período`;
-      if (montoEl) montoEl.innerHTML = `<span style="color:#512615;">+${fmtMonto(ahrTotal)}</span>`;
-      if (clearBtn) clearBtn.classList.add("visible");
-    } else if (activeRubro === "porcobrar") {
-      pill.classList.add("highlight-porcobrar");
-      if (iconSym) iconSym.textContent = "receipt_long";
-      if (titleEl) titleEl.textContent = "Por Cobrar · Pedidos Pendientes";
-      if (subEl) subEl.textContent = `${porCobrarCount} pedidos pendientes de entrega o cobro`;
-      if (montoEl) montoEl.innerHTML = `<span style="color:#F9A825;">${fmtMonto(porCobrarTotal)}</span>`;
-      if (clearBtn) clearBtn.classList.add("visible");
-    } else if (activeRubro === "base") {
-      if (iconSym) iconSym.textContent = "account_balance";
-      if (titleEl) titleEl.textContent = "Base Inicial · Saldo Apertura";
-      if (subEl) subEl.textContent = "Monto de apertura al comenzar el período seleccionado";
-      if (montoEl) montoEl.innerHTML = `<span style="color:#8D6E63;">${fmtMonto(saldoInicial)}</span>`;
-      if (clearBtn) clearBtn.classList.add("visible");
-    } else {
-      // Estado inicial / Ambos / Balance General
-      if (iconSym) iconSym.textContent = "account_balance_wallet";
-      if (titleEl) titleEl.textContent = "Balance General";
-      if (subEl) subEl.textContent = badgeText || "Iniciaste el período con control total.";
-      if (montoEl) montoEl.innerHTML = `<span style="color:#377b4c;">${fmtMonto(saldoActual)}</span>`;
-      if (clearBtn) clearBtn.classList.remove("visible");
+      // Limpiar clases de highlight
+      pill.classList.remove("highlight-ingreso", "highlight-egreso", "highlight-ahorro", "highlight-porcobrar");
+
+      if (activeRubro === "ingreso") {
+        pill.classList.add("highlight-ingreso");
+        if (iconSym) iconSym.textContent = "trending_up";
+        if (titleEl) titleEl.textContent = "Ingresos · Ventas POS";
+        if (subEl) subEl.textContent = `Registrados ${movimientos.filter(r => r.tipo === "ingreso").length} movimientos de ingreso`;
+        if (montoEl) montoEl.innerHTML = `<span style="color:#377b4c;">+${fmtMonto(ingTotal)}</span>`;
+        if (clearBtn) clearBtn.classList.add("visible");
+      } else if (activeRubro === "egreso") {
+        pill.classList.add("highlight-egreso");
+        if (iconSym) iconSym.textContent = "trending_down";
+        if (titleEl) titleEl.textContent = "Egresos · Gastos Operativos";
+        if (subEl) subEl.textContent = `Registrados ${movimientos.filter(r => r.tipo === "egreso").length} egresos en el período`;
+        if (montoEl) montoEl.innerHTML = `<span style="color:#C62828;">-${fmtMonto(egrTotal)}</span>`;
+        if (clearBtn) clearBtn.classList.add("visible");
+      } else if (activeRubro === "ahorro") {
+        pill.classList.add("highlight-ahorro");
+        if (iconSym) iconSym.textContent = "savings";
+        if (titleEl) titleEl.textContent = "Ahorro · Reservas";
+        if (subEl) subEl.textContent = `Registrados ${movimientos.filter(r => r.tipo === "ahorro").length} apartados en el período`;
+        if (montoEl) montoEl.innerHTML = `<span style="color:#512615;">+${fmtMonto(ahrTotal)}</span>`;
+        if (clearBtn) clearBtn.classList.add("visible");
+      } else if (activeRubro === "porcobrar") {
+        pill.classList.add("highlight-porcobrar");
+        if (iconSym) iconSym.textContent = "receipt_long";
+        if (titleEl) titleEl.textContent = "Por Cobrar · Pedidos Pendientes";
+        if (subEl) subEl.textContent = `${porCobrarCount} pedidos pendientes de entrega o cobro`;
+        if (montoEl) montoEl.innerHTML = `<span style="color:#F9A825;">${fmtMonto(porCobrarTotal)}</span>`;
+        if (clearBtn) clearBtn.classList.add("visible");
+      } else if (activeRubro === "base") {
+        if (iconSym) iconSym.textContent = "account_balance";
+        if (titleEl) titleEl.textContent = "Base Inicial · Saldo Apertura";
+        if (subEl) subEl.textContent = "Monto de apertura al comenzar el período seleccionado";
+        if (montoEl) montoEl.innerHTML = `<span style="color:#8D6E63;">${fmtMonto(saldoInicial)}</span>`;
+        if (clearBtn) clearBtn.classList.add("visible");
+      } else {
+        // Estado inicial / Ambos / Balance General
+        if (iconSym) iconSym.textContent = "account_balance_wallet";
+        if (titleEl) titleEl.textContent = "Balance General";
+        if (subEl) subEl.textContent = badgeText || "Iniciaste el período con control total.";
+        if (montoEl) montoEl.innerHTML = `<span style="color:#377b4c;">${fmtMonto(saldoActual)}</span>`;
+        if (clearBtn) clearBtn.classList.remove("visible");
+      }
     }
 
-    // Sincronizar clases activas en las tarjetas 2x2
+    // Sincronizar clases activas en las tarjetas KPI
     const gridEl = document.querySelector(".fin-kpi-grid");
     if (gridEl) {
       gridEl.classList.toggle("has-active", activeRubro !== "all");
@@ -645,7 +619,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
   /* --- ACTUALIZAR CENTRO DE LA DONA SEGÚN RUBRO SELECCIONADO --- */
   function actualizarCentroDona() {
     const labelEl = document.getElementById("fin-donut-center-label");
-    const montoEl = document.getElementById("fin-saldo-monto-hero") || els.saldoMonto();
+    const montoEl = document.getElementById("fin-donut-saldo-monto");
     const compareEl = document.getElementById("saldo-compare");
     const iconEl = document.getElementById("saldo-compare-icon");
     const badgeEl = document.getElementById("saldo-compare-badge");
@@ -658,9 +632,9 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     const { saldoActual, ingTotal, egrTotal, ahrTotal, saldoInicial, porCobrarTotal, porCobrarCount } = currentTotals;
 
     if (activeRubro === "ingreso") {
-      if (labelEl) labelEl.textContent = "INGRESOS · HNL";
+      if (labelEl) labelEl.textContent = "Entró";
       if (montoEl) {
-        montoEl.textContent = `+${fmtSoloNum(ingTotal)}`;
+        montoEl.textContent = fmtSoloNum(ingTotal);
         montoEl.style.setProperty("color", "#377b4c", "important");
       }
       if (compareEl) compareEl.className = "fin-saldo-compare positive";
@@ -668,9 +642,9 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       const count = movimientos.filter(r => r.tipo === "ingreso").length;
       if (badgeEl) badgeEl.textContent = `${count} ingreso${count !== 1 ? 's' : ''}`;
     } else if (activeRubro === "egreso") {
-      if (labelEl) labelEl.textContent = "EGRESOS · HNL";
+      if (labelEl) labelEl.textContent = "Salió";
       if (montoEl) {
-        montoEl.textContent = `-${fmtSoloNum(egrTotal)}`;
+        montoEl.textContent = fmtSoloNum(egrTotal);
         montoEl.style.setProperty("color", "#C62828", "important");
       }
       if (compareEl) compareEl.className = "fin-saldo-compare negative";
@@ -678,9 +652,9 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       const count = movimientos.filter(r => r.tipo === "egreso").length;
       if (badgeEl) badgeEl.textContent = `${count} gasto${count !== 1 ? 's' : ''}`;
     } else if (activeRubro === "ahorro") {
-      if (labelEl) labelEl.textContent = "AHORRO · HNL";
+      if (labelEl) labelEl.textContent = "Ahorrado";
       if (montoEl) {
-        montoEl.textContent = `${fmtSoloNum(ahrTotal)}`;
+        montoEl.textContent = fmtSoloNum(ahrTotal);
         montoEl.style.setProperty("color", "#512615", "important");
       }
       if (compareEl) compareEl.className = "fin-saldo-compare neutral";
@@ -688,18 +662,18 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       const count = movimientos.filter(r => r.tipo === "ahorro").length;
       if (badgeEl) badgeEl.textContent = `${count} reserva${count !== 1 ? 's' : ''}`;
     } else if (activeRubro === "porcobrar") {
-      if (labelEl) labelEl.textContent = "POR COBRAR · HNL";
+      if (labelEl) labelEl.textContent = "Por cobrar";
       if (montoEl) {
-        montoEl.textContent = `${fmtSoloNum(porCobrarTotal)}`;
+        montoEl.textContent = fmtSoloNum(porCobrarTotal);
         montoEl.style.setProperty("color", "#F9A825", "important");
       }
       if (compareEl) compareEl.className = "fin-saldo-compare neutral";
       if (iconEl) iconEl.textContent = "receipt_long";
       if (badgeEl) badgeEl.textContent = `${porCobrarCount} pedido${porCobrarCount !== 1 ? 's' : ''}`;
     } else if (activeRubro === "base") {
-      if (labelEl) labelEl.textContent = "BASE INICIAL · HNL";
+      if (labelEl) labelEl.textContent = "Base inicial";
       if (montoEl) {
-        montoEl.textContent = `${fmtSoloNum(saldoInicial)}`;
+        montoEl.textContent = fmtSoloNum(saldoInicial);
         montoEl.style.setProperty("color", "#8D6E63", "important");
       }
       if (compareEl) compareEl.className = "fin-saldo-compare neutral";
@@ -707,7 +681,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       if (badgeEl) badgeEl.textContent = "Apertura";
     } else {
       // Estado inicial / Ambos / Balance General
-      if (labelEl) labelEl.textContent = "SALDO ACTUAL · HNL";
+      if (labelEl) labelEl.textContent = "Saldo actual";
       if (montoEl) {
         montoEl.textContent = fmtSoloNum(saldoActual);
         montoEl.style.setProperty("color", "#377b4c", "important");
@@ -716,11 +690,95 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     }
   }
 
+  /* --- DESGLOSE Y LEYENDA PORCENTUAL EN REPORTES --- */
+  function renderGastosBreakdown() {
+    const legendContainer = document.getElementById("rep-donut-legend");
+    const breakdownContainer = document.getElementById("rep-gastos-breakdown");
+    if (!breakdownContainer && !legendContainer) return;
+
+    const { ingTotal, egrTotal, ahrTotal, saldoInicial, porCobrarTotal } = currentTotals;
+    const baseMonto = Math.max(0, saldoInicial);
+
+    const legendCats = [
+      { id: "ingreso", label: "Entró", monto: Math.max(0, ingTotal), color: "#377b4c" },
+      { id: "base", label: "Base inicial", monto: baseMonto, color: "#8D6E63" },
+      { id: "egreso", label: "Salió", monto: Math.max(0, egrTotal), color: "#C62828" },
+      { id: "ahorro", label: "Ahorrado", monto: Math.max(0, ahrTotal), color: "#512615" },
+      { id: "porcobrar", label: "Por cobrar", monto: Math.max(0, porCobrarTotal), color: "#F9A825" },
+    ];
+    const totalSum = legendCats.reduce((s, c) => s + c.monto, 0);
+
+    if (legendContainer) {
+      legendContainer.innerHTML = legendCats.map((cat) => {
+        const pct = totalSum > 0 ? Math.round((cat.monto / totalSum) * 100) : 0;
+        const isActive = activeRubro === cat.id;
+        return `
+          <div class="fin-legend-row ${isActive ? 'active-legend' : ''}" data-rubro="${cat.id}">
+            <span class="fin-legend-dot" style="background:${cat.color};"></span>
+            <span class="fin-legend-name">${cat.label}</span>
+            <span class="fin-legend-pct">${pct}%</span>
+          </div>
+        `;
+      }).join("");
+
+      legendContainer.querySelectorAll(".fin-legend-row[data-rubro]").forEach((row) => {
+        row.addEventListener("click", () => {
+          const r = row.dataset.rubro;
+          if (r) seleccionarRubro(activeRubro === r ? "all" : r);
+        });
+      });
+    }
+
+    if (breakdownContainer) {
+      const egresosPorCat = {};
+      movimientos
+        .filter((r) => r.tipo === "egreso")
+        .forEach((r) => {
+          const cat = r.categoria || "Otros";
+          egresosPorCat[cat] = (egresosPorCat[cat] || 0) + Number(r.monto);
+        });
+      const catEntries = Object.entries(egresosPorCat).sort((a, b) => b[1] - a[1]);
+
+      const rows = [
+        { id: "ingreso", label: "Entró (Ingresos)", monto: ingTotal, color: "#377b4c" },
+        { id: "egreso", label: "Salió (Egresos)", monto: egrTotal, color: "#C62828" },
+        { id: "ahorro", label: "Ahorrado", monto: ahrTotal, color: "#512615" },
+        { id: "porcobrar", label: "Por cobrar", monto: porCobrarTotal, color: "#B26A00" },
+      ];
+
+      let html = rows.map((row) => `
+        <div class="fin-rep-bk-row" data-rubro="${row.id}">
+          <span class="fin-rep-bk-name">${row.label}</span>
+          <span class="fin-rep-bk-val font-mono" style="color:${row.color};">L ${fmtSoloNum(row.monto)}</span>
+        </div>
+      `).join("");
+
+      if (catEntries.length > 0) {
+        html += `<div class="fin-grupo-header" style="margin-top:10px;">Gastos por categoría</div>`;
+        html += catEntries.map(([cat, total]) => `
+          <div class="fin-rep-bk-row" data-rubro="egreso">
+            <span class="fin-rep-bk-name">${cat}</span>
+            <span class="fin-rep-bk-val font-mono" style="color:#C62828;">L ${fmtSoloNum(total)}</span>
+          </div>
+        `).join("");
+      }
+
+      breakdownContainer.innerHTML = html;
+      breakdownContainer.querySelectorAll(".fin-rep-bk-row[data-rubro]").forEach((row) => {
+        row.addEventListener("click", () => {
+          const r = row.dataset.rubro;
+          if (r) seleccionarRubro(activeRubro === r ? "all" : r);
+        });
+      });
+    }
+  }
+
   function seleccionarRubro(rubro) {
     activeRubro = rubro;
     actualizarActivePill();
     actualizarCentroDona();
     renderDonut360();
+    renderGastosBreakdown();
 
     // Sincronizar con los chips de filtro del historial
     if (rubro === "ingreso") filtro = "ingreso";
@@ -737,32 +795,102 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
   }
 
   /* ============================================================
-     1.B CONMUTADOR DE VISTA (DONA 360 VS BARRAS)
+     1.B CONMUTADOR DE VISTA Y BOTTOM SHEETS REPORTES / MOVIMIENTOS
      ============================================================ */
+  function openReportesSheet() {
+    const backdrop = document.getElementById("fin-reportes-backdrop");
+    const sheet = document.getElementById("fin-reportes-sheet");
+    if (!sheet) return;
+    backdrop?.classList.add("active");
+    sheet.classList.add("active");
+    sheet.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden";
+    if (chartInstance) {
+      setTimeout(() => chartInstance.resize(), 80);
+    }
+  }
+
+  function closeReportesSheet() {
+    const backdrop = document.getElementById("fin-reportes-backdrop");
+    const sheet = document.getElementById("fin-reportes-sheet");
+    if (!sheet) return;
+    backdrop?.classList.remove("active");
+    sheet.classList.remove("active");
+    sheet.setAttribute("aria-hidden", "true");
+    restoreBodyOverflowIfIdle();
+  }
+
+  function openMovimientosSheet() {
+    const backdrop = document.getElementById("fin-movimientos-backdrop");
+    const sheet = document.getElementById("fin-movimientos-sheet");
+    if (!sheet) return;
+    backdrop?.classList.add("active");
+    sheet.classList.add("active");
+    sheet.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeMovimientosSheet() {
+    const backdrop = document.getElementById("fin-movimientos-backdrop");
+    const sheet = document.getElementById("fin-movimientos-sheet");
+    if (!sheet) return;
+    backdrop?.classList.remove("active");
+    sheet.classList.remove("active");
+    sheet.setAttribute("aria-hidden", "true");
+    restoreBodyOverflowIfIdle();
+  }
+
   function setupViewToggle() {
     const btnDonut = document.getElementById("view-btn-donut");
     const btnBar = document.getElementById("view-btn-bar");
     const viewDonut = document.getElementById("fin-donut-view");
     const viewBar = document.getElementById("fin-barchart-view");
+    const hintEl = document.getElementById("rep-chart-hint");
 
-    if (!btnDonut || !btnBar) return;
+    document.getElementById("btn-open-reportes")?.addEventListener("click", openReportesSheet);
+    document.getElementById("btn-close-reportes")?.addEventListener("click", closeReportesSheet);
+    document.getElementById("fin-reportes-backdrop")?.addEventListener("click", closeReportesSheet);
 
-    btnDonut.addEventListener("click", () => {
-      btnDonut.classList.add("active");
-      btnBar.classList.remove("active");
-      if (viewDonut) viewDonut.style.display = "flex";
-      if (viewBar) viewBar.style.display = "none";
-    });
+    bindSheetDragToClose(
+      document.getElementById("fin-reportes-sheet"),
+      document.getElementById("reportes-sheet-drag-zone"),
+      "#btn-close-reportes",
+      closeReportesSheet
+    );
 
-    btnBar.addEventListener("click", () => {
-      btnBar.classList.add("active");
-      btnDonut.classList.remove("active");
-      if (viewDonut) viewDonut.style.display = "none";
-      if (viewBar) viewBar.style.display = "block";
-      if (chartInstance) {
-        setTimeout(() => chartInstance.resize(), 60);
-      }
-    });
+    document.getElementById("btn-open-movimientos")?.addEventListener("click", openMovimientosSheet);
+    document.getElementById("btn-close-movimientos")?.addEventListener("click", closeMovimientosSheet);
+    document.getElementById("fin-movimientos-backdrop")?.addEventListener("click", closeMovimientosSheet);
+
+    bindSheetDragToClose(
+      document.getElementById("fin-movimientos-sheet"),
+      document.getElementById("movimientos-sheet-drag-zone"),
+      "#btn-close-movimientos, #btn-ver-todo-movs, #btn-exportar",
+      closeMovimientosSheet
+    );
+
+    if (btnDonut && btnBar) {
+      btnDonut.addEventListener("click", () => {
+        btnDonut.classList.add("active");
+        btnBar.classList.remove("active");
+        if (viewDonut) viewDonut.style.display = "flex";
+        if (viewBar) viewBar.style.display = "none";
+        if (hintEl) hintEl.textContent = "Toca un rubro para filtrar";
+        renderDonut360();
+        renderGastosBreakdown();
+      });
+
+      btnBar.addEventListener("click", () => {
+        btnBar.classList.add("active");
+        btnDonut.classList.remove("active");
+        if (viewDonut) viewDonut.style.display = "none";
+        if (viewBar) viewBar.style.display = "block";
+        if (hintEl) hintEl.textContent = "Toca una barra para ver el detalle";
+        if (chartInstance) {
+          setTimeout(() => chartInstance.resize(), 60);
+        }
+      });
+    }
 
     // Botón limpiar de la píldora superior
     document.getElementById("active-pill-clear")?.addEventListener("click", () => {
@@ -774,7 +902,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       seleccionarRubro("all");
     });
 
-    // Clicks en las tarjetas 2x2
+    // Clicks en las tarjetas KPI
     $$(".fin-kpi-card").forEach((card) => {
       card.addEventListener("click", () => {
         const r = card.dataset.rubro;
@@ -789,6 +917,12 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
   function renderChart(data) {
     const canvas = els.chartCanvas();
     if (!canvas) return;
+
+    const hintEl = document.getElementById("rep-chart-hint");
+    const btnBar = document.getElementById("view-btn-bar");
+    if (hintEl && (!btnBar || btnBar.classList.contains("active"))) {
+      hintEl.textContent = "Toca una barra para ver el detalle";
+    }
 
     const ctx = canvas.getContext("2d");
     if (chartInstance) chartInstance.destroy();
@@ -813,7 +947,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       labels = diasSemana;
       diasSemana.forEach((_, i) => {
         const dayIdx = i + 1;
-        const items = data.filter((r) => new Date(r.fecha).getDay() === dayIdx % 7);
+        const items = data.filter((r) => new Date(`${r.fecha}T12:00:00`).getDay() === dayIdx % 7);
         ingData.push(items.filter((r) => r.tipo === "ingreso").reduce((s, r) => s + Number(r.monto), 0));
         egrData.push(items.filter((r) => r.tipo === "egreso").reduce((s, r) => s + Number(r.monto), 0));
       });
@@ -823,7 +957,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
         const weekStart = i * 7 + 1;
         const weekEnd = weekStart + 7;
         const items = data.filter((r) => {
-          const d = new Date(r.fecha).getDate();
+          const d = new Date(`${r.fecha}T12:00:00`).getDate();
           return d >= weekStart && d < weekEnd;
         });
         ingData.push(items.filter((r) => r.tipo === "ingreso").reduce((s, r) => s + Number(r.monto), 0));
@@ -831,8 +965,8 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       });
     }
 
-    const primaryColor = "#34D399";
-    const errorColor = "#F87171";
+    const primaryColor = "#2E7D32";
+    const errorColor = "#C62828";
 
     chartInstance = new Chart(ctx, {
       type: "bar",
@@ -840,18 +974,20 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
         labels,
         datasets: [
           {
-            label: "Ingresos",
+            label: "Entró",
             data: ingData,
             backgroundColor: primaryColor,
             borderRadius: 6,
-            barThickness: 10,
+            borderSkipped: false,
+            barThickness: 12,
           },
           {
-            label: "Egresos",
+            label: "Salió",
             data: egrData,
             backgroundColor: errorColor,
             borderRadius: 6,
-            barThickness: 10,
+            borderSkipped: false,
+            barThickness: 12,
           },
         ],
       },
@@ -859,6 +995,11 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
         responsive: true,
         maintainAspectRatio: false,
         animation: { duration: 400, easing: "easeOutQuart" },
+        onClick: (_, elements) => {
+          if (!elements || elements.length === 0 || !hintEl) return;
+          const idx = elements[0].index;
+          hintEl.textContent = `${labels[idx]}: Entró ${fmtMonto(ingData[idx])} · Salió ${fmtMonto(egrData[idx])}`;
+        },
         plugins: {
           legend: {
             display: true,
@@ -866,9 +1007,12 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
             align: "center",
             labels: {
               usePointStyle: true,
-              font: { family: "Poppins", size: 12 },
-              padding: 14,
-              color: "#E2E8DC",
+              pointStyle: "rectRounded",
+              boxWidth: 10,
+              boxHeight: 10,
+              font: { family: "Poppins", size: 12, weight: "500" },
+              padding: 16,
+              color: "#512615",
             },
           },
           tooltip: {
@@ -880,14 +1024,17 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
         scales: {
           x: {
             grid: { display: false },
-            ticks: { font: { family: "Poppins", size: 11 }, color: "#A3B899" },
+            border: { color: "#E4EAE6" },
+            ticks: { font: { family: "Poppins", size: 11 }, color: "#6B6B6B" },
           },
           y: {
-            grid: { color: "rgba(255,255,255,0.06)" },
+            beginAtZero: true,
+            border: { display: false },
+            grid: { color: "rgba(81, 38, 21, 0.06)" },
             ticks: {
-              font: { family: "Poppins", size: 11 },
-              color: "#A3B899",
-              callback: (v) => fmtMonto(v),
+              font: { family: "Poppins", size: 10 },
+              color: "#8D6E63",
+              callback: (v) => (v >= 1000 ? `L ${(v / 1000).toFixed(1)}k` : `L ${v}`),
             },
           },
         },
@@ -920,22 +1067,28 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     const totalPaginas = Math.max(1, Math.ceil(total / REGS_POR_PAGINA));
     if (pagina > totalPaginas) pagina = totalPaginas;
 
-    const start = (pagina - 1) * REGS_POR_PAGINA;
-    const pageItems = filtered.slice(start, start + REGS_POR_PAGINA);
+    const start = verTodoMovs ? 0 : (pagina - 1) * REGS_POR_PAGINA;
+    const pageItems = verTodoMovs ? filtered : filtered.slice(start, start + REGS_POR_PAGINA);
 
+    const footerEl = document.getElementById("fin-history-footer");
     const info = document.getElementById("fin-pagination-info");
     const prevBtn = document.getElementById("pag-prev");
     const nextBtn = document.getElementById("pag-next");
+    if (footerEl) {
+      footerEl.style.display = (verTodoMovs || total <= REGS_POR_PAGINA) && total === 0 ? "none" : "flex";
+    }
     if (info) {
       if (total === 0) {
         info.textContent = "Sin resultados";
+      } else if (verTodoMovs) {
+        info.textContent = `Mostrando ${total} registros`;
       } else {
         const end = Math.min(start + REGS_POR_PAGINA, total);
         info.textContent = `Mostrando ${start + 1}–${end} de ${total} registros`;
       }
     }
-    if (prevBtn) prevBtn.disabled = pagina <= 1;
-    if (nextBtn) nextBtn.disabled = pagina >= totalPaginas;
+    if (prevBtn) prevBtn.disabled = verTodoMovs || pagina <= 1;
+    if (nextBtn) nextBtn.disabled = verTodoMovs || pagina >= totalPaginas;
 
     if (pageItems.length === 0) {
       container.innerHTML = `
@@ -956,8 +1109,9 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
         const isIngreso = item.tipo === "ingreso";
         const isAhorro = item.tipo === "ahorro";
         const typeClass = isIngreso ? "primary" : isAhorro ? "secondary" : "error";
-        const sign = isIngreso ? "+" : isAhorro ? "+" : "−";
-        const icon = CATEGORY_ICONS[item.categoria] || (isIngreso ? "trending_up" : isAhorro ? "savings" : "trending_down");
+        const sign = isIngreso ? "+" : isAhorro ? "+" : "-";
+        const amtColor = isIngreso ? "#2E7D32" : isAhorro ? "#512615" : "#C62828";
+        const icon = CATEGORY_ICONS[item.categoria] || (isIngreso ? "north_east" : isAhorro ? "savings" : "south_east");
 
         html += `
           <div class="fin-item" data-id="${item.id}" style="cursor:pointer;">
@@ -968,7 +1122,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
               <div class="fin-item-head">
                 <div class="fin-item-concept">${item.categoria || "Movimiento"}</div>
                 <div class="fin-item-trailing ${typeClass}">
-                  ${fmtMontoHTML(item.monto, sign, isIngreso || isAhorro)}
+                  ${fmtMontoHTML(item.monto, sign, amtColor)}
                 </div>
               </div>
               <div class="fin-item-categoria">${item.notas || item.concepto || "Sin notas adicionales"}</div>
@@ -2020,7 +2174,12 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     // Cerrar con Escape
     window.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
+        if (document.body.classList.contains("header-search-active")) {
+          closeFinanzasSearch();
+        }
+        closeRegistrarSheet();
         closeMovementBottomSheet();
+        closeReportesSheet();
         document.getElementById("fin-invoice-modal-backdrop")?.classList.remove("active");
         document.getElementById("fin-invoice-modal")?.classList.remove("active");
       }
@@ -2076,11 +2235,426 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     "Otros": "more_horiz",
   };
 
-  /* --- FAB FIJO ESTÁTICO (NO SE CONTRAE NI EXPANDE EN SCROLL) --- */
+  /* --- FAB FIJO ESTÁTICO + BOTTOM SHEET DE REGISTRO --- */
   function setupFabScroll() {
     const fab = els.fab();
     if (!fab) return;
     fab.classList.remove("collapsed");
+  }
+
+  function restoreBodyOverflowIfIdle() {
+    const anyOpen =
+      document.getElementById("fin-reportes-sheet")?.classList.contains("active") ||
+      document.getElementById("fin-movimientos-sheet")?.classList.contains("active") ||
+      document.getElementById("fin-bottomsheet")?.classList.contains("active") ||
+      document.getElementById("fin-registrar-sheet")?.classList.contains("active") ||
+      document.body.classList.contains("header-search-active");
+    if (!anyOpen) document.body.style.overflow = "";
+  }
+
+  function openRegistrarSheet() {
+    const backdrop = document.getElementById("fin-registrar-backdrop");
+    const sheet = document.getElementById("fin-registrar-sheet");
+    const iframe = document.getElementById("fin-registrar-iframe");
+    if (!sheet || !iframe) return;
+
+    iframe.src = `/pages/admin/finanzas/registrar.html?embedded=1&_=${Date.now()}`;
+    backdrop?.classList.add("active");
+    sheet.classList.add("active");
+    sheet.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeRegistrarSheet() {
+    const backdrop = document.getElementById("fin-registrar-backdrop");
+    const sheet = document.getElementById("fin-registrar-sheet");
+    if (!sheet) return;
+    backdrop?.classList.remove("active");
+    sheet.classList.remove("active");
+    sheet.setAttribute("aria-hidden", "true");
+    restoreBodyOverflowIfIdle();
+  }
+
+  function bindSheetDragToClose(sheet, dragZone, closeBtnSelector, onClose) {
+    if (!sheet || !dragZone) return;
+    let startY = 0;
+    let deltaY = 0;
+    let dragging = false;
+
+    const onStart = (clientY, target) => {
+      if (closeBtnSelector && target?.closest(closeBtnSelector)) return false;
+      startY = clientY;
+      deltaY = 0;
+      dragging = true;
+      sheet.style.transition = "none";
+      return true;
+    };
+
+    const onMove = (clientY) => {
+      if (!dragging) return;
+      deltaY = clientY - startY;
+      if (deltaY > 0) {
+        sheet.style.transform = `translateY(${deltaY}px)`;
+      }
+    };
+
+    const onEnd = () => {
+      if (!dragging) return;
+      dragging = false;
+      sheet.style.transition = "";
+      sheet.style.transform = "";
+
+      if (deltaY > 110) {
+        onClose();
+      }
+      deltaY = 0;
+    };
+
+    dragZone.addEventListener("touchstart", (e) => onStart(e.touches[0].clientY, e.target), { passive: true });
+    dragZone.addEventListener("touchmove", (e) => onMove(e.touches[0].clientY), { passive: true });
+    dragZone.addEventListener("touchend", onEnd);
+
+    dragZone.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) return;
+      onStart(e.clientY, e.target);
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (dragging) onMove(e.clientY);
+    });
+    window.addEventListener("mouseup", onEnd);
+  }
+
+  function setupRegistrarBottomSheet() {
+    const fab = document.getElementById("fin-fab");
+    fab?.addEventListener("click", (e) => {
+      e.preventDefault();
+      openRegistrarSheet();
+    });
+
+    document.getElementById("btn-close-registrar")?.addEventListener("click", closeRegistrarSheet);
+    document.getElementById("fin-registrar-backdrop")?.addEventListener("click", closeRegistrarSheet);
+
+    // Soporte táctil y mouse para cerrar deslizando hacia abajo desde la cabecera del Bottom Sheet
+    bindSheetDragToClose(
+      document.getElementById("fin-registrar-sheet"),
+      document.getElementById("registrar-sheet-drag-zone"),
+      "#btn-close-registrar",
+      closeRegistrarSheet
+    );
+
+    window.addEventListener("message", async (e) => {
+      if (e.data && e.data.type === "fin:movement-saved") {
+        closeRegistrarSheet();
+        showSnackbar("✓ Movimiento guardado");
+        await cargarDashboard();
+      }
+    });
+  }
+
+  /* --- M3 FOCUSED SEARCH VIEW EN HEADER --- */
+  function escapeSearchHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function normSearchStr(str) {
+    return String(str || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .trim();
+  }
+
+  function highlightSearchMatch(text, query) {
+    const raw = String(text || "");
+    if (!raw || !query) return escapeSearchHtml(raw);
+    const normText = normSearchStr(raw);
+    const normQuery = normSearchStr(query);
+    const idx = normQuery ? normText.indexOf(normQuery) : -1;
+    if (idx === -1) return escapeSearchHtml(raw);
+    const before = escapeSearchHtml(raw.slice(0, idx));
+    const match = escapeSearchHtml(raw.slice(idx, idx + query.length));
+    const after = escapeSearchHtml(raw.slice(idx + query.length));
+    return `${before}<mark class="search-highlight">${match}</mark>${after}`;
+  }
+
+  function getFinRecentSearches() {
+    try {
+      return JSON.parse(localStorage.getItem("fin_recent_searches") || "[]");
+    } catch {
+      return [];
+    }
+  }
+
+  function saveFinRecentSearch(term) {
+    const clean = String(term || "").trim();
+    if (!clean) return;
+    try {
+      const next = getFinRecentSearches().filter((s) => s.toLowerCase() !== clean.toLowerCase());
+      next.unshift(clean);
+      localStorage.setItem("fin_recent_searches", JSON.stringify(next.slice(0, 6)));
+    } catch {}
+  }
+
+  function ensureHeaderSearchInjected() {
+    const slot = document.getElementById("header-search-slot");
+    if (!slot) return false;
+    if (!document.getElementById("header-search-input")) {
+      slot.innerHTML = `
+        <div class="header-search-wrap">
+          <div class="header-search-box">
+            <span class="material-symbols-outlined search-icon btn-back-mode" id="fin-header-search-back" role="button" tabindex="0" aria-label="Volver">arrow_back</span>
+            <input type="text" id="header-search-input" placeholder="Categoría, nota o monto (L)..." autocomplete="off" />
+          </div>
+          <div class="header-search-surface" id="header-search-surface">
+            <div class="search-surface-content" id="search-surface-content"></div>
+          </div>
+        </div>
+      `;
+    }
+    return true;
+  }
+
+  function renderFinSearchItem(item, query = "") {
+    const isIngreso = item.tipo === "ingreso";
+    const isAhorro = item.tipo === "ahorro";
+    const sign = isIngreso ? "+" : isAhorro ? "+" : "-";
+    const color = isIngreso ? "#2E7D32" : isAhorro ? "#512615" : "#C62828";
+    const bg = isIngreso ? "#E8F5E9" : isAhorro ? "#F3ECE9" : "#FDECEC";
+    const icon = CATEGORY_ICONS[item.categoria] || (isIngreso ? "north_east" : isAhorro ? "savings" : "south_east");
+    const catHtml = highlightSearchMatch(item.categoria || "Movimiento", query);
+    const subText = item.notas || item.concepto || item.fecha || "Sin notas";
+    const subHtml = highlightSearchMatch(subText, query);
+
+    return `
+      <div class="search-result-item fin-search-mov-item" data-mov-id="${escapeSearchHtml(item.id)}" tabindex="0" role="button">
+        <div class="search-item-avatar">
+          <div class="search-item-avatar-init" style="background:${bg};color:${color};">
+            <span class="material-symbols-outlined" style="font-size:19px;">${icon}</span>
+          </div>
+        </div>
+        <div class="search-item-info">
+          <div class="search-item-name">${catHtml}</div>
+          <div class="search-item-email">${subHtml}</div>
+        </div>
+        <span class="font-mono" style="font-size:12.5px;font-weight:700;color:${color};white-space:nowrap;">${sign} L ${fmtSoloNum(item.monto)}</span>
+        <span class="material-symbols-outlined search-item-arrow">chevron_right</span>
+      </div>
+    `;
+  }
+
+  function bindSearchSurfaceEvents() {
+    const content = document.getElementById("search-surface-content");
+    if (!content) return;
+
+    content.querySelectorAll(".search-quick-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const filterVal = chip.dataset.filter || "ambos";
+        closeFinanzasSearch();
+        seleccionarRubro(filterVal === "ambos" ? "all" : filterVal);
+        openMovimientosSheet();
+      });
+    });
+
+    content.querySelectorAll(".search-suggestion-item").forEach((el) => {
+      el.addEventListener("click", () => {
+        const q = el.dataset.query || "";
+        const input = document.getElementById("header-search-input");
+        if (input) {
+          input.value = q;
+          input.focus();
+          saveFinRecentSearch(q);
+          renderFinSearchSurface();
+        }
+      });
+    });
+
+    content.querySelectorAll(".fin-search-mov-item").forEach((el) => {
+      el.addEventListener("click", () => {
+        const id = el.dataset.movId;
+        const item = movimientos.find((m) => String(m.id) === String(id));
+        if (item) {
+          saveFinRecentSearch(item.categoria || item.notas || "");
+          closeFinanzasSearch();
+          openMovementBottomSheet(item);
+        }
+      });
+    });
+
+    content.querySelector(".btn-clear-search-query")?.addEventListener("click", () => {
+      const input = document.getElementById("header-search-input");
+      if (input) {
+        input.value = "";
+        input.focus();
+        renderFinSearchSurface();
+      }
+    });
+  }
+
+  function renderFinSearchSurface() {
+    const content = document.getElementById("search-surface-content");
+    const input = document.getElementById("header-search-input");
+    if (!content) return;
+
+    const query = (input?.value || "").trim();
+    const normQ = normSearchStr(query);
+
+    if (!normQ) {
+      const recents = getFinRecentSearches();
+      const defaults = ["Pedido POS", "Venta de café", "Empaque", "Gas tostadora"];
+      const suggestions = recents.length ? recents : defaults;
+      const suggestedMovs = movimientos.slice(0, 5);
+
+      let html = `
+        <div class="search-section">
+          <div class="search-section-header">
+            <span class="material-symbols-outlined header-icon">tune</span>
+            <span>Filtros rápidos</span>
+          </div>
+          <div class="search-chips-row">
+            <button type="button" class="search-quick-chip" data-filter="ambos">
+              <span class="material-symbols-outlined">receipt_long</span>
+              <span>Todos</span>
+            </button>
+            <button type="button" class="search-quick-chip" data-filter="ingreso">
+              <span class="material-symbols-outlined">trending_up</span>
+              <span>Ingresos</span>
+            </button>
+            <button type="button" class="search-quick-chip" data-filter="ahorro">
+              <span class="material-symbols-outlined">savings</span>
+              <span>Ahorro</span>
+            </button>
+            <button type="button" class="search-quick-chip" data-filter="egreso">
+              <span class="material-symbols-outlined">trending_down</span>
+              <span>Egresos</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="search-section">
+          <div class="search-section-header">
+            <span class="material-symbols-outlined header-icon">history</span>
+            <span>${recents.length ? "Búsquedas recientes" : "Sugerencias de búsqueda"}</span>
+          </div>
+          <div class="search-suggestions-list">
+            ${suggestions.map((s) => `
+              <div class="search-suggestion-item" data-query="${escapeSearchHtml(s)}" tabindex="0" role="button">
+                <span class="material-symbols-outlined item-icon">history</span>
+                <span class="item-text">${escapeSearchHtml(s)}</span>
+                <span class="material-symbols-outlined item-action">north_west</span>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+
+      if (suggestedMovs.length > 0) {
+        html += `
+          <div class="search-section">
+            <div class="search-section-header">
+              <span class="material-symbols-outlined header-icon">payments</span>
+              <span>Movimientos sugeridos</span>
+            </div>
+            <div class="search-results-list">
+              ${suggestedMovs.map((m) => renderFinSearchItem(m, "")).join("")}
+            </div>
+          </div>
+        `;
+      }
+
+      content.innerHTML = html;
+      bindSearchSurfaceEvents();
+      return;
+    }
+
+    const tokens = normQ.split(/\s+/).filter(Boolean);
+    const matches = movimientos.filter((r) => {
+      const hay = normSearchStr(`${r.categoria || ""} ${r.notas || r.concepto || ""} ${r.monto || ""} ${fmtSoloNum(r.monto)} ${r.fecha || ""}`);
+      return tokens.every((t) => hay.includes(t));
+    });
+
+    if (!matches.length) {
+      content.innerHTML = `
+        <div class="search-empty-state">
+          <span class="material-symbols-outlined empty-icon">search_off</span>
+          <p class="empty-title">Sin resultados</p>
+          <p class="empty-subtitle">No se encontraron movimientos para "<strong>${escapeSearchHtml(query)}</strong>"</p>
+          <button type="button" class="btn-clear-search-query">Borrar búsqueda</button>
+        </div>
+      `;
+      bindSearchSurfaceEvents();
+      return;
+    }
+
+    content.innerHTML = `
+      <div class="search-section">
+        <div class="search-section-header">
+          <span class="material-symbols-outlined header-icon">search</span>
+          <span>Resultados (${matches.length})</span>
+        </div>
+        <div class="search-results-list">
+          ${matches.slice(0, 25).map((m) => renderFinSearchItem(m, query)).join("")}
+        </div>
+      </div>
+    `;
+    bindSearchSurfaceEvents();
+  }
+
+  function openFinanzasSearch() {
+    if (!ensureHeaderSearchInjected()) return;
+    const header = document.getElementById("main-header") || document.querySelector("header.header-fixed");
+    const surface = document.getElementById("header-search-surface");
+    const input = document.getElementById("header-search-input");
+
+    header?.classList.add("header-search-active");
+    document.body.classList.add("header-search-active");
+    surface?.classList.add("active");
+    document.body.style.overflow = "hidden";
+
+    renderFinSearchSurface();
+    setTimeout(() => input?.focus(), 40);
+  }
+
+  function closeFinanzasSearch() {
+    const header = document.getElementById("main-header") || document.querySelector("header.header-fixed");
+    const surface = document.getElementById("header-search-surface");
+    const input = document.getElementById("header-search-input");
+
+    if (input) {
+      input.value = "";
+      input.blur();
+    }
+    header?.classList.remove("header-search-active");
+    document.body.classList.remove("header-search-active");
+    surface?.classList.remove("active");
+    restoreBodyOverflowIfIdle();
+  }
+
+  function setupFinanzasFocusedSearch() {
+    ensureHeaderSearchInjected();
+    document.addEventListener("header:ready", ensureHeaderSearchInjected);
+
+    document.addEventListener("click", (e) => {
+      if (e.target.closest("#header-fin-search-btn")) {
+        e.preventDefault();
+        openFinanzasSearch();
+        return;
+      }
+      if (e.target.closest("#fin-header-search-back") || e.target.closest(".search-icon.btn-back-mode")) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeFinanzasSearch();
+      }
+    });
+
+    document.addEventListener("input", (e) => {
+      if (e.target && e.target.id === "header-search-input") {
+        renderFinSearchSurface();
+      }
+    });
   }
 
   /* --- INICIALIZACIÓN --- */
@@ -2093,27 +2667,58 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
 
     periodo = localStorage.getItem("fin_periodo") || "semana";
 
-    // Segmentos de Período (Día / Semana / Mes)
+    // Segmentos de Período (Día / Semana / Mes) sincronizados entre Dashboard y Reportes
     els.segBtns().forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.periodo === periodo);
       btn.addEventListener("click", async () => {
-        els.segBtns().forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
         periodo = btn.dataset.periodo;
+        els.segBtns().forEach((b) => b.classList.toggle("active", b.dataset.periodo === periodo));
         periodoOffset = 0;
         localStorage.setItem("fin_periodo", periodo);
         await cargarDashboard();
       });
     });
 
-    // Flechas de navegación de período
-    document.getElementById("periodo-prev")?.addEventListener("click", async () => {
-      periodoOffset--;
-      await cargarDashboard();
-    });
-    document.getElementById("periodo-next")?.addEventListener("click", async () => {
-      periodoOffset++;
-      await cargarDashboard();
+    // Flechas de navegación de período (Dashboard + Reportes + Movimientos)
+    const goPrevPeriodo = async () => { periodoOffset--; await cargarDashboard(); };
+    const goNextPeriodo = async () => { periodoOffset++; await cargarDashboard(); };
+    document.getElementById("periodo-prev")?.addEventListener("click", goPrevPeriodo);
+    document.getElementById("periodo-next")?.addEventListener("click", goNextPeriodo);
+    document.getElementById("rep-periodo-prev")?.addEventListener("click", goPrevPeriodo);
+    document.getElementById("rep-periodo-next")?.addEventListener("click", goNextPeriodo);
+    document.getElementById("mov-periodo-prev")?.addEventListener("click", goPrevPeriodo);
+    document.getElementById("mov-periodo-next")?.addEventListener("click", goNextPeriodo);
+
+    // Botón "Ver todo" en Movimientos
+    document.getElementById("btn-ver-todo-movs")?.addEventListener("click", (e) => {
+      const btn = e.currentTarget;
+      const hadRestrictedFilter = filtro !== "ambos" || activeRubro !== "all" || busqueda.trim() !== "";
+
+      if (hadRestrictedFilter) {
+        busqueda = "";
+        const searchInput = document.getElementById("fin-search-input");
+        if (searchInput) searchInput.value = "";
+        verTodoMovs = true;
+        seleccionarRubro("all");
+      } else {
+        verTodoMovs = !verTodoMovs;
+      }
+
+      btn.textContent = verTodoMovs ? "Ver menos" : "Ver todo";
+      btn.classList.toggle("active", verTodoMovs);
+      pagina = 1;
+      renderHistorial(movimientos);
+
+      if (verTodoMovs) {
+        showSnackbar(
+          movimientos.length
+            ? `Mostrando todos los movimientos (${movimientos.length})`
+            : "Mostrando todos los rubros (sin movimientos en este período)"
+        );
+        document.getElementById("fin-historial-list")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      } else {
+        showSnackbar(`Vista paginada (${REGS_POR_PAGINA} por página)`);
+      }
     });
 
     // Chips de filtro horizontal
@@ -2130,16 +2735,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       });
     });
 
-    // Barra de búsqueda
-    document.getElementById("btn-search")?.addEventListener("click", () => {
-      const row = document.getElementById("fin-search-row");
-      const input = document.getElementById("fin-search-input");
-      if (!row || !input) return;
-      const isOpen = row.classList.toggle("open");
-      if (isOpen) { input.focus(); }
-      else { busqueda = ""; input.value = ""; pagina = 1; renderHistorial(movimientos); }
-    });
-
+    // Barra de búsqueda interna (respaldo si existe)
     document.getElementById("fin-search-input")?.addEventListener("input", (e) => {
       busqueda = e.target.value;
       pagina = 1;
@@ -2215,9 +2811,11 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       XLSX.writeFile(wb, `reporte_finanzas_${map[label]}_${new Date().toISOString().slice(0, 10)}.xlsx`);
     });
 
-    // Conmutador de Vistas y Bottom Sheet
+    // Conmutador de Vistas, Bottom Sheets, FAB y Focused Search
     setupViewToggle();
     setupBottomSheetListeners();
+    setupRegistrarBottomSheet();
+    setupFinanzasFocusedSearch();
 
     // FAB scroll
     setupFabScroll();

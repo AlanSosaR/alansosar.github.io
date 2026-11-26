@@ -18,10 +18,11 @@
     .material-symbols-outlined { font-variation-settings: 'FILL' 1; }
     
     body.page-fin-unified-registro {
-      background-color: #F5F7F6 !important;
+      background-color: #FFFFFF !important;
       color: #512615;
       font-family: 'Poppins', sans-serif;
       padding-top: 80px !important;
+      overflow-x: hidden;
     }
 
     @media (max-width: 900px) {
@@ -33,7 +34,7 @@
     .page-fin-unified-registro .fin-content {
       max-width: 600px;
       margin: 0 auto;
-      padding: 4px 16px calc(24px + env(safe-area-inset-bottom, 12px));
+      padding: 4px 16px calc(96px + env(safe-area-inset-bottom, 12px)) !important;
     }
 
     /* Sub-cabecera contextual con separación del Header */
@@ -120,16 +121,15 @@
       color: #C62828;
     }
 
-    /* Tarjeta Hero Monto */
+    /* Sección Monto Plana (Sin tarjeta) */
     .fin-hero-monto-card {
-      background: #FFFFFF;
-      border: 1.5px solid #E4EAE6;
-      border-radius: 24px;
-      padding: 18px 16px;
+      background: transparent !important;
+      border: none !important;
+      border-radius: 0 !important;
+      padding: 2px 0 8px !important;
       text-align: center;
-      margin-bottom: 16px;
-      box-shadow: 0 2px 12px rgba(81, 38, 21, 0.04);
-      transition: border-top-color 0.25s ease;
+      margin-bottom: 12px !important;
+      box-shadow: none !important;
     }
 
     .fin-hero-monto-card .fin-hero-label {
@@ -149,7 +149,7 @@
       width: 100% !important;
       border-bottom: 2px dashed rgba(55, 123, 76, 0.35);
       padding-bottom: 6px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       max-width: 100%;
       transition: border-color 0.25s ease;
     }
@@ -165,18 +165,18 @@
 
     .fin-hero-input-wrap .fin-hero-input {
       font-family: 'JetBrains Mono', monospace !important;
-      font-size: 38px !important;
+      font-size: clamp(26px, 7.5vw, 36px) !important;
       font-weight: 800 !important;
       color: #377b4c;
       border: none !important;
       background: transparent !important;
       outline: none !important;
       text-align: left !important;
-      width: 110px !important;
-      min-width: 90px;
-      max-width: 260px !important;
-      padding: 0 !important;
-      line-height: 1 !important;
+      width: 4.8ch;
+      min-width: 4.4ch;
+      max-width: calc(100% - 76px);
+      padding: 0 2px !important;
+      line-height: 1.05 !important;
       transition: color 0.25s ease;
       field-sizing: content;
     }
@@ -349,25 +349,30 @@
       animation: gentleShake 0.35s ease;
     }
 
-    /* Formulario Tarjeta */
+    /* Formulario Plano (Sin tarjeta contenedora) */
     .fin-form-card {
-      background: #FFFFFF !important;
-      border: 1px solid #E4EAE6 !important;
-      border-radius: 24px !important;
-      padding: 16px !important;
+      background: transparent !important;
+      border: none !important;
+      border-radius: 0 !important;
+      padding: 0 !important;
       display: flex !important;
       flex-direction: column !important;
-      gap: 14px !important;
+      gap: 12px !important;
       margin-bottom: 0 !important;
-      box-shadow: 0 2px 12px rgba(81, 38, 21, 0.04) !important;
+      box-shadow: none !important;
     }
 
     .form-row-grid,
     .fin-row-2col {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12px;
+      gap: 10px;
       width: 100%;
+    }
+
+    .form-row-grid > *,
+    .fin-row-2col > * {
+      min-width: 0;
     }
 
     /* Trigger de Categoría Moderno M3 */
@@ -498,6 +503,12 @@
       overflow-y: auto;
       padding-bottom: 8px;
       max-height: 56vh;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .cat-options-grid::-webkit-scrollbar {
+      display: none;
     }
 
     .cat-sheet-item {
@@ -557,6 +568,70 @@
       color: #377b4c;
     }
 
+    /* Unificación M3 de esquinas (16px) en todos los campos de texto */
+    .fin-form-card .fin-input-wrapper,
+    .create-cat-panel .fin-input-wrapper {
+      height: 52px !important;
+      border-radius: 16px !important;
+      border: 1.5px solid #D5DFD8 !important;
+      background: #FFFFFF !important;
+      padding: 0 14px !important;
+      gap: 10px !important;
+      transition: border-color 0.2s ease, background-color 0.2s ease !important;
+    }
+
+    .fin-form-card .fin-input-wrapper:hover,
+    .create-cat-panel .fin-input-wrapper:hover {
+      border-color: #377b4c !important;
+      background: #F9FBF9 !important;
+    }
+
+    .fin-form-card .fin-input-wrapper:focus-within,
+    .create-cat-panel .fin-input-wrapper:focus-within {
+      border: 1.5px solid #377b4c !important;
+      background: #FFFFFF !important;
+    }
+
+    .fin-fecha-wrapper {
+      padding: 0 10px 0 14px !important;
+      gap: 8px !important;
+    }
+
+    .fin-fecha-wrapper #fin-fecha-display {
+      font-family: 'Poppins', sans-serif !important;
+      font-size: 13.5px !important;
+      font-weight: 500 !important;
+      color: #2B2B2B !important;
+      margin-top: 2px !important;
+      padding: 0 !important;
+      flex: 1;
+      min-width: 0;
+      letter-spacing: 0.01em;
+    }
+
+    .fin-fecha-icon-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #F0F4F1;
+      color: #512615;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-left: auto;
+      transition: background-color 0.18s ease, transform 0.18s ease;
+    }
+
+    .fin-fecha-wrapper:hover .fin-fecha-icon-circle {
+      background: #E3EBE5;
+    }
+
+    .fin-fecha-wrapper .fin-fecha-icon {
+      font-size: 18px !important;
+      color: #512615 !important;
+    }
+
     /* Textarea Limpio */
     .fin-form-card textarea#fin-concepto {
       resize: none !important;
@@ -570,16 +645,85 @@
     }
 
     .fin-input-wrapper.textarea-wrapper {
-      height: 72px !important;
-      min-height: 72px !important;
-      max-height: 72px !important;
+      height: 76px !important;
+      min-height: 76px !important;
+      max-height: 76px !important;
+      border-radius: 16px !important;
       align-items: flex-start !important;
+      padding-top: 12px !important;
     }
 
-    /* Botón Guardar Inferior Completo */
+    /* Ocultar pie de página global y fijar botón Guardar en el footer */
+    body.page-fin-unified-registro footer,
+    body.page-fin-unified-registro .site-footer,
+    body.page-fin-unified-registro #footer-placeholder {
+      display: none !important;
+    }
+
+    /* Botón Guardar Fijo en Footer */
     .fin-save-container {
-      padding: 12px 0 calc(16px + env(safe-area-inset-bottom, 12px));
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 95;
+      background: #FFFFFF !important;
+      border-top: 1px solid #EEF2EF;
+      padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px));
       width: 100%;
+      box-sizing: border-box;
+    }
+
+    /* BOTTOM SHEET M3: NUEVA / EDITAR CATEGORÍA */
+    .create-cat-scrim {
+      z-index: 1018 !important;
+    }
+
+    .create-cat-panel {
+      z-index: 1019 !important;
+      max-width: 600px;
+      padding: 14px 18px calc(22px + env(safe-area-inset-bottom, 16px));
+    }
+
+    .create-cat-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .create-cat-btn-cancel {
+      height: 46px;
+      border-radius: 999px;
+      border: 1px solid #DCE5DF;
+      background: #FFFFFF;
+      color: #512615;
+      font-family: 'Poppins', sans-serif;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .create-cat-btn-save {
+      height: 46px;
+      border-radius: 999px;
+      border: none;
+      background: #377b4c;
+      color: #FFFFFF;
+      font-family: 'Poppins', sans-serif;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .create-cat-btn-save:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .fin-save-container #fin-guardar-btn {
+      max-width: 568px;
+      margin: 0 auto;
     }
 
     #fin-guardar-btn {
@@ -615,9 +759,46 @@
     #fin-guardar-btn:not(:disabled):active {
       transform: scale(0.99);
     }
+
+    /* MODO BOTTOM SHEET EMBEBIDO (?embedded=1) */
+    body.page-fin-unified-registro.embedded-sheet {
+      padding-top: 0 !important;
+    }
+
+    body.page-fin-unified-registro.embedded-sheet #header-placeholder,
+    body.page-fin-unified-registro.embedded-sheet #main-header,
+    body.page-fin-unified-registro.embedded-sheet .sub-header-left {
+      display: none !important;
+    }
+
+    body.page-fin-unified-registro.embedded-sheet .sub-header-movimiento {
+      margin-top: 2px;
+      margin-bottom: 8px;
+      justify-content: flex-end;
+    }
   </style>
 </head>
 <body class="finanzas-page page-fin-unified-registro">
+  <script>
+    if (new URLSearchParams(window.location.search).get("embedded") === "1") {
+      document.body.classList.add("embedded-sheet");
+      let expandSent = false;
+      const requestExpand = () => {
+        if (expandSent || !(window.parent && window.parent !== window)) return;
+        expandSent = true;
+        window.parent.postMessage({ type: "fin:registrar-expand" }, "*");
+        setTimeout(() => { expandSent = false; }, 600);
+      };
+      window.addEventListener("scroll", () => {
+        if (window.scrollY > 8) requestExpand();
+      }, { passive: true });
+      document.addEventListener("focusin", (e) => {
+        if (e.target && e.target.closest("input, textarea, select, button.fin-cat-dropdown-trigger")) {
+          requestExpand();
+        }
+      });
+    }
+  </script>
   <div id="header-placeholder"></div>
 
   <main class="fin-page">
@@ -640,8 +821,8 @@
         </div>
       </div>
 
-      <!-- 2.2 TARJETA HERO DE MONTO CENTRADA Y CON CHIPS RÁPIDOS -->
-      <section class="fin-hero-monto-card" id="amount-hero-card" style="border-top: 5px solid #377b4c;">
+      <!-- 2.2 SECCIÓN DE MONTO CENTRADA Y CON CHIPS RÁPIDOS -->
+      <section class="fin-hero-monto-card" id="amount-hero-card">
         <div class="fin-hero-label">¿Cuánto vas a registrar?</div>
         <div class="fin-hero-input-wrap" id="amount-underline-box">
           <span id="fin-hnl-label">HNL</span>
@@ -807,10 +988,12 @@
 
           <!-- Fecha (Derecha) -->
           <div class="fin-field" style="margin-bottom:0;">
-            <div class="fin-input-wrapper" id="fin-fecha-wrapper" style="cursor:pointer; height:100%;">
-              <span class="material-symbols-outlined fin-input-icon fin-fecha-icon">calendar_today</span>
+            <div class="fin-input-wrapper fin-fecha-wrapper" id="fin-fecha-wrapper" style="cursor:pointer;">
               <input type="text" id="fin-fecha-display" placeholder=" " readonly style="cursor:pointer;caret-color:transparent;">
-              <label class="fin-field-label" style="cursor:pointer;">Fecha</label>
+              <label class="fin-field-label no-icon" style="cursor:pointer;">Fecha</label>
+              <span class="fin-fecha-icon-circle" aria-hidden="true">
+                <span class="material-symbols-outlined fin-input-icon fin-fecha-icon">calendar_today</span>
+              </span>
               <input type="hidden" id="fin-fecha">
             </div>
           </div>
@@ -863,13 +1046,41 @@
     </div>
   </aside>
 
+  <!-- =========================================================================
+       BOTTOM SHEET M3: CREAR / EDITAR CATEGORÍA
+       ========================================================================= -->
+  <div id="create-cat-scrim" class="cat-sheet-scrim create-cat-scrim"></div>
+
+  <aside id="create-cat-panel" class="cat-sheet-panel create-cat-panel" role="dialog" aria-modal="true" aria-labelledby="create-cat-title">
+    <div class="cat-sheet-drag-handle" id="create-cat-handle"></div>
+    <div class="cat-sheet-header">
+      <h3 class="cat-sheet-title" id="create-cat-title">Nueva categoría</h3>
+      <button type="button" class="cat-sheet-close-btn" id="create-cat-close-btn" aria-label="Cerrar">
+        <span class="material-symbols-outlined" style="font-size: 18px;">close</span>
+      </button>
+    </div>
+
+    <div class="fin-field" style="margin-bottom:0;">
+      <div class="fin-input-wrapper">
+        <span class="material-symbols-outlined fin-input-icon" id="create-cat-preview-icon">add_circle</span>
+        <input type="text" id="create-cat-input" placeholder=" " maxlength="48" autocomplete="off">
+        <label class="fin-field-label" id="create-cat-field-label">Nombre de la categoría</label>
+      </div>
+    </div>
+
+    <div class="create-cat-actions">
+      <button type="button" class="create-cat-btn-cancel" id="create-cat-cancel-btn">Cancelar</button>
+      <button type="button" class="create-cat-btn-save" id="create-cat-save-btn" disabled>Guardar categoría</button>
+    </div>
+  </aside>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/js/core/supabase-client-core.js"></script>
   <script src="/js/core/supabase-auth.js"></script>
   <script>window.PAGE_MODE = "finanzas-unified-registro";</script>
   <script src="/js/ui/layout.js"></script>
   <script type="module" src="/js/ui/header.js"></script>
-  <script src="/js/finanzas/date-picker-m3.js"></script>
-  <script src="/js/finanzas/registrar.js"></script>
+  <script src="/js/finanzas/date-picker-m3.js?v=2"></script>
+  <script src="/js/finanzas/registrar.js?v=3"></script>
 </body>
 </html>

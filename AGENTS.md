@@ -110,6 +110,7 @@ Mapeo estricto según las suscripciones activas (**Codex** con 100% de cuota y *
   - **Mobile-first:** Ancho máximo 1200px. Breakpoints: Mobile `< 768px`, Tablet `768–1024px`, Desktop `> 1024px`.
   - **Espaciados:** Múltiplos de 4px (4, 8, 12, 16, 24px).
   - **Tipografía:** Poppins / Roboto / Playfair Display (solo títulos selectos).
+  - **Text Fields (Estándar obligatorio Material 3 Outlined):** Todos los campos de texto (`input`, `textarea`) deben seguir el diseño **Material 3 Outlined Text Field con Floating Label**: altura `52px`, `border-radius: 16px`, borde `1.5px solid #D5DFD8`, foco `1.5px solid #377b4c`, ícono leading opcional y `<label>` flotante que corta visualmente el borde superior (`background: #FFFFFF` o del contenedor; `padding: 0 4px`) al enfocar o contener texto.
   - **PWA System Bars:** Barra superior siempre verde (`#377b4c`), barra de navegación inferior blanca/transparente (`viewport-fit=cover`).
 
 ### 4. Auditor (QA, BD & Seguridad)

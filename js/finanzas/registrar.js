@@ -72,6 +72,14 @@ console.log("✏️ finanzas/registrar.js — INIT");
     return label === CATEGORIA_FINCA;
   }
 
+  function formatDateCompact(dateObj) {
+    if (!dateObj || Number.isNaN(dateObj.getTime())) return "";
+    const d = String(dateObj.getDate()).padStart(2, "0");
+    const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+    const y = dateObj.getFullYear();
+    return `${d}/${m}/${y}`;
+  }
+
   function fmtMonto(n) {
     const num = Number(n) || 0;
     const fixed = num.toFixed(2);
@@ -134,7 +142,7 @@ console.log("✏️ finanzas/registrar.js — INIT");
       const hoy = new Date();
       const iso = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}-${String(hoy.getDate()).padStart(2, "0")}`;
       fechaInput.value = iso;
-      fechaDisplay.value = hoy.toLocaleDateString("es-HN", { day: "2-digit", month: "long", year: "numeric" });
+      fechaDisplay.value = formatDateCompact(hoy);
 
       function abrirDatePicker() {
         if (window.initM3DatePicker) {
@@ -163,7 +171,7 @@ console.log("✏️ finanzas/registrar.js — INIT");
         montoValor = data.monto;
         conceptoInput.value = data.concepto;
         fechaInput.value = data.fecha;
-        fechaDisplay.value = new Date(data.fecha + "T" + (data.hora || "00:00:00")).toLocaleDateString("es-HN", { day: "2-digit", month: "long", year: "numeric" });
+        fechaDisplay.value = formatDateCompact(new Date(data.fecha + "T12:00:00"));
         guardarBtn.innerHTML = `<span class="material-symbols-outlined" style="font-size:18px;">save</span> Actualizar ${data.tipo === "ingreso" ? "Ingreso" : data.tipo === "ahorro" ? "Ahorro" : "Gasto"}`;
         metodoPago = data.metodo_pago || "Efectivo";
         const mpLabel = mpTrigger?.querySelector(".fin-cat-trigger-label");
@@ -302,6 +310,10 @@ console.log("✏️ finanzas/registrar.js — INIT");
           showSnackbar(editId ? "✓ Movimiento actualizado" : "✓ Movimiento guardado");
 
           setTimeout(() => {
+            if (window.parent && window.parent !== window) {
+              window.parent.postMessage({ type: "fin:movement-saved", editId: Boolean(editId), tipo }, "*");
+              return;
+            }
             if (editId) {
               const destino = tipo === "ingreso" ? "ingresos" : tipo === "ahorro" ? "ahorros" : "egresos";
               window.location.href = `/pages/admin/finanzas/${destino}.html?_=${Date.now()}`;
@@ -427,12 +439,138 @@ console.log("✏️ finanzas/registrar.js — INIT");
           });
         });
       }
-
-      document.getElementById("btn-crear-categoria")?.addEventListener("click", () => {
-        closeCategorySheet();
-        mostrarFormCrear(t);
-      });
     }
+
+    function openCreateCategorySheet(editingLabel = null) {
+      const scrim = document.getElementById("create-cat-scrim");
+      const panel = document.getElementById("create-cat-panel");
+      const titleEl = document.getElementById("create-cat-title");
+      const inputEl = document.getElementById("create-cat-input");
+      const saveBtn = document.getElementById("create-cat-save-btn");
+      const iconEl = document.getElementById("create-cat-preview-icon");
+      const labelEl = document.getElementById("create-cat-field-label");
+      if (!panel || !inputEl) return;
+
+      const themeColor = tipo === "ingreso" ? "#377b4c" : tipo === "ahorro" ? "#512615" : "#C62828";
+      panel.dataset.editing = editingLabel || "";
+      if (titleEl) titleEl.textContent = editingLabel ? "Editar categoría" : "Nueva categoría";
+      if (saveBtn) {
+        saveBtn.textContent = editingLabel ? "Actualizar categoría" : "Guardar categoría";
+        saveBtn.style.background = themeColor;
+      }
+      if (iconEl) iconEl.style.color = themeColor;
+      if (labelEl) labelEl.style.color = themeColor;
+
+      inputEl.value = editingLabel || "";
+      if (saveBtn) saveBtn.disabled = !inputEl.value.trim();
+
+      scrim?.classList.add("open");
+      panel.classList.add("open");
+      setTimeout(() => inputEl.focus(), 140);
+    }
+
+    function closeCreateCategorySheet() {
+      document.getElementById("create-cat-scrim")?.classList.remove("open");
+      document.getElementById("create-cat-panel")?.classList.remove("open");
+    }
+
+    function confirmCreateCategorySheet() {
+      const panel = document.getElementById("create-cat-panel");
+      const inputEl = document.getElementById("create-cat-input");
+      if (!panel || !inputEl) return;
+      const label = inputEl.value.trim();
+      if (!label) return;
+
+      const editingLabel = panel.dataset.editing || "";
+      if (editingLabel) {
+        const cat = CATEGORIAS[tipo].find(c => c.label === editingLabel);
+        if (cat) cat.label = label;
+        const cItem = CATEGORIAS_CUSTOM.find(x => x.tipo === tipo && x.label === editingLabel);
+        if (cItem) cItem.label = label;
+        if (categoriaSeleccionada === editingLabel) {
+          categoriaSeleccionada = label;
+          updateTrigger(label, cat?.icon || "add_circle");
+        }
+      } else {
+        const exists = CATEGORIAS[tipo].some(c => c.label.toLowerCase() === label.toLowerCase());
+        if (!exists) {
+          CATEGORIAS[tipo].push({ icon: "add_circle", label });
+          CATEGORIAS_CUSTOM.push({ tipo, label });
+        }
+        categoriaSeleccionada = label;
+        updateTrigger(label, "add_circle");
+      }
+
+      mostrarAcciones(categoriaSeleccionada);
+      actualizarCamposEspeciales(categoriaSeleccionada);
+      validarForm();
+      closeCreateCategorySheet();
+    }
+
+    document.getElementById("btn-crear-categoria")?.addEventListener("click", () => {
+      closeCategorySheet();
+      openCreateCategorySheet(null);
+    });
+
+    (() => {
+      const scrim = document.getElementById("create-cat-scrim");
+      const panel = document.getElementById("create-cat-panel");
+      const handle = document.getElementById("create-cat-handle");
+      const closeBtn = document.getElementById("create-cat-close-btn");
+      const cancelBtn = document.getElementById("create-cat-cancel-btn");
+      const saveBtn = document.getElementById("create-cat-save-btn");
+      const inputEl = document.getElementById("create-cat-input");
+
+      scrim?.addEventListener("click", closeCreateCategorySheet);
+      closeBtn?.addEventListener("click", closeCreateCategorySheet);
+      cancelBtn?.addEventListener("click", closeCreateCategorySheet);
+      handle?.addEventListener("click", closeCreateCategorySheet);
+      saveBtn?.addEventListener("click", confirmCreateCategorySheet);
+
+      inputEl?.addEventListener("input", () => {
+        if (saveBtn) saveBtn.disabled = !inputEl.value.trim();
+      });
+      inputEl?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          confirmCreateCategorySheet();
+        } else if (e.key === "Escape") {
+          closeCreateCategorySheet();
+        }
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && panel?.classList.contains("open")) {
+          closeCreateCategorySheet();
+        }
+      });
+
+      if (panel) {
+        let startY = 0;
+        let deltaY = 0;
+        panel.addEventListener("touchstart", (e) => {
+          if (e.target.closest("input")) return;
+          startY = e.touches[0].clientY;
+          deltaY = 0;
+          panel.style.transition = "none";
+        }, { passive: true });
+        panel.addEventListener("touchmove", (e) => {
+          if (!startY) return;
+          const diff = e.touches[0].clientY - startY;
+          if (diff > 0) {
+            deltaY = diff;
+            panel.style.transform = `translateY(${diff}px)`;
+          }
+        }, { passive: true });
+        panel.addEventListener("touchend", () => {
+          panel.style.transition = "";
+          panel.style.transform = "";
+          if (deltaY > 90) closeCreateCategorySheet();
+          startY = 0;
+          deltaY = 0;
+        });
+      }
+    })();
 
     function updateTrigger(label, icon) {
       const triggerIcon = trigger?.querySelector(".fin-cat-trigger-icon");
@@ -464,51 +602,6 @@ console.log("✏️ finanzas/registrar.js — INIT");
       }
     }
 
-    function mostrarFormCrear(t) {
-      const existing = document.querySelector(".fin-cat-inline-form");
-      if (existing) existing.remove();
-
-      const form = document.createElement("div");
-      form.className = "fin-cat-inline-form open";
-      form.innerHTML = `
-        <input type="text" class="fin-cat-inline-input" id="input-nueva-categoria" placeholder="Nueva categoría" autofocus>
-        <button class="fin-cat-inline-btn fin-cat-inline-btn-primary" id="btn-confirmar-categoria">OK</button>
-        <button class="fin-cat-inline-btn fin-cat-inline-btn-text" id="btn-cancelar-categoria">Cancelar</button>
-      `;
-
-      const dd = document.querySelector(".fin-cat-dropdown");
-      dd?.appendChild(form);
-
-      const input = document.getElementById("input-nueva-categoria");
-      const okBtn = document.getElementById("btn-confirmar-categoria");
-      const cancelBtn = document.getElementById("btn-cancelar-categoria");
-
-      input?.focus();
-
-      function confirmar() {
-        const label = input.value.trim();
-        if (!label) {
-          form.remove();
-          return;
-        }
-        CATEGORIAS[t].push({ icon: "add_circle", label });
-        CATEGORIAS_CUSTOM.push({ tipo: t, label });
-        categoriaSeleccionada = label;
-        updateTrigger(label, "add_circle");
-        mostrarAcciones(label);
-        actualizarCamposEspeciales(label);
-        validarForm();
-        form.remove();
-      }
-
-      okBtn?.addEventListener("click", confirmar);
-      input?.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") confirmar();
-        if (e.key === "Escape") form.remove();
-      });
-      cancelBtn?.addEventListener("click", () => form.remove());
-    }
-
     function mostrarAcciones(label) {
       const accionDiv = document.getElementById("acciones-categoria");
       if (!accionDiv) return;
@@ -518,15 +611,12 @@ console.log("✏️ finanzas/registrar.js — INIT");
         return;
       }
       accionDiv.innerHTML = `
-        <button class="fin-chip" id="btn-editar-categoria" style="display:flex;align-items:center;gap:4px;">
+        <button type="button" class="fin-chip" id="btn-editar-categoria" style="display:flex;align-items:center;gap:4px;">
           <span class="material-symbols-outlined" style="font-size:16px;">edit</span> Editar
         </button>
-        <button class="fin-chip" id="btn-eliminar-categoria" style="display:flex;align-items:center;gap:4px;color:var(--md-error);border-color:var(--md-error);">
+        <button type="button" class="fin-chip" id="btn-eliminar-categoria" style="display:flex;align-items:center;gap:4px;color:var(--md-error);border-color:var(--md-error);">
           <span class="material-symbols-outlined" style="font-size:16px;">delete</span> Eliminar
         </button>
-        <input type="text" id="input-editar-categoria" placeholder="Nuevo nombre"
-          style="display:none;flex:1;padding:8px 12px;border:1px solid var(--md-outline);border-radius:var(--md-shape-full);font:var(--md-label-lg);background:transparent;outline:none;">
-        <button id="btn-confirmar-editar" style="display:none;padding:8px 12px;border:none;border-radius:var(--md-shape-full);background:var(--md-primary);color:var(--md-on-primary);font:var(--md-label-lg);cursor:pointer;">OK</button>
       `;
 
       document.getElementById("btn-eliminar-categoria")?.addEventListener("click", () => {
@@ -549,35 +639,7 @@ console.log("✏️ finanzas/registrar.js — INIT");
       });
 
       document.getElementById("btn-editar-categoria")?.addEventListener("click", () => {
-        const editInput = document.getElementById("input-editar-categoria");
-        const confirmBtn = document.getElementById("btn-confirmar-editar");
-        editInput.style.display = "block";
-        confirmBtn.style.display = "block";
-        editInput.value = label;
-        editInput.focus();
-      });
-
-      document.getElementById("btn-confirmar-editar")?.addEventListener("click", () => {
-        const editInput = document.getElementById("input-editar-categoria");
-        const nuevo = editInput.value.trim();
-        if (!nuevo) return;
-        const cat = CATEGORIAS[tipo].find(c => c.label === label);
-        if (cat) cat.label = nuevo;
-        const cItem = CATEGORIAS_CUSTOM.find(x => x.tipo === tipo && x.label === label);
-        if (cItem) cItem.label = nuevo;
-        if (categoriaSeleccionada === label) {
-          categoriaSeleccionada = nuevo;
-          updateTrigger(nuevo, cat?.icon || "add_circle");
-        }
-        validarForm();
-      });
-
-      document.getElementById("input-editar-categoria")?.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") document.getElementById("btn-confirmar-editar")?.click();
-        if (e.key === "Escape") {
-          document.getElementById("input-editar-categoria").style.display = "none";
-          document.getElementById("btn-confirmar-editar").style.display = "none";
-        }
+        openCreateCategorySheet(label);
       });
     }
 
@@ -970,13 +1032,7 @@ console.log("✏️ finanzas/registrar.js — INIT");
         backBtn.style.color = themeColor;
       }
 
-      // 2. Sincronizar Borde Superior de la Tarjeta Hero
-      const heroCard = document.getElementById("amount-hero-card") || document.querySelector(".fin-hero-monto-card");
-      if (heroCard) {
-        heroCard.style.borderTop = `5px solid ${themeColor}`;
-      }
-
-      // 3. Sincronizar Botón Guardar Inferior
+      // 2. Sincronizar Botón Guardar Inferior
       if (guardarBtn) {
         guardarBtn.className = `fin-btn-filled ${t === "ingreso" ? "primary" : t === "ahorro" ? "secondary" : "error"}`;
         guardarBtn.style.setProperty("background", themeColor, "important");
@@ -1014,9 +1070,8 @@ console.log("✏️ finanzas/registrar.js — INIT");
     function adjustHeroInputWidth() {
       if (!montoInput) return;
       const text = montoInput.value || "0.00";
-      const charWidth = 23;
-      const calculatedWidth = Math.max(105, Math.min(260, text.length * charWidth));
-      montoInput.style.width = calculatedWidth + "px";
+      const chCount = Math.max(4, text.length) + 0.6;
+      montoInput.style.setProperty("width", `${chCount}ch`, "important");
     }
 
     function updateClearButton() {

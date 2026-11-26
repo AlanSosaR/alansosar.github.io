@@ -11,9 +11,9 @@
 
   <!-- Estilos -->
   <link rel="stylesheet" href="/css/core/tipografia.css" />
-  <link rel="stylesheet" href="/css/ui/header.css" />
+  <link rel="stylesheet" href="/css/ui/header.css?v=1795693700" />
   <link rel="stylesheet" href="/css/ui/footer.css" />
-  <link rel="stylesheet" href="/css/ui/header.search.css">
+  <link rel="stylesheet" href="/css/ui/header.search.css?v=1795693700">
   <link rel="stylesheet" href="/css/admin/admin-productos.css?v=10" />
 </head>
 
@@ -130,10 +130,10 @@
 
   <!-- Buscador global del header — ADMIN PRODUCTOS -->
   <script type="module">
-    import { renderHeaderSearch } from "/js/ui/header.search.js?v=products-search-4";
+    import { renderHeaderSearch } from "/js/ui/header.search.js?v=1795693700";
 
     document.addEventListener("header:ready", () => {
-      const slot = document.getElementById("header-middle-slot");
+      const slot = document.getElementById("header-search-slot");
       if (!slot) return;
 
       slot.innerHTML = renderHeaderSearch({

@@ -220,11 +220,15 @@ Radius 12px
 Sombra suave
 Padding 16px
 
-Inputs:
-Border-radius 8px
-Border #E0E0E0
-Focus #2E7D32
-Error #C62828
+Inputs / Text Fields (Material 3 Outlined obligatorio):
+Diseño: Outlined Text Field con Floating Label que corta el borde superior
+Altura: 52px
+Border-radius: 16px
+Border: 1.5px solid #D5DFD8
+Focus: 1.5px solid #377b4c
+Error: #C62828
+Floating Label: fondo #FFFFFF (o acorde a superficie), padding 0 4px, sube al borde superior al enfocar o tener contenido
+Ícono leading: opcional (#6B6B6B en reposo, #377b4c en foco)
 
 ---
 

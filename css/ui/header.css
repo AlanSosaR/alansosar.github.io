@@ -1056,6 +1056,8 @@ body.page-datos-cliente #login-desktop {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.28s cubic-bezier(0.2, 0, 0, 1);
@@ -1065,6 +1067,14 @@ body.page-datos-cliente #login-desktop {
 .user-scrim.open {
   opacity: 1;
   pointer-events: auto;
+}
+
+@media (max-width: 768px) {
+  .user-scrim {
+    background: rgba(0, 0, 0, 0.48);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
 }
 
 /* =====================================================
@@ -1430,11 +1440,18 @@ button.user-drawer-item {
   transition: background-color 0.18s ease, color 0.18s ease;
 }
 
-.user-drawer-item .material-symbols-outlined {
+.user-drawer-item .material-symbols-outlined,
+.user-drawer-item .drawer-item-svg {
   font-size: 24px;
+  width: 24px;
+  height: 24px;
   color: #6B6B6B;
   flex-shrink: 0;
   transition: color 0.18s ease;
+}
+
+.user-drawer-item .material-symbols-outlined {
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
 }
 
 .user-drawer-item:hover {
@@ -1455,7 +1472,8 @@ button.user-drawer-item {
   background: rgba(55, 123, 76, 0.18);
 }
 
-.user-drawer-item.active .material-symbols-outlined {
+.user-drawer-item.active .material-symbols-outlined,
+.user-drawer-item.active .drawer-item-svg {
   color: #2E7D32;
 }
 
@@ -2163,4 +2181,359 @@ body.page-recibo #header-pos-client-slot {
     color: var(--marron, #512615) !important;
     letter-spacing: -0.2px !important;
   }
+}
+
+/* =====================================================
+   PAGE HEADER UNIFICADO ([≡]  Título  [🔍])
+   (Finanzas, Pedidos, Clientes, Usuarios, Productos, WhatsApp)
+===================================================== */
+.header-page-title {
+  display: none;
+  font-family: "Poppins", sans-serif !important;
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  color: #512615 !important;
+  letter-spacing: -0.01em !important;
+  white-space: nowrap !important;
+  text-align: center;
+}
+
+.header-finanzas-title,
+.header-fin-search-btn {
+  display: none !important;
+}
+
+body.header-clean-search header.header-fixed,
+body.header-clean-search #main-header.header-fixed,
+body.page-fin-dashboard header.header-fixed,
+body.page-fin-dashboard #main-header.header-fixed,
+body.page-admin-orders header.header-fixed,
+body.page-admin-orders #main-header.header-fixed,
+body.page-admin-customers header.header-fixed,
+body.page-admin-customers #main-header.header-fixed,
+body.page-admin-users header.header-fixed,
+body.page-admin-users #main-header.header-fixed,
+body.page-admin-cafes header.header-fixed,
+body.page-admin-cafes #main-header.header-fixed,
+body.page-admin-whatsapp header.header-fixed,
+body.page-admin-whatsapp #main-header.header-fixed {
+  background: #F5F7F6 !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  height: 64px !important;
+  padding: 0 16px !important;
+  justify-content: space-between !important;
+}
+
+body.header-clean-search .header-left-stitch,
+body.header-clean-search .header-right-stitch,
+body.page-fin-dashboard .header-left-stitch,
+body.page-fin-dashboard .header-right-stitch,
+body.page-admin-orders .header-left-stitch,
+body.page-admin-orders .header-right-stitch,
+body.page-admin-customers .header-left-stitch,
+body.page-admin-customers .header-right-stitch,
+body.page-admin-users .header-left-stitch,
+body.page-admin-users .header-right-stitch,
+body.page-admin-cafes .header-left-stitch,
+body.page-admin-cafes .header-right-stitch,
+body.page-admin-whatsapp .header-left-stitch,
+body.page-admin-whatsapp .header-right-stitch {
+  flex: 1 !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
+body.header-clean-search .header-right-stitch,
+body.page-fin-dashboard .header-right-stitch,
+body.page-admin-orders .header-right-stitch,
+body.page-admin-customers .header-right-stitch,
+body.page-admin-users .header-right-stitch,
+body.page-admin-cafes .header-right-stitch,
+body.page-admin-whatsapp .header-right-stitch {
+  justify-content: flex-end !important;
+}
+
+body.header-clean-search .header-middle-stitch,
+body.page-fin-dashboard .header-middle-stitch,
+body.page-admin-orders .header-middle-stitch,
+body.page-admin-customers .header-middle-stitch,
+body.page-admin-users .header-middle-stitch,
+body.page-admin-cafes .header-middle-stitch,
+body.page-admin-whatsapp .header-middle-stitch {
+  flex: 2 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  width: auto !important;
+}
+
+body.header-clean-search .header-logo-link,
+body.header-clean-search .header-auth-group,
+body.page-fin-dashboard .header-logo-link,
+body.page-fin-dashboard .header-auth-group,
+body.page-admin-orders .header-logo-link,
+body.page-admin-orders .header-auth-group,
+body.page-admin-customers .header-logo-link,
+body.page-admin-customers .header-auth-group,
+body.page-admin-users .header-logo-link,
+body.page-admin-users .header-auth-group,
+body.page-admin-cafes .header-logo-link,
+body.page-admin-cafes .header-auth-group,
+body.page-admin-whatsapp .header-logo-link,
+body.page-admin-whatsapp .header-auth-group {
+  display: none !important;
+}
+
+body.header-clean-search:not(.header-search-active) #header-search-slot,
+body.page-fin-dashboard:not(.header-search-active) #header-search-slot,
+body.page-admin-orders:not(.header-search-active) #header-search-slot,
+body.page-admin-customers:not(.header-search-active) #header-search-slot,
+body.page-admin-users:not(.header-search-active) #header-search-slot,
+body.page-admin-cafes:not(.header-search-active) #header-search-slot,
+body.page-admin-whatsapp:not(.header-search-active) #header-search-slot {
+  display: none !important;
+}
+
+body.header-clean-search #menu-toggle,
+body.page-fin-dashboard #menu-toggle,
+body.page-admin-orders #menu-toggle,
+body.page-admin-customers #menu-toggle,
+body.page-admin-users #menu-toggle,
+body.page-admin-cafes #menu-toggle,
+body.page-admin-whatsapp #menu-toggle {
+  display: inline-flex !important;
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  border-radius: 50% !important;
+  background: #FFFFFF !important;
+  border: none !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06) !important;
+  color: #377b4c !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  cursor: pointer !important;
+}
+
+body.header-clean-search #menu-toggle .material-symbols-outlined,
+body.page-fin-dashboard #menu-toggle .material-symbols-outlined,
+body.page-admin-orders #menu-toggle .material-symbols-outlined,
+body.page-admin-customers #menu-toggle .material-symbols-outlined,
+body.page-admin-users #menu-toggle .material-symbols-outlined,
+body.page-admin-cafes #menu-toggle .material-symbols-outlined,
+body.page-admin-whatsapp #menu-toggle .material-symbols-outlined {
+  font-size: 24px !important;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24 !important;
+}
+
+body.header-clean-search:not(.header-search-active) .header-page-title,
+body.page-fin-dashboard:not(.header-search-active) .header-page-title,
+body.page-admin-orders:not(.header-search-active) .header-page-title,
+body.page-admin-customers:not(.header-search-active) .header-page-title,
+body.page-admin-users:not(.header-search-active) .header-page-title,
+body.page-admin-cafes:not(.header-search-active) .header-page-title,
+body.page-admin-whatsapp:not(.header-search-active) .header-page-title {
+  display: block !important;
+}
+
+body.header-clean-search .header-fin-search-btn,
+body.header-clean-search #header-fin-search-btn,
+body.page-fin-dashboard .header-fin-search-btn,
+body.page-fin-dashboard #header-fin-search-btn,
+body.page-admin-orders .header-fin-search-btn,
+body.page-admin-orders #header-fin-search-btn,
+body.page-admin-customers .header-fin-search-btn,
+body.page-admin-customers #header-fin-search-btn,
+body.page-admin-users .header-fin-search-btn,
+body.page-admin-users #header-fin-search-btn,
+body.page-admin-cafes .header-fin-search-btn,
+body.page-admin-cafes #header-fin-search-btn,
+body.page-admin-whatsapp .header-fin-search-btn,
+body.page-admin-whatsapp #header-fin-search-btn {
+  display: inline-flex !important;
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  border-radius: 50% !important;
+  background: #FFFFFF !important;
+  border: none !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06) !important;
+  color: #2B2B2B !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  cursor: pointer !important;
+  transition: transform 0.15s ease, background-color 0.2s ease !important;
+}
+
+body.header-clean-search #header-fin-search-btn:hover,
+body.page-fin-dashboard #header-fin-search-btn:hover,
+body.page-admin-orders #header-fin-search-btn:hover,
+body.page-admin-customers #header-fin-search-btn:hover,
+body.page-admin-users #header-fin-search-btn:hover,
+body.page-admin-cafes #header-fin-search-btn:hover,
+body.page-admin-whatsapp #header-fin-search-btn:hover {
+  background: #F9FBF9 !important;
+}
+
+body.header-clean-search #header-fin-search-btn:active,
+body.page-fin-dashboard #header-fin-search-btn:active,
+body.page-admin-orders #header-fin-search-btn:active,
+body.page-admin-customers #header-fin-search-btn:active,
+body.page-admin-users #header-fin-search-btn:active,
+body.page-admin-cafes #header-fin-search-btn:active,
+body.page-admin-whatsapp #header-fin-search-btn:active {
+  transform: scale(0.95);
+}
+
+body.header-clean-search #header-fin-search-btn .material-symbols-outlined,
+body.page-fin-dashboard #header-fin-search-btn .material-symbols-outlined,
+body.page-admin-orders #header-fin-search-btn .material-symbols-outlined,
+body.page-admin-customers #header-fin-search-btn .material-symbols-outlined,
+body.page-admin-users #header-fin-search-btn .material-symbols-outlined,
+body.page-admin-cafes #header-fin-search-btn .material-symbols-outlined,
+body.page-admin-whatsapp #header-fin-search-btn .material-symbols-outlined {
+  font-size: 22px !important;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24 !important;
+}
+
+/* M3 SEARCH VIEW EXPANDIDO EN FINANZAS Y OTROS MODULOS (MÓVIL Y PC) */
+header.header-search-active,
+body.header-search-active header.header-fixed,
+body.header-search-active #main-header.header-fixed,
+body.page-fin-dashboard.header-search-active header.header-fixed,
+body.page-fin-dashboard.header-search-active #main-header.header-fixed {
+  background: #FFFFFF !important;
+  border-bottom: 1px solid #EEF2EF !important;
+  justify-content: center !important;
+  padding: 0 16px !important;
+}
+
+body.header-search-active .header-left-stitch,
+body.header-search-active .header-right-stitch,
+body.header-search-active #menu-toggle,
+body.header-search-active #header-page-title,
+body.header-search-active #header-finanzas-title,
+body.header-search-active #header-fin-search-btn,
+body.page-fin-dashboard.header-search-active .header-left-stitch,
+body.page-fin-dashboard.header-search-active .header-right-stitch,
+body.page-fin-dashboard.header-search-active #menu-toggle,
+body.page-fin-dashboard.header-search-active #header-finanzas-title,
+body.page-fin-dashboard.header-search-active #header-fin-search-btn {
+  display: none !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  flex: 0 0 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+
+body.header-search-active .header-middle-stitch,
+body.page-fin-dashboard.header-search-active .header-middle-stitch {
+  display: flex !important;
+  flex: 1 1 100% !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+body.header-search-active #header-search-slot,
+body.page-fin-dashboard.header-search-active #header-search-slot {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  max-width: 640px !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+}
+
+body.header-search-active .header-search-wrap,
+body.page-fin-dashboard.header-search-active .header-search-wrap {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+body.header-search-active .header-search-box,
+body.page-fin-dashboard.header-search-active .header-search-box {
+  width: 100% !important;
+  height: 46px !important;
+  padding: 0 16px !important;
+  gap: 10px !important;
+  background: #FFFFFF !important;
+  border-radius: 9999px !important;
+  border: 1.5px solid #377b4c !important;
+  box-shadow: 0 4px 16px rgba(55, 123, 76, 0.14) !important;
+}
+
+body.header-search-active .search-icon.btn-back-mode,
+body.page-fin-dashboard.header-search-active .search-icon.btn-back-mode {
+  cursor: pointer !important;
+  color: #377b4c !important;
+  padding: 4px !important;
+  border-radius: 50% !important;
+  margin-left: -4px !important;
+  font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24 !important;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+body.header-search-active .search-icon.btn-back-mode:hover,
+body.page-fin-dashboard.header-search-active .search-icon.btn-back-mode:hover {
+  background: rgba(55, 123, 76, 0.1);
+}
+
+body.header-search-active .search-icon.btn-back-mode:active,
+body.page-fin-dashboard.header-search-active .search-icon.btn-back-mode:active {
+  transform: scale(0.92);
+}
+
+body.header-search-active .header-search-surface.active,
+body.page-fin-dashboard.header-search-active .header-search-surface.active {
+  display: block !important;
+  position: fixed !important;
+  top: 64px !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  height: calc(100vh - 64px) !important;
+  height: calc(100dvh - 64px) !important;
+  max-height: none !important;
+  border-radius: 0 !important;
+  border: none !important;
+  box-shadow: none !important;
+  background: #FFFFFF !important;
+  z-index: 4999 !important;
+  overflow-y: auto !important;
+}
+
+body.page-admin-whatsapp .header-right-stitch {
+  gap: 8px !important;
+}
+
+body.page-admin-whatsapp #wa-settings-btn {
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  border-radius: 50% !important;
+  background: #FFFFFF !important;
+  border: none !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06) !important;
+  color: #512615 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+}
+
+body.header-search-active #search-surface-content .material-symbols-outlined,
+body.page-fin-dashboard.header-search-active #search-surface-content .material-symbols-outlined {
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
 }

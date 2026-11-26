@@ -725,9 +725,10 @@ async function enviarPedido() {
 
     if (!isPOS) {
       try {
-        const waApi = "https://cafe-cortero.vercel.app/api/wa-proxy";
+        const isLocal = window.location.protocol === "http:" || ["localhost", "127.0.0.1"].includes(window.location.hostname);
+        const waApi = isLocal ? "http://140.238.65.234:8080" : "https://cafe-cortero.vercel.app/api/wa-proxy";
         const waKey = "429683C4C977415CAAFCCE10F7D57E11";
-        const groupJid = "120363410476492208@g.us";
+        const groupJid = localStorage.getItem("cortero_wa_group_jid") || "120363410476492208@g.us";
         const maxLen = Math.max(...carrito.map(it => it.name.length), 12);
         const prodLines = carrito.map((it, i) => {
           const name = it.name.padEnd(maxLen);

@@ -184,22 +184,23 @@ body.finanzas-page {
 }
 
 .hero-segmented .fin-segmented {
-  background: #F5F7F6;
-  border: 1px solid #E4EAE6;
+  background: #EAEFEA;
+  border: none;
   border-radius: 9999px;
-  padding: 3px;
+  padding: 4px;
   display: flex;
   gap: 2px;
+  width: 100%;
 }
 
 .hero-segmented .fin-seg-btn {
   font-family: 'Poppins', sans-serif;
   background: transparent;
-  color: #8D6E63;
+  color: #6B6B6B;
   border: none;
-  padding: 6px 14px;
+  padding: 8px 14px;
   border-radius: 9999px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -215,23 +216,24 @@ body.finanzas-page {
 .hero-periodo-nav {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: 8px;
+  width: 100%;
   color: #512615;
 }
 
 .hero-periodo-nav .fin-periodo-arrow {
-  background: #F5F7F6;
-  border: 1px solid #E4EAE6;
+  background: transparent;
+  border: none;
   color: #512615;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease;
 }
 
 .hero-periodo-nav .fin-periodo-arrow:hover {
@@ -240,9 +242,9 @@ body.finanzas-page {
 
 .hero-periodo-nav .fin-periodo-label {
   font-family: 'Poppins', sans-serif;
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 600;
-  color: #512615;
+  color: #2B2B2B;
   text-transform: capitalize;
   letter-spacing: -0.01em;
 }
@@ -505,19 +507,20 @@ body.finanzas-page {
   transition: all 0.25s ease;
 }
 
-/* Tarjeta Activa (Máxima presencia visual) */
+/* Tarjeta Activa (Sin sombra ni degradado verde, fondo blanco limpio) */
 .fin-kpi-card.active-kpi {
-  transform: translateY(-2px) scale(1.02) !important;
+  transform: none !important;
   opacity: 1 !important;
   filter: none !important;
-  background: #FFFFFF;
+  background: #FFFFFF !important;
+  box-shadow: none !important;
 }
 
 /* INGRESOS ACTIVO */
 .fin-kpi-card.active-kpi[data-rubro="ingreso"] {
-  border: 2.5px solid #377b4c !important;
-  background: linear-gradient(135deg, #FFFFFF 0%, rgba(55, 123, 76, 0.08) 100%) !important;
-  box-shadow: 0 10px 24px -4px rgba(55, 123, 76, 0.25) !important;
+  border: 2px solid #2E7D32 !important;
+  background: #FFFFFF !important;
+  box-shadow: none !important;
 }
 .fin-kpi-card.active-kpi[data-rubro="ingreso"] .fin-kpi-icon {
   background: #377b4c !important;
@@ -529,9 +532,9 @@ body.finanzas-page {
 
 /* EGRESOS ACTIVO */
 .fin-kpi-card.active-kpi[data-rubro="egreso"] {
-  border: 2.5px solid #C62828 !important;
-  background: linear-gradient(135deg, #FFFFFF 0%, rgba(198, 40, 40, 0.08) 100%) !important;
-  box-shadow: 0 10px 24px -4px rgba(198, 40, 40, 0.25) !important;
+  border: 2px solid #C62828 !important;
+  background: #FFFFFF !important;
+  box-shadow: none !important;
 }
 .fin-kpi-card.active-kpi[data-rubro="egreso"] .fin-kpi-icon {
   background: #C62828 !important;
@@ -543,9 +546,9 @@ body.finanzas-page {
 
 /* AHORRO ACTIVO */
 .fin-kpi-card.active-kpi[data-rubro="ahorro"] {
-  border: 2.5px solid #512615 !important;
-  background: linear-gradient(135deg, #FFFFFF 0%, rgba(81, 38, 21, 0.08) 100%) !important;
-  box-shadow: 0 10px 24px -4px rgba(81, 38, 21, 0.25) !important;
+  border: 2px solid #512615 !important;
+  background: #FFFFFF !important;
+  box-shadow: none !important;
 }
 .fin-kpi-card.active-kpi[data-rubro="ahorro"] .fin-kpi-icon {
   background: #512615 !important;
@@ -557,9 +560,9 @@ body.finanzas-page {
 
 /* POR COBRAR ACTIVO */
 .fin-kpi-card.active-kpi[data-rubro="porcobrar"] {
-  border: 2.5px solid #F9A825 !important;
-  background: linear-gradient(135deg, #FFFFFF 0%, rgba(249, 168, 37, 0.08) 100%) !important;
-  box-shadow: 0 10px 24px -4px rgba(249, 168, 37, 0.25) !important;
+  border: 2px solid #F9A825 !important;
+  background: #FFFFFF !important;
+  box-shadow: none !important;
 }
 .fin-kpi-card.active-kpi[data-rubro="porcobrar"] .fin-kpi-icon {
   background: #F9A825 !important;
@@ -856,7 +859,7 @@ body.finanzas-page {
   background: rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
-  z-index: 1000;
+  z-index: 6100;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.3s cubic-bezier(0.2, 0, 0, 1);
@@ -879,7 +882,7 @@ body.finanzas-page {
   border-radius: 28px 28px 0 0;
   padding: 12px 20px calc(24px + env(safe-area-inset-bottom));
   box-shadow: 0 -8px 40px rgba(81, 38, 21, 0.15);
-  z-index: 1001;
+  z-index: 6101;
   transform: translateY(105%);
   transition: transform 0.35s cubic-bezier(0.2, 0, 0, 1);
   max-height: 90vh;
@@ -1128,8 +1131,662 @@ body.finanzas-page {
 }
 
 /* --- FAB CIRCULAR FIJO M3 --- */
+.page-fin-dashboard .fin-top-app-bar {
+  display: none !important;
+}
+
 .page-fin-dashboard .fin-content {
-  padding-bottom: 90px !important;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 86px 16px 104px !important;
+}
+
+/* =========================================================
+   NUEVO DISEÑO PRINCIPAL DE FINANZAS + REPORTES FULL SHEET
+   ========================================================= */
+.fin-top-period-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+/* Tarjeta Hero Verde de Saldo Actual */
+.fin-balance-hero {
+  background: #2E7D32;
+  background: linear-gradient(145deg, #377b4c 0%, #2E7D32 100%);
+  border-radius: 22px;
+  padding: 20px;
+  margin-bottom: 12px;
+  color: #FFFFFF;
+  box-shadow: 0 8px 24px rgba(46, 125, 50, 0.22);
+}
+
+.fin-balance-hero-top {
+  margin-bottom: 16px;
+}
+
+.fin-balance-hero-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.88);
+  margin-bottom: 4px;
+}
+
+.fin-balance-hero-amount {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.fin-balance-currency {
+  font-size: 18px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.fin-balance-hero .fin-saldo-monto {
+  font-family: 'Poppins', sans-serif !important;
+  font-size: clamp(30px, 7vw, 38px) !important;
+  font-weight: 700 !important;
+  color: #FFFFFF !important;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+}
+
+.fin-hero-subcards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.fin-hero-subcard {
+  background: #FFFFFF;
+  border-radius: 16px;
+  padding: 13px 14px;
+  border: 2px solid transparent;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.fin-hero-subcard:hover {
+  background: #FFFFFF;
+}
+
+.fin-subcard-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 4px;
+}
+
+.fin-subcard-arrow {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.fin-subcard-arrow.ingreso {
+  color: #2E7D32;
+}
+
+.fin-subcard-arrow.egreso {
+  color: #C62828;
+}
+
+.fin-subcard-label {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.fin-hero-subcard[data-rubro="ingreso"] .fin-subcard-label {
+  color: #2E7D32;
+}
+
+.fin-hero-subcard[data-rubro="egreso"] .fin-subcard-label {
+  color: #C62828;
+}
+
+.fin-hero-subcard .fin-kpi-monto,
+.fin-sec-kpi-card .fin-kpi-monto {
+  font-family: 'Poppins', sans-serif !important;
+  font-size: 16.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em;
+  margin-bottom: 0;
+}
+
+/* Fila Secundaria de KPIs (Ahorrado + Por cobrar) */
+.fin-secondary-kpis {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.fin-sec-kpi-card {
+  background: #FFFFFF;
+  border: 1px solid #E4EAE6;
+  border-radius: 16px;
+  padding: 13px 14px;
+}
+
+.fin-sec-kpi-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 5px;
+}
+
+.fin-sec-icon {
+  font-size: 17px;
+}
+
+.fin-sec-icon.savings {
+  color: #8D6E63;
+}
+
+.fin-sec-icon.pending {
+  color: #F9A825;
+}
+
+.fin-sec-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #6B6B6B;
+}
+
+/* Tarjeta Acción Reportes */
+.fin-reportes-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #FFFFFF;
+  border: 1px solid rgba(55, 123, 76, 0.25);
+  border-radius: 18px;
+  padding: 14px 16px;
+  margin-bottom: 22px;
+  cursor: pointer;
+  text-align: left;
+  font-family: 'Poppins', sans-serif;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.fin-reportes-trigger:hover {
+  background: #F9FBF9;
+  border-color: #377b4c;
+  box-shadow: 0 4px 14px rgba(55, 123, 76, 0.1);
+  transform: translateY(-1px);
+}
+
+.fin-reportes-trigger:active {
+  transform: scale(0.99);
+}
+
+.fin-reportes-trigger-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(55, 123, 76, 0.12);
+  color: #2E7D32;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.fin-reportes-trigger-icon .material-symbols-outlined {
+  font-size: 22px;
+}
+
+.fin-reportes-trigger-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fin-reportes-trigger-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #2B2B2B;
+}
+
+.fin-reportes-trigger-sub {
+  font-size: 12px;
+  font-weight: 400;
+  color: #6B6B6B;
+}
+
+.fin-reportes-trigger-chevron {
+  font-size: 22px;
+  color: #2E7D32;
+  flex-shrink: 0;
+}
+
+/* Sección Movimientos */
+.fin-movimientos-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fin-movimientos-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fin-movimientos-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #2B2B2B;
+  margin: 0;
+}
+
+.fin-movimientos-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fin-ver-todo-btn {
+  border: none;
+  background: transparent;
+  color: #377b4c;
+  font-family: 'Poppins', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 6px 10px;
+  border-radius: 10px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease;
+}
+
+.fin-ver-todo-btn:hover,
+.fin-ver-todo-btn.active {
+  background: #E8F3EB;
+  color: #2E7D32;
+}
+
+.fin-triggers-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fin-mov-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.page-fin-dashboard .fin-historial-card {
+  border-radius: 22px !important;
+  padding: 14px 16px !important;
+}
+
+.fin-movimientos-sheet .fin-historial-card {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+
+.fin-movimientos-sheet > .fin-history-footer {
+  flex-shrink: 0;
+  width: 100%;
+  box-sizing: border-box;
+  background: #FFFFFF !important;
+  border-top: 1px solid #EEF2EF !important;
+  margin-top: 0 !important;
+  padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+  z-index: 10;
+}
+
+/* =========================================================
+   BOTTOM SHEETS M3 COMPLETOS (REPORTES Y MOVIMIENTOS)
+   ========================================================= */
+.fin-reportes-backdrop,
+.fin-movimientos-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 6000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.fin-reportes-backdrop.active,
+.fin-movimientos-backdrop.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.fin-reportes-sheet,
+.fin-movimientos-sheet {
+  font-family: 'Poppins', sans-serif;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: 0;
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
+  background: #FFFFFF;
+  border-radius: 0;
+  z-index: 6001;
+  transform: translateY(105%);
+  transition: transform 0.35s cubic-bezier(0.2, 0, 0, 1);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.22);
+}
+
+.fin-reportes-sheet.active,
+.fin-movimientos-sheet.active {
+  transform: translateY(0);
+}
+
+.fin-rep-sheet-top {
+  background: #FFFFFF;
+  padding: 10px 18px 10px;
+  flex-shrink: 0;
+  border-bottom: 1px solid #EEF2EF;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.fin-rep-sheet-top .fin-sheet-handle {
+  margin: 2px auto 10px;
+}
+
+.fin-rep-container {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 16px calc(28px + env(safe-area-inset-bottom, 0px));
+}
+
+.fin-rep-container::-webkit-scrollbar {
+  display: none;
+}
+
+.fin-rep-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fin-rep-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #512615;
+  margin: 0;
+}
+
+.fin-rep-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fin-rep-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.fin-rep-summary-card {
+  background: #F5F7F6;
+  border: 1px solid #E4EAE6;
+  border-radius: 16px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fin-rep-sum-label {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #6B6B6B;
+}
+
+.fin-rep-sum-val {
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  letter-spacing: -0.02em;
+}
+
+.fin-rep-sum-val.primary { color: #2E7D32; }
+.fin-rep-sum-val.error { color: #C62828; }
+.fin-rep-sum-val.neto { color: #2B2B2B; }
+
+.fin-rep-chart-card {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 4px 0 0;
+  box-shadow: none;
+  width: 100%;
+}
+
+.fin-rep-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.fin-rep-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 9999px;
+  border: 1px solid #E4EAE6;
+  background: #FFFFFF;
+  color: #512615;
+  font-family: 'Poppins', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.fin-rep-tab .material-symbols-outlined {
+  font-size: 17px;
+}
+
+.fin-rep-tab.active {
+  border-color: #2E7D32;
+  background: rgba(46, 125, 50, 0.08);
+  color: #2E7D32;
+  font-weight: 600;
+}
+
+.fin-rep-hint {
+  font-size: 12.5px;
+  color: #6B6B6B;
+  margin: 0 0 14px;
+}
+
+.fin-rep-breakdown {
+  width: 100%;
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border-top: 1px solid #F0F2F1;
+}
+
+.fin-rep-bk-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 2px;
+  border-radius: 0;
+  background: transparent;
+  border-bottom: 1px solid #F0F2F1;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.fin-rep-bk-row:hover {
+  background: #F9FBF9;
+}
+
+.fin-rep-bk-name {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #2B2B2B;
+}
+
+.fin-rep-bk-val {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #512615;
+  white-space: nowrap;
+}
+
+.fin-reportes-sheet .fin-donut-view {
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+}
+
+.fin-donut-top-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+}
+
+.fin-reportes-sheet .fin-donut-stage {
+  width: 148px;
+  height: 148px;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.fin-reportes-sheet .fin-donut-svg {
+  width: 148px;
+  height: 148px;
+}
+
+.fin-reportes-sheet .fin-donut-center {
+  width: 96px;
+}
+
+.fin-reportes-sheet .fin-donut-center-label {
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: #6B6B6B !important;
+  margin-bottom: 1px !important;
+}
+
+.fin-reportes-sheet .fin-donut-center .fin-saldo-monto {
+  font-family: 'Poppins', sans-serif !important;
+  font-size: 15.5px !important;
+  font-weight: 700 !important;
+  margin: 0 !important;
+  max-width: 92px;
+}
+
+.fin-reportes-sheet .fin-donut-center .fin-saldo-compare {
+  display: none !important;
+}
+
+.fin-donut-legend {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fin-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 6px;
+  transition: background-color 0.15s ease;
+}
+
+.fin-legend-row:hover,
+.fin-legend-row.active-legend {
+  background: #F5F7F6;
+}
+
+.fin-legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.fin-legend-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: #2B2B2B;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fin-legend-pct {
+  font-size: 13px;
+  font-weight: 700;
+  color: #2B2B2B;
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .page-fin-dashboard .fin-content {
+    padding: 76px 14px 100px !important;
+  }
+}
+
+@media (max-width: 380px) {
+  .fin-rep-summary-grid {
+    gap: 6px;
+  }
+  .fin-rep-summary-card {
+    padding: 10px 8px;
+  }
+  .fin-rep-sum-val {
+    font-size: 12.5px;
+  }
 }
 
 .fin-fab {
@@ -1177,19 +1834,114 @@ body.finanzas-page {
   display: none !important;
 }
 
+/* =========================================================
+   BOTTOM SHEET DEL FAB (REGISTRAR NUEVO MOVIMIENTO)
+   ========================================================= */
+.fin-registrar-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 6200;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.fin-registrar-backdrop.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.fin-registrar-sheet {
+  font-family: 'Poppins', sans-serif;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-width: 540px;
+  margin: 0 auto;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
+  background: #FFFFFF;
+  border-radius: 0;
+  z-index: 6201;
+  transform: translateY(105%);
+  transition: transform 0.35s cubic-bezier(0.2, 0, 0, 1);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.22);
+}
+
+.fin-registrar-sheet.active {
+  transform: translateY(0);
+}
+
+.fin-registrar-sheet-top {
+  background: #FFFFFF;
+  padding: 10px 18px 8px;
+  flex-shrink: 0;
+  border-bottom: 1px solid #EEF2EF;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.fin-registrar-sheet-top .fin-sheet-handle {
+  margin: 2px auto 10px;
+}
+
+.fin-registrar-sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fin-registrar-sheet-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #512615;
+  margin: 0;
+}
+
+.fin-registrar-sheet-body {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  background: #FFFFFF;
+}
+
+.fin-registrar-iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+  background: #FFFFFF;
+}
+
 /* --- RESPONSIVE OPTIMIZATIONS --- */
 @media (max-width: 360px) {
   .fin-hero-card {
     padding: 14px 12px 16px;
     border-radius: 22px;
   }
-  .fin-donut-stage {
-    width: 250px;
-    height: 250px;
+  .fin-donut-top-row {
+    gap: 12px;
   }
-  .fin-donut-svg {
-    width: 250px;
-    height: 250px;
+  .fin-reportes-sheet .fin-donut-stage,
+  .fin-reportes-sheet .fin-donut-svg {
+    width: 128px;
+    height: 128px;
+  }
+  .fin-reportes-sheet .fin-donut-center {
+    width: 82px;
+  }
+  .fin-reportes-sheet .fin-donut-center .fin-saldo-monto {
+    font-size: 13.5px !important;
   }
   .fin-kpi-monto {
     font-size: 13.5px !important;

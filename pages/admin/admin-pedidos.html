@@ -16,9 +16,9 @@
 
     <!-- Estilos Core -->
     <link rel="stylesheet" href="/css/core/tipografia.css">
-    <link rel="stylesheet" href="/css/ui/header.css">
+    <link rel="stylesheet" href="/css/ui/header.css?v=1795693700">
     <link rel="stylesheet" href="/css/ui/footer.css">
-    <link rel="stylesheet" href="/css/ui/header.search.css">
+    <link rel="stylesheet" href="/css/ui/header.search.css?v=1795693700">
     <link rel="stylesheet" href="/css/admin/admin-pedidos.css?v=19">
 </head>
 
@@ -377,9 +377,9 @@
         syncTitleH();
     </script>
     <script type="module">
-        import { renderHeaderSearch } from "/js/ui/header.search.js";
+        import { renderHeaderSearch } from "/js/ui/header.search.js?v=1795693700";
         document.addEventListener("header:ready", () => {
-            const slot = document.getElementById("header-middle-slot");
+            const slot = document.getElementById("header-search-slot");
             if (slot) {
                 slot.innerHTML = renderHeaderSearch({ showFilter: true, showAdd: false, placeholder: "Buscar # Pedido o Cliente..." });
                 

@@ -12,9 +12,9 @@
   <!-- Estilos -->
   <link rel="stylesheet" href="/css/core/tipografia.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-  <link rel="stylesheet" href="/css/ui/header.css?v=22" />
+  <link rel="stylesheet" href="/css/ui/header.css?v=1795693700" />
   <link rel="stylesheet" href="/css/ui/footer.css" />
-  <link rel="stylesheet" href="/css/ui/header.search.css?v=5">
+  <link rel="stylesheet" href="/css/ui/header.search.css?v=1795693700">
   <link rel="stylesheet" href="/css/admin/admin-clientes.css?v=11" />
   <link rel="icon" type="image/png" href="/imagenes/logo.png">
 </head>
@@ -232,10 +232,10 @@
 
   <!-- Buscador global -->
   <script type="module">
-    import { renderHeaderSearch } from "/js/ui/header.search.js";
+    import { renderHeaderSearch } from "/js/ui/header.search.js?v=1795693700";
 
     function setupCustomerHeaderSearch() {
-      const slot = document.getElementById("header-middle-slot");
+      const slot = document.getElementById("header-search-slot");
       if (!slot) return;
 
       if (!document.getElementById("header-search-input")) {
@@ -268,7 +268,7 @@
     }
 
     document.addEventListener("header:ready", setupCustomerHeaderSearch);
-    if (document.getElementById("header-middle-slot")) {
+    if (document.getElementById("header-search-slot")) {
       setupCustomerHeaderSearch();
     }
   </script>

@@ -11,10 +11,11 @@
   <link rel="icon" type="image/png" href="/imagenes/logo.png">
 
   <link rel="stylesheet" href="/css/core/tipografia.css">
-  <link rel="stylesheet" href="/css/ui/header.css">
+  <link rel="stylesheet" href="/css/ui/header.css?v=1795693650">
+  <link rel="stylesheet" href="/css/ui/header.search.css?v=2">
   <link rel="stylesheet" href="/css/ui/footer.css">
   <link rel="stylesheet" href="/css/finanzas.css">
-  <link rel="stylesheet" href="/css/finanzas-dona360.css">
+  <link rel="stylesheet" href="/css/finanzas-dona360.css?v=12">
   <style>
     .material-symbols-outlined {
       font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
@@ -231,211 +232,280 @@
 
     <div class="fin-content">
 
-      <!-- 1. HERO ANALYTICS CARD (HERO CONTAINER M3) -->
-      <section class="fin-hero-card" id="fin-hero-card">
-
-        <!-- A. BANNER SUPERIOR DE CATEGORÍA ACTIVA (OCULTO - REDUNDANTE CON CENTRO DONA) -->
-        <div class="fin-active-pill" id="fin-active-pill" style="display:none !important;" aria-hidden="true">
-          <div class="fin-active-pill-leading">
-            <div class="fin-active-pill-icon" id="active-pill-icon">
-              <span class="material-symbols-outlined" id="active-pill-icon-sym">account_balance_wallet</span>
-            </div>
-            <div class="fin-active-pill-info">
-              <div class="fin-active-pill-title" id="active-pill-title">Balance General</div>
-              <div class="fin-active-pill-sub" id="active-pill-sub">
-                <span id="saldo-compare-text">Iniciando análisis del período...</span>
-              </div>
-            </div>
-          </div>
-          <div class="fin-active-pill-trailing">
-            <div class="fin-active-pill-monto" id="active-pill-monto">HNL 0.00</div>
-            <button class="fin-active-pill-clear" id="active-pill-clear" title="Restablecer filtro a Ambos" aria-label="Limpiar filtro">
-              <span class="material-symbols-outlined">close</span>
-            </button>
+      <!-- 1. SELECTOR DE PERÍODO Y FECHAS (FUERA DE TARJETA) -->
+      <section class="fin-top-period-controls">
+        <div class="fin-segmented-wrapper hero-segmented">
+          <div class="fin-segmented" id="periodo-segmented">
+            <button class="fin-seg-btn" data-periodo="dia">Día</button>
+            <button class="fin-seg-btn active" data-periodo="semana">Semana</button>
+            <button class="fin-seg-btn" data-periodo="mes">Mes</button>
           </div>
         </div>
 
-        <!-- B. SELECTOR DE PERÍODO Y CONMUTADOR DE VISTA -->
-        <div class="fin-hero-controls">
-          <!-- Selector Temporal (Día | Semana | Mes) -->
+        <div class="fin-periodo-nav hero-periodo-nav">
+          <button class="fin-periodo-arrow" id="periodo-prev" aria-label="Anterior">
+            <span class="material-symbols-outlined">chevron_left</span>
+          </button>
+          <div class="fin-periodo-label" id="periodo-label"></div>
+          <button class="fin-periodo-arrow" id="periodo-next" aria-label="Siguiente">
+            <span class="material-symbols-outlined">chevron_right</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. TARJETA HERO VERDE DE SALDO ACTUAL + ENTRÓ / SALIÓ -->
+      <section class="fin-balance-hero" id="fin-hero-card">
+        <div class="fin-balance-hero-top">
+          <span class="fin-balance-hero-label">Saldo actual</span>
+          <div class="fin-balance-hero-amount">
+            <span class="fin-balance-currency">L</span>
+            <span class="fin-saldo-monto" id="fin-saldo-monto-hero">0.00</span>
+          </div>
+        </div>
+
+        <div class="fin-hero-subcards">
+          <!-- ENTRÓ (INGRESOS) -->
+          <div class="fin-kpi-card fin-hero-subcard" id="kpi-ingresos" data-rubro="ingreso">
+            <div class="fin-subcard-head">
+              <span class="material-symbols-outlined fin-subcard-arrow ingreso">north_east</span>
+              <span class="fin-subcard-label">Entró</span>
+            </div>
+            <div class="fin-kpi-monto primary" id="ingresos-monto">L 0.00</div>
+          </div>
+
+          <!-- SALIÓ (EGRESOS) -->
+          <div class="fin-kpi-card fin-hero-subcard" id="kpi-egresos" data-rubro="egreso">
+            <div class="fin-subcard-head">
+              <span class="material-symbols-outlined fin-subcard-arrow egreso">south_east</span>
+              <span class="fin-subcard-label">Salió</span>
+            </div>
+            <div class="fin-kpi-monto error" id="egresos-monto">L 0.00</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. FILA SECUNDARIA DE KPIs (AHORRADO + POR COBRAR) -->
+      <section class="fin-secondary-kpis">
+        <!-- AHORRADO -->
+        <div class="fin-kpi-card fin-sec-kpi-card" id="kpi-ahorro" data-rubro="ahorro">
+          <div class="fin-sec-kpi-head">
+            <span class="material-symbols-outlined fin-sec-icon savings">savings</span>
+            <span class="fin-sec-label">Ahorrado</span>
+          </div>
+          <div class="fin-kpi-monto secondary" id="ahorro-monto">L 0.00</div>
+        </div>
+
+        <!-- POR COBRAR -->
+        <div class="fin-kpi-card fin-sec-kpi-card" id="porcobrar-card" data-rubro="porcobrar">
+          <div class="fin-sec-kpi-head">
+            <span class="material-symbols-outlined fin-sec-icon pending">schedule</span>
+            <span class="fin-sec-label">Por cobrar · <span id="porcobrar-count">0</span></span>
+          </div>
+          <div class="fin-kpi-monto warning" id="porcobrar-monto">L 0.00</div>
+        </div>
+      </section>
+
+      <!-- 4. TARJETAS ACCIÓN REPORTES Y MOVIMIENTOS (ABREN BOTTOM SHEET COMPLETO) -->
+      <div class="fin-triggers-stack">
+        <button type="button" class="fin-reportes-trigger" id="btn-open-reportes" aria-haspopup="dialog" aria-controls="fin-reportes-sheet">
+          <div class="fin-reportes-trigger-icon">
+            <span class="material-symbols-outlined">bar_chart</span>
+          </div>
+          <div class="fin-reportes-trigger-text">
+            <span class="fin-reportes-trigger-title">Reportes</span>
+            <span class="fin-reportes-trigger-sub">Gráficas y resumen por periodo</span>
+          </div>
+          <span class="material-symbols-outlined fin-reportes-trigger-chevron">chevron_right</span>
+        </button>
+
+        <button type="button" class="fin-reportes-trigger" id="btn-open-movimientos" aria-haspopup="dialog" aria-controls="fin-movimientos-sheet">
+          <div class="fin-reportes-trigger-icon">
+            <span class="material-symbols-outlined">receipt_long</span>
+          </div>
+          <div class="fin-reportes-trigger-text">
+            <span class="fin-reportes-trigger-title">Movimientos</span>
+            <span class="fin-reportes-trigger-sub" id="movimientos-trigger-sub">Historial, filtros y exportación por periodo</span>
+          </div>
+          <span class="material-symbols-outlined fin-reportes-trigger-chevron">chevron_right</span>
+        </button>
+      </div>
+
+    </div>
+
+    <!-- BOTTOM SHEET COMPLETO DE MOVIMIENTOS -->
+    <div class="fin-movimientos-backdrop" id="fin-movimientos-backdrop"></div>
+    <section class="fin-movimientos-sheet" id="fin-movimientos-sheet" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="movimientos-sheet-title">
+      <div class="fin-rep-sheet-top" id="movimientos-sheet-drag-zone">
+        <div class="fin-sheet-handle"></div>
+        <header class="fin-rep-header">
+          <h2 class="fin-rep-title" id="movimientos-sheet-title">Movimientos</h2>
+          <div class="fin-mov-header-actions">
+            <button type="button" class="fin-ver-todo-btn" id="btn-ver-todo-movs">Ver todo</button>
+            <button class="fin-btn-export" id="btn-exportar" title="Exportar a Excel" aria-label="Exportar a Excel">
+              <span class="material-symbols-outlined">download</span>
+            </button>
+            <button type="button" class="fin-sheet-close" id="btn-close-movimientos" aria-label="Cerrar movimientos">
+              <span class="material-symbols-outlined">close</span>
+            </button>
+          </div>
+        </header>
+      </div>
+
+      <div class="fin-rep-container">
+        <!-- Selector temporal sincronizado -->
+        <div class="fin-rep-controls">
           <div class="fin-segmented-wrapper hero-segmented">
-            <div class="fin-segmented" id="periodo-segmented">
+            <div class="fin-segmented" id="mov-periodo-segmented">
               <button class="fin-seg-btn" data-periodo="dia">Día</button>
               <button class="fin-seg-btn active" data-periodo="semana">Semana</button>
               <button class="fin-seg-btn" data-periodo="mes">Mes</button>
             </div>
           </div>
 
-          <!-- Navegación de Período (< 12 oct – 18 oct 2026 >) -->
           <div class="fin-periodo-nav hero-periodo-nav">
-            <button class="fin-periodo-arrow" id="periodo-prev" aria-label="Anterior">
+            <button class="fin-periodo-arrow" id="mov-periodo-prev" aria-label="Anterior">
               <span class="material-symbols-outlined">chevron_left</span>
             </button>
-            <div class="fin-periodo-label" id="periodo-label"></div>
-            <button class="fin-periodo-arrow" id="periodo-next" aria-label="Siguiente">
+            <div class="fin-periodo-label" id="mov-periodo-label"></div>
+            <button class="fin-periodo-arrow" id="mov-periodo-next" aria-label="Siguiente">
               <span class="material-symbols-outlined">chevron_right</span>
             </button>
           </div>
+        </div>
 
-          <!-- Conmutador de Gráfica (Dona 360 vs Ingresos vs Egresos) -->
-          <div class="fin-view-toggle">
-            <button class="fin-view-btn active" id="view-btn-donut" data-view="donut">
-              <span class="material-symbols-outlined">donut_large</span>
-              <span>Dona 360</span>
-            </button>
-            <button class="fin-view-btn" id="view-btn-bar" data-view="barchart">
-              <span class="material-symbols-outlined">bar_chart</span>
-              <span>Ingresos vs Egresos</span>
+        <!-- FILA DE BÚSQUEDA DESPLEGABLE -->
+        <div class="fin-search-row" id="fin-search-row">
+          <div class="fin-search-field" id="fin-search-field">
+            <input type="text" class="fin-search-input" id="fin-search-input" placeholder="Buscar por categoría, nota o monto (L)...">
+            <button class="fin-search-clear" id="fin-search-clear" title="Limpiar" aria-label="Limpiar búsqueda">
+              <span class="material-symbols-outlined">close</span>
             </button>
           </div>
         </div>
 
-        <!-- C. VISTA PRINCIPAL: DONA 360 Ó BARRAS -->
-        <div class="fin-visual-container">
-          <!-- VISTA DONA 360 -->
-          <div class="fin-donut-view" id="fin-donut-view">
-            <div class="fin-donut-stage">
-              <!-- SVG 280x280 cx=140 cy=140 R=102 stroke-width=28 -->
-              <svg id="fin-donut-svg" viewBox="0 0 280 280" class="fin-donut-svg" aria-label="Dona 360 de finanzas">
-                <!-- Arcos SVG generados matemáticamente por dashboard.js -->
-              </svg>
+        <!-- CARRUSEL DE FILTER CHIPS -->
+        <div class="fin-filter-chips-carousel">
+          <div class="fin-filter-chips">
+            <button class="fin-chip active" data-filter="ambos">Ambos</button>
+            <button class="fin-chip" data-filter="ingreso">Ingresos</button>
+            <button class="fin-chip secondary" data-filter="ahorro">Ahorro</button>
+            <button class="fin-chip" data-filter="egreso">Egresos</button>
+          </div>
+        </div>
 
-              <!-- CENTRO DE LA DONA INTERACTIVO -->
-              <div class="fin-donut-center" id="fin-donut-center" role="button" tabindex="0" aria-label="Restablecer filtro a Ambos" title="Tocar para restablecer a Ambos">
-                <span class="fin-donut-center-label" id="fin-donut-center-label">SALDO ACTUAL · HNL</span>
-                <div class="fin-saldo-monto" id="fin-saldo-monto-hero" style="white-space: nowrap;">0.00</div>
-                <div class="fin-saldo-compare" id="saldo-compare">
-                  <span class="material-symbols-outlined fin-saldo-compare-icon" id="saldo-compare-icon">trending_up</span>
-                  <span class="fin-saldo-compare-badge" id="saldo-compare-badge">+0.00</span>
-                </div>
-                <div class="fin-donut-reset-hint" id="fin-donut-reset-hint" style="display:none; font-family:'Poppins',sans-serif; font-size:10px; font-weight:600; color:#8D6E63; margin-top:4px;">&#x21A9; Tocar centro para ver todo</div>
-              </div>
+        <div class="fin-card fin-historial-card">
+          <div id="fin-historial-list"></div>
+        </div>
+      </div>
+
+      <div class="fin-history-footer" id="fin-history-footer">
+        <button class="fin-pag-btn" id="pag-prev">
+          <span class="material-symbols-outlined">chevron_left</span>
+        </button>
+        <span class="fin-pagination-info" id="fin-pagination-info"></span>
+        <button class="fin-pag-btn" id="pag-next">
+          <span class="material-symbols-outlined">chevron_right</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- BOTTOM SHEET DE REPORTES -->
+    <div class="fin-reportes-backdrop" id="fin-reportes-backdrop"></div>
+    <section class="fin-reportes-sheet" id="fin-reportes-sheet" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="reportes-sheet-title">
+      <div class="fin-rep-sheet-top" id="reportes-sheet-drag-zone">
+        <div class="fin-sheet-handle"></div>
+        <header class="fin-rep-header">
+          <h2 class="fin-rep-title" id="reportes-sheet-title">Reportes</h2>
+          <button type="button" class="fin-sheet-close" id="btn-close-reportes" aria-label="Cerrar reportes">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </header>
+      </div>
+      <div class="fin-rep-container">
+        <!-- Selector temporal sincronizado -->
+        <div class="fin-rep-controls">
+          <div class="fin-segmented-wrapper hero-segmented">
+            <div class="fin-segmented" id="rep-periodo-segmented">
+              <button class="fin-seg-btn" data-periodo="dia">Día</button>
+              <button class="fin-seg-btn active" data-periodo="semana">Semana</button>
+              <button class="fin-seg-btn" data-periodo="mes">Mes</button>
             </div>
           </div>
 
-          <!-- VISTA BARRAS SEMANALES INTEGRADA -->
-          <div class="fin-barchart-view" id="fin-barchart-view" style="display:none;">
-            <div class="fin-chart-container" style="height:280px;position:relative;">
+          <div class="fin-periodo-nav hero-periodo-nav">
+            <button class="fin-periodo-arrow" id="rep-periodo-prev" aria-label="Anterior">
+              <span class="material-symbols-outlined">chevron_left</span>
+            </button>
+            <div class="fin-periodo-label" id="rep-periodo-label"></div>
+            <button class="fin-periodo-arrow" id="rep-periodo-next" aria-label="Siguiente">
+              <span class="material-symbols-outlined">chevron_right</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Resumen 3 tarjetas: Entró / Salió / Neto -->
+        <div class="fin-rep-summary-grid">
+          <div class="fin-rep-summary-card">
+            <span class="fin-rep-sum-label">Entró</span>
+            <span class="fin-rep-sum-val primary" id="rep-ingresos-monto">L 0.00</span>
+          </div>
+          <div class="fin-rep-summary-card">
+            <span class="fin-rep-sum-label">Salió</span>
+            <span class="fin-rep-sum-val error" id="rep-egresos-monto">L 0.00</span>
+          </div>
+          <div class="fin-rep-summary-card">
+            <span class="fin-rep-sum-label">Neto</span>
+            <span class="fin-rep-sum-val neto" id="rep-neto-monto">L 0.00</span>
+          </div>
+        </div>
+
+        <!-- Tarjeta blanca de gráficas -->
+        <div class="fin-rep-chart-card">
+          <div class="fin-rep-tabs">
+            <button type="button" class="fin-rep-tab active" id="view-btn-bar" data-view="barchart">
+              <span class="material-symbols-outlined">bar_chart</span>
+              <span>Barras</span>
+            </button>
+            <button type="button" class="fin-rep-tab" id="view-btn-donut" data-view="donut">
+              <span class="material-symbols-outlined">pie_chart</span>
+              <span>Gastos</span>
+            </button>
+          </div>
+
+          <p class="fin-rep-hint" id="rep-chart-hint">Toca una barra para ver el detalle</p>
+
+          <!-- VISTA BARRAS (POR DEFECTO) -->
+          <div class="fin-barchart-view" id="fin-barchart-view">
+            <div class="fin-chart-container" style="height:260px;position:relative;">
               <canvas id="fin-chart"></canvas>
             </div>
           </div>
-        </div>
 
-        <!-- 2. CUADRÍCULA COMPACTA DE KPIs (2x2) -->
-        <div class="fin-kpi-grid">
-          <!-- INGRESOS -->
-          <div class="fin-kpi-card" id="kpi-ingresos" data-rubro="ingreso">
-            <div class="fin-kpi-head">
-              <span class="fin-kpi-label">Ingresos</span>
-              <div class="fin-kpi-icon primary">
-                <span class="material-symbols-outlined">trending_up</span>
-              </div>
-            </div>
-            <div class="fin-kpi-monto primary" id="ingresos-monto">
-              <span style="color:#377b4c;font-weight:700;">HNL</span> <span>0.00</span>
-            </div>
-            <div class="fin-stat-compare fin-kpi-sub" id="ingresos-compare"></div>
-          </div>
+          <!-- VISTA GASTOS / DONA 360 -->
+          <div class="fin-donut-view" id="fin-donut-view" style="display:none;">
+            <div class="fin-donut-top-row">
+              <div class="fin-donut-stage">
+                <svg id="fin-donut-svg" viewBox="0 0 280 280" class="fin-donut-svg" aria-label="Dona 360 de finanzas"></svg>
 
-          <!-- EGRESOS -->
-          <div class="fin-kpi-card" id="kpi-egresos" data-rubro="egreso">
-            <div class="fin-kpi-head">
-              <span class="fin-kpi-label">Egresos</span>
-              <div class="fin-kpi-icon error">
-                <span class="material-symbols-outlined">trending_down</span>
+                <div class="fin-donut-center" id="fin-donut-center" role="button" tabindex="0" aria-label="Restablecer filtro a Ambos" title="Tocar para restablecer a Ambos">
+                  <span class="fin-donut-center-label" id="fin-donut-center-label">Saldo actual</span>
+                  <div class="fin-saldo-monto" id="fin-donut-saldo-monto" style="white-space: nowrap;">0.00</div>
+                  <div class="fin-saldo-compare" id="saldo-compare">
+                    <span class="material-symbols-outlined fin-saldo-compare-icon" id="saldo-compare-icon">trending_up</span>
+                    <span class="fin-saldo-compare-badge" id="saldo-compare-badge">+0.00</span>
+                  </div>
+                  <div class="fin-donut-reset-hint" id="fin-donut-reset-hint" style="display:none; font-family:'Poppins',sans-serif; font-size:10px; font-weight:600; color:#8D6E63; margin-top:4px;">&#x21A9; Ver todo</div>
+                </div>
               </div>
-            </div>
-            <div class="fin-kpi-monto error" id="egresos-monto">
-              <span style="color:#C62828;font-weight:700;">HNL</span> <span>0.00</span>
-            </div>
-            <div class="fin-stat-compare fin-kpi-sub" id="egresos-compare"></div>
-          </div>
 
-          <!-- AHORRO -->
-          <div class="fin-kpi-card" id="kpi-ahorro" data-rubro="ahorro">
-            <div class="fin-kpi-head">
-              <span class="fin-kpi-label">Ahorro</span>
-              <div class="fin-kpi-icon secondary">
-                <span class="material-symbols-outlined">savings</span>
-              </div>
+              <div class="fin-donut-legend" id="rep-donut-legend"></div>
             </div>
-            <div class="fin-kpi-monto secondary" id="ahorro-monto">
-              <span style="color:#512615;font-weight:700;">HNL</span> <span>0.00</span>
-            </div>
-            <div class="fin-stat-compare fin-kpi-sub" id="ahorro-compare"></div>
-          </div>
 
-          <!-- POR COBRAR -->
-          <div class="fin-kpi-card" id="porcobrar-card" data-rubro="porcobrar">
-            <div class="fin-kpi-head">
-              <span class="fin-kpi-label">Por cobrar</span>
-              <div class="fin-kpi-icon warning">
-                <span class="material-symbols-outlined">receipt_long</span>
-              </div>
-            </div>
-            <div class="fin-kpi-monto warning" id="porcobrar-monto">
-              <span style="color:#F9A825;font-weight:700;">HNL</span> <span>0.00</span>
-            </div>
-            <div class="fin-kpi-sub" style="display:flex;align-items:center;gap:6px;">
-              <span id="porcobrar-count" class="fin-kpi-badge">0</span>
-              <span class="fin-porcobrar-dash" id="porcobrar-detalle" style="font-size:11px;opacity:0.8;"></span>
-            </div>
+            <div class="fin-rep-breakdown" id="rep-gastos-breakdown"></div>
           </div>
         </div>
-
-      </section>
-
-      <!-- 3. HISTORIAL DE MOVIMIENTOS -->
-      <section class="fin-card fin-historial-card">
-        <div class="fin-historial-header">
-          <!-- FILA 1: TÍTULO Y ACCIONES (BUSCAR Y EXPORTAR) -->
-          <div class="fin-historial-top-row">
-            <h2 class="fin-card-title" style="margin-bottom:0;">Historial</h2>
-            <div class="fin-historial-actions">
-              <button class="fin-btn-search" id="btn-search" title="Buscar" aria-label="Buscar movimientos">
-                <span class="material-symbols-outlined">search</span>
-              </button>
-              <button class="fin-btn-export" id="btn-exportar" title="Exportar a Excel" aria-label="Exportar a Excel">
-                <span class="material-symbols-outlined">download</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- FILA DE BÚSQUEDA DESPLEGABLE -->
-          <div class="fin-search-row" id="fin-search-row">
-            <div class="fin-search-field" id="fin-search-field">
-              <input type="text" class="fin-search-input" id="fin-search-input" placeholder="Buscar por categoría, nota o monto (HNL)...">
-              <button class="fin-search-clear" id="fin-search-clear" title="Limpiar" aria-label="Limpiar búsqueda">
-                <span class="material-symbols-outlined">close</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- FILA 2: CARRUSEL DE FILTER CHIPS (SALTO ABAJO) -->
-          <div class="fin-filter-chips-carousel">
-            <div class="fin-filter-chips">
-              <button class="fin-chip active" data-filter="ambos">Ambos</button>
-              <button class="fin-chip" data-filter="ingreso">Ingresos</button>
-              <button class="fin-chip secondary" data-filter="ahorro">Ahorro</button>
-              <button class="fin-chip" data-filter="egreso">Egresos</button>
-            </div>
-          </div>
-        </div>
-
-        <div id="fin-historial-list"></div>
-
-        <div class="fin-history-footer" id="fin-history-footer">
-          <button class="fin-pag-btn" id="pag-prev">
-            <span class="material-symbols-outlined">chevron_left</span>
-          </button>
-          <span class="fin-pagination-info" id="fin-pagination-info"></span>
-          <button class="fin-pag-btn" id="pag-next">
-            <span class="material-symbols-outlined">chevron_right</span>
-          </button>
-        </div>
-      </section>
-
-    </div>
+      </div>
+    </section>
 
     <!-- FAB CIRCULAR FIJO M3 -->
     <a href="/pages/admin/finanzas/registrar.html" class="fin-fab" id="fin-fab" aria-label="Nuevo Movimiento" title="Nuevo Movimiento">
@@ -544,6 +614,23 @@
       </div>
     </div>
 
+    <!-- BOTTOM SHEET NUEVO MOVIMIENTO (FAB MÓVIL / PC) -->
+    <div class="fin-registrar-backdrop" id="fin-registrar-backdrop"></div>
+    <section class="fin-registrar-sheet" id="fin-registrar-sheet" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="registrar-sheet-title">
+      <div class="fin-registrar-sheet-top" id="registrar-sheet-drag-zone">
+        <div class="fin-sheet-handle"></div>
+        <div class="fin-registrar-sheet-header">
+          <h3 class="fin-registrar-sheet-title" id="registrar-sheet-title">Nuevo movimiento</h3>
+          <button type="button" class="fin-sheet-close" id="btn-close-registrar" aria-label="Cerrar nuevo movimiento">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+      </div>
+      <div class="fin-registrar-sheet-body">
+        <iframe id="fin-registrar-iframe" class="fin-registrar-iframe" title="Registrar movimiento"></iframe>
+      </div>
+    </section>
+
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -554,6 +641,6 @@
   <script type="module" src="/js/ui/header.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="/js/finanzas/dashboard.js"></script>
+  <script src="/js/finanzas/dashboard.js?v=11"></script>
 </body>
 </html>

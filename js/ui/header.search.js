@@ -198,8 +198,185 @@ function attachSurfaceItemEvents() {
   });
 }
 
+function renderWhatsAppSearch(query) {
+  const content = document.getElementById("search-surface-content");
+  if (!content) return;
+  const contacts = window.__waContacts || [];
+  const normQ = normalize(query);
+  const tokens = normQ.split(/\s+/).filter(Boolean);
+  const matches = contacts.filter(c => {
+    if (!tokens.length) return true;
+    const hay = normalize(`${c.name || ""} ${c.phone || ""} ${c.email || ""}`);
+    return tokens.every(t => hay.includes(t));
+  });
+
+  if (!matches.length) {
+    content.innerHTML = `
+      <div class="search-empty-state">
+        <span class="material-symbols-outlined empty-icon">person_search</span>
+        <p class="empty-title">Sin contactos</p>
+        <p class="empty-subtitle">No se encontraron clientes para "<strong>${escapeHtml(query)}</strong>"</p>
+        <button type="button" class="btn-clear-search-query">Borrar búsqueda</button>
+      </div>
+    `;
+    content.querySelector(".btn-clear-search-query")?.addEventListener("click", () => {
+      const input = document.getElementById("header-search-input");
+      if (input) {
+        input.value = "";
+        input.focus();
+        renderWhatsAppSearch("");
+        document.dispatchEvent(new CustomEvent("wa:search", { detail: "" }));
+      }
+    });
+    return;
+  }
+
+  content.innerHTML = `
+    <div class="search-section">
+      <div class="search-section-header">
+        <span class="material-symbols-outlined header-icon">chat</span>
+        <span>${normQ ? `Resultados (${matches.length})` : `Contactos de WhatsApp (${matches.length})`}</span>
+      </div>
+      <div class="search-results-list">
+        ${matches.slice(0, 25).map(c => `
+          <div class="search-result-item" role="button" tabindex="0" data-wa-id="${escapeHtml(String(c.id))}">
+            <div class="search-item-avatar">
+              <div class="search-item-avatar-init">${escapeHtml((c.name || "C").trim().charAt(0).toUpperCase())}</div>
+            </div>
+            <div class="search-item-info">
+              <div class="search-item-name">${highlightMatch(c.name || "Cliente", query)}</div>
+              <div class="search-item-email">${highlightMatch(c.isGroup ? "Grupo de WhatsApp" : (c.phone || ""), query)}</div>
+            </div>
+            <span class="material-symbols-outlined search-item-arrow">chevron_right</span>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+  `;
+
+  content.querySelectorAll("[data-wa-id]").forEach(el => {
+    const select = () => {
+      const c = matches.find(x => String(x.id) === el.dataset.waId);
+      if (!c) return;
+      if (typeof window.__selectWaContact === "function") {
+        window.__selectWaContact(c);
+      }
+      closeFocusedSearch();
+    };
+    el.addEventListener("click", select);
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(); }
+    });
+  });
+}
+
+function renderOrdersSearch(query) {
+  const content = document.getElementById("search-surface-content");
+  if (!content) return;
+  const orders = window.__adminOrders || [];
+  const normQ = normalize(query);
+  const tokens = normQ.split(/\s+/).filter(Boolean);
+  const matches = orders.filter(o => {
+    if (!tokens.length) return true;
+    const customer = o.users?.name || o.address?.full_name || "";
+    const email = o.users?.email || "";
+    const phone = o.address?.phone || "";
+    const hay = normalize(`#${o.order_number || ""} ${customer} ${email} ${phone} ${o.status || ""}`);
+    return tokens.every(t => hay.includes(t));
+  });
+
+  const statusChips = [
+    ["pending", "Pendientes", "inventory_2"],
+    ["preparing", "En Preparación", "mop"],
+    ["shipped", "Enviados", "local_shipping"],
+    ["delivered", "Entregados", "verified"],
+    ["cancelled", "Cancelados", "cancel"]
+  ];
+
+  let html = `
+    <div class="search-section">
+      <div class="search-section-header">
+        <span class="material-symbols-outlined header-icon">tune</span>
+        <span>Filtrar por estado</span>
+      </div>
+      <div class="search-chips-row">
+        ${statusChips.map(([st, label, icon]) => `
+          <button type="button" class="search-quick-chip order-search-chip" data-status="${st}">
+            <span class="material-symbols-outlined">${icon}</span>
+            <span>${label}</span>
+          </button>
+        `).join("")}
+      </div>
+    </div>
+  `;
+
+  if (matches.length) {
+    html += `
+      <div class="search-section">
+        <div class="search-section-header">
+          <span class="material-symbols-outlined header-icon">receipt_long</span>
+          <span>${normQ ? `Pedidos (${matches.length})` : "Pedidos recientes"}</span>
+        </div>
+        <div class="search-results-list">
+          ${matches.slice(0, 20).map(o => {
+            const name = o.users?.name || o.address?.full_name || "Cliente";
+            return `
+              <div class="search-result-item" role="button" tabindex="0" data-order-id="${escapeHtml(String(o.id))}">
+                <div class="search-item-avatar">
+                  <div class="search-item-avatar-init">#${escapeHtml(String(o.order_number || ""))}</div>
+                </div>
+                <div class="search-item-info">
+                  <div class="search-item-name">${highlightMatch(`Pedido #${o.order_number} · ${name}`, query)}</div>
+                  <div class="search-item-email">L ${Number(o.total || 0).toFixed(2)} · ${escapeHtml(o.status || "")}</div>
+                </div>
+                <span class="material-symbols-outlined search-item-arrow">chevron_right</span>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      </div>
+    `;
+  } else {
+    html += `
+      <div class="search-empty-state">
+        <span class="material-symbols-outlined empty-icon">receipt_long</span>
+        <p class="empty-title">Sin pedidos</p>
+        <p class="empty-subtitle">No se encontraron pedidos para "<strong>${escapeHtml(query)}</strong>"</p>
+      </div>
+    `;
+  }
+
+  content.innerHTML = html;
+
+  content.querySelectorAll(".order-search-chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      const st = chip.dataset.status || "pending";
+      document.querySelectorAll(".status-chip").forEach(c => c.classList.toggle("active", c.dataset.status === st));
+      document.dispatchEvent(new CustomEvent("order:filter", { detail: st }));
+      closeFocusedSearch();
+    });
+  });
+
+  content.querySelectorAll("[data-order-id]").forEach(el => {
+    const select = () => {
+      const o = matches.find(x => String(x.id) === el.dataset.orderId);
+      if (!o) return;
+      if (typeof window.__selectAdminOrder === "function") {
+        window.__selectAdminOrder(o);
+      }
+      closeFocusedSearch();
+    };
+    el.addEventListener("click", select);
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(); }
+    });
+  });
+}
+
 function renderSuggestions() {
   if (document.body.classList.contains("page-admin-cafes")) { renderProductSearch(""); return; }
+  if (document.body.classList.contains("page-admin-whatsapp")) { renderWhatsAppSearch(""); return; }
+  if (document.body.classList.contains("page-admin-orders")) { renderOrdersSearch(""); return; }
   const content = document.getElementById("search-surface-content");
   if (!content) return;
 
@@ -303,6 +480,8 @@ function renderProductSearch(query) {
 
 function renderLiveResults(query) {
   if (document.body.classList.contains("page-admin-cafes")) { renderProductSearch(query); return; }
+  if (document.body.classList.contains("page-admin-whatsapp")) { renderWhatsAppSearch(query); return; }
+  if (document.body.classList.contains("page-admin-orders")) { renderOrdersSearch(query); return; }
   const content = document.getElementById("search-surface-content");
   if (!content) return;
 
@@ -440,6 +619,12 @@ export function closeFocusedSearch() {
   }
 }
 
+function emitSearchTerm(val) {
+  ["header:search", "customer:search", "user:search", "order:search", "wa:search"].forEach((ev) => {
+    document.dispatchEvent(new CustomEvent(ev, { detail: val }));
+  });
+}
+
 if (typeof window !== "undefined" && !window.__headerSearchDelegationInit) {
   window.__headerSearchDelegationInit = true;
 
@@ -450,8 +635,23 @@ if (typeof window !== "undefined" && !window.__headerSearchDelegationInit) {
     }
   });
 
-  // Activar al hacer click en la caja de búsqueda
+  // Activar al hacer click en el botón de búsqueda universal (#header-fin-search-btn)
   document.addEventListener("click", (e) => {
+    if (e.target.closest("#header-fin-search-btn, .header-module-search-btn")) {
+      // Si la página es finanzas-dashboard, su propio dashboard.js se encarga si existe
+      if (document.body.classList.contains("page-fin-dashboard")) {
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      openFocusedSearch();
+      setTimeout(() => {
+        const input = document.getElementById("header-search-input");
+        if (input) input.focus();
+      }, 50);
+      return;
+    }
+
     const box = e.target.closest(".header-search-box");
     if (box && !e.target.closest(".btn-back-mode")) {
       const input = box.querySelector("#header-search-input");
@@ -468,9 +668,7 @@ if (typeof window !== "undefined" && !window.__headerSearchDelegationInit) {
       const input = document.getElementById("header-search-input");
       if (input) input.value = "";
       closeFocusedSearch();
-      document.dispatchEvent(new CustomEvent("header:search", { detail: "" }));
-      document.dispatchEvent(new CustomEvent("customer:search", { detail: "" }));
-        document.dispatchEvent(new CustomEvent("user:search", { detail: "" }));
+      emitSearchTerm("");
     }
 
     // Cerrar al hacer click fuera del contenedor de búsqueda
@@ -488,9 +686,7 @@ if (typeof window !== "undefined" && !window.__headerSearchDelegationInit) {
       const input = document.getElementById("header-search-input");
       if (input) input.value = "";
       closeFocusedSearch();
-      document.dispatchEvent(new CustomEvent("header:search", { detail: "" }));
-      document.dispatchEvent(new CustomEvent("customer:search", { detail: "" }));
-        document.dispatchEvent(new CustomEvent("user:search", { detail: "" }));
+      emitSearchTerm("");
     }
   });
 
@@ -506,9 +702,7 @@ if (typeof window !== "undefined" && !window.__headerSearchDelegationInit) {
       } else {
         renderSuggestions();
       }
-      document.dispatchEvent(new CustomEvent("header:search", { detail: val }));
-      document.dispatchEvent(new CustomEvent("customer:search", { detail: val }));
-        document.dispatchEvent(new CustomEvent("user:search", { detail: val }));
+      emitSearchTerm(val);
     }
   });
 

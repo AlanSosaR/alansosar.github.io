@@ -13,9 +13,9 @@
 
   <!-- Estilos Core y Clientes Unificados -->
   <link rel="stylesheet" href="/css/core/tipografia.css">
-  <link rel="stylesheet" href="/css/ui/header.css?v=22">
+  <link rel="stylesheet" href="/css/ui/header.css?v=1795693700">
   <link rel="stylesheet" href="/css/ui/footer.css">
-  <link rel="stylesheet" href="/css/ui/header.search.css?v=6">
+  <link rel="stylesheet" href="/css/ui/header.search.css?v=1795693700">
   <link rel="stylesheet" href="/css/admin/admin-clientes.css?v=36">
   <link rel="stylesheet" href="/css/admin/admin-usuarios.css?v=36">
   <link rel="icon" type="image/png" href="/imagenes/logo.png">
@@ -228,10 +228,10 @@
   <script type="module" src="/js/ui/header.js"></script>
 
   <script type="module">
-    import { renderHeaderSearch } from "/js/ui/header.search.js?v=6";
+    import { renderHeaderSearch } from "/js/ui/header.search.js?v=1795693700";
 
     function setupUserHeaderSearch() {
-      const slot = document.getElementById("header-middle-slot");
+      const slot = document.getElementById("header-search-slot");
       if (!slot) return;
 
       if (!document.getElementById("header-search-input")) {
@@ -252,7 +252,7 @@
     }
 
     document.addEventListener("header:ready", setupUserHeaderSearch);
-    if (document.getElementById("header-middle-slot")) {
+    if (document.getElementById("header-search-slot")) {
       setupUserHeaderSearch();
     }
   </script>

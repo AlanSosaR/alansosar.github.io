@@ -331,6 +331,34 @@ if (!window.__HEADER_CORE_LOADED__) {
     }
   }
 
+  function syncModuleHeaderTitle() {
+    const titleEl = $("header-page-title");
+    if (!titleEl) return;
+
+    const path = window.location.pathname.toLowerCase();
+    const mode = window.PAGE_MODE || "";
+
+    let title = "";
+    if (path.includes("admin-pedidos") || mode === "admin-pedidos") {
+      title = "Pedidos";
+    } else if (path.includes("admin-clientes") || mode === "admin-clientes") {
+      title = "Clientes";
+    } else if (path.includes("admin-usuarios") || mode === "admin-usuarios") {
+      title = "Usuarios";
+    } else if (path.includes("admin-productos") || mode === "admin-products") {
+      title = "Productos";
+    } else if (path.includes("admin-whatsapp") || mode === "admin-whatsapp") {
+      title = "WhatsApp";
+    } else if (path.includes("finanzas") || mode.startsWith("finanzas")) {
+      title = "Finanzas";
+    }
+
+    if (title) {
+      titleEl.textContent = title;
+      document.body.classList.add("header-clean-search");
+    }
+  }
+
   function openDrawer() {
     const drawer = $("user-drawer");
     const scrim = $("user-scrim");
@@ -471,6 +499,7 @@ if (!window.__HEADER_CORE_LOADED__) {
     syncActiveDrawerItem();
     updateCartCount();
     updateHeaderCartTitle();
+    syncModuleHeaderTitle();
 
     // Leer badge de WhatsApp desde localStorage (lo escribe admin-whatsapp.js)
     const saved = parseInt(localStorage.getItem("wa_notif_count") || "0", 10);

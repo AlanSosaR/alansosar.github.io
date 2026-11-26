@@ -3,14 +3,19 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Admin · WhatsApp | Café Cortero</title>
 
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/png" href="/imagenes/logo.png" />
+
   <link rel="stylesheet" href="/css/core/tipografia.css" />
-  <link rel="stylesheet" href="/css/ui/header.css" />
+  <link rel="stylesheet" href="/css/ui/header.css?v=1795693700" />
+  <link rel="stylesheet" href="/css/ui/header.search.css?v=1795693700" />
   <link rel="stylesheet" href="/css/ui/footer.css" />
-  <link rel="stylesheet" href="/css/admin/admin-whatsapp.css" />
+  <link rel="stylesheet" href="/css/admin/admin-whatsapp.css?v=1795696700" />
 </head>
 
 <body class="page-admin-whatsapp">
@@ -19,32 +24,156 @@
 
     <div class="wa-body">
 
-      <!-- Sidebar: Lista de clientes -->
-      <aside class="wa-sidebar">
-        <div class="wa-sidebar-header">
-          <span class="material-symbols-outlined">groups</span>
-          <strong>Clientes</strong>
-          <span class="wa-count" id="contacts-count">0</span>
+      <!-- Sidebar / Vista Principal (Chats y Ajustes) -->
+      <aside class="wa-sidebar" id="wa-sidebar">
+
+        <!-- VISTA CHATS / GRUPOS -->
+        <div class="wa-tab-pane" id="wa-view-chats">
+          <div class="wa-contacts-list" id="contacts-list">
+            <div class="wa-loading">Cargando conversaciones...</div>
+          </div>
         </div>
-        <div class="wa-search-box">
-          <span class="material-symbols-outlined">search</span>
-          <input type="text" id="wa-search" placeholder="Buscar cliente..." />
+
+        <!-- VISTA AJUSTES / CONEXIÓN WHATSAPP (CÓDIGO + QR + GRUPO) -->
+        <div class="wa-tab-pane hidden" id="wa-view-settings">
+          <div class="wa-settings-card" id="wa-settings-card">
+            <div class="wa-settings-hero">
+              <div class="wa-settings-icon-circle">
+                <span class="material-symbols-outlined">qr_code_2</span>
+              </div>
+              <div class="wa-settings-meta">
+                <h3>Conexión WhatsApp</h3>
+                <p>Instancia oficial Café Cortero</p>
+              </div>
+            </div>
+
+            <div class="wa-status-row" id="wa-dropdown-status">
+              <span class="material-symbols-outlined" id="dropdown-status-icon" style="font-size:20px;color:#6B6B6B;">hourglass_empty</span>
+              <span class="wa-status-label">Estado:</span>
+              <strong id="dropdown-status-text">Verificando...</strong>
+            </div>
+
+            <!-- BLOQUE DE VINCULACIÓN (CUANDO ESTÁ DESCONECTADO) -->
+            <div id="wa-connect-panel" class="wa-connect-panel">
+              <div class="wa-connect-tabs" role="tablist" aria-label="Método de vinculación">
+                <button type="button" class="wa-connect-tab active" id="wa-tab-btn-code" data-connect-tab="code" role="tab" aria-selected="true">
+                  <span class="material-symbols-outlined">pin</span>
+                  <span>Por Código</span>
+                </button>
+                <button type="button" class="wa-connect-tab" id="wa-tab-btn-qr" data-connect-tab="qr" role="tab" aria-selected="false">
+                  <span class="material-symbols-outlined">qr_code_scanner</span>
+                  <span>Por QR</span>
+                </button>
+              </div>
+
+              <!-- OPCIÓN 1: POR CÓDIGO (IDEAL EN EL MISMO TELÉFONO) -->
+              <div id="wa-pane-code" class="wa-connect-pane">
+                <p class="wa-connect-hint">Ingresá tu número con código de país (sin guiones ni espacios, se limpiará automático):</p>
+                <div class="wa-m3-field">
+                  <span class="material-symbols-outlined wa-m3-field-icon">call</span>
+                  <input type="tel" id="wa-pairing-phone" placeholder=" " autocomplete="tel" />
+                  <label for="wa-pairing-phone" class="wa-m3-field-label">Número de WhatsApp (ej: +504 9123 4567)</label>
+                </div>
+                <button type="button" id="wa-btn-generate-code" class="wa-action-btn primary">
+                  <span class="material-symbols-outlined">link</span>
+                  <span>Conectar por Código</span>
+                </button>
+
+                <div id="wa-pairing-result" class="wa-pairing-result hidden">
+                  <div class="wa-pairing-code-label">Código de vinculación</div>
+                  <div class="wa-pairing-code-box" id="wa-pairing-code-box">---- ----</div>
+                  <button type="button" id="wa-copy-code-btn" class="wa-action-btn secondary">
+                    <span class="material-symbols-outlined">content_copy</span>
+                    <span>Copiar código</span>
+                  </button>
+                  <ol class="wa-pairing-steps">
+                    <li>Abrí <strong>WhatsApp</strong> → <strong>Dispositivos vinculados</strong></li>
+                    <li>Tocá <strong>Vincular un dispositivo</strong> → <strong>Vincular con el número</strong></li>
+                    <li>Pegá este código de 8 caracteres. Verificamos cada 3s automáticamente.</li>
+                  </ol>
+                  <div class="wa-pairing-poll-status" id="wa-pairing-poll-status">Esperando vinculación...</div>
+                </div>
+              </div>
+
+              <!-- OPCIÓN 2: POR QR (IDEAL EN PC U OTRO TELÉFONO) -->
+              <div id="wa-pane-qr" class="wa-connect-pane hidden">
+                <p class="wa-connect-hint">Generá un código QR para escanearlo desde WhatsApp → Dispositivos vinculados:</p>
+                <button type="button" id="wa-connect-btn" class="wa-action-btn primary">
+                  <span class="material-symbols-outlined">qr_code_scanner</span>
+                  <span>Generar código QR</span>
+                </button>
+
+                <div id="wa-qr-section" class="wa-qr-section hidden">
+                  <div class="wa-qr-image-wrapper">
+                    <img id="wa-qr-image" class="hidden" src="" alt="Código QR WhatsApp" />
+                  </div>
+                  <div class="wa-qr-status" id="wa-qr-status">Obteniendo código QR...</div>
+                  <button type="button" id="wa-qr-cancel" class="wa-action-btn secondary">
+                    <span class="material-symbols-outlined">close</span>
+                    <span>Cancelar</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- BLOQUE CONECTADO: SELECTOR DE GRUPO + DESCONECTAR -->
+            <div id="wa-group-selector-section" class="wa-group-selector-section hidden">
+              <div class="wa-group-section-header">
+                <span class="material-symbols-outlined">groups</span>
+                <div>
+                  <strong>Grupo de alertas y pedidos</strong>
+                  <p>Seleccioná el grupo donde llegan los pedidos de la tienda</p>
+                </div>
+              </div>
+
+              <div class="wa-selected-group-banner" id="wa-selected-group-banner">
+                <span class="material-symbols-outlined">check_circle</span>
+                <span id="wa-selected-group-name">☕ Café cortero - Pedidos</span>
+              </div>
+
+              <div class="wa-group-search-row">
+                <div class="wa-m3-field" style="flex:1;">
+                  <span class="material-symbols-outlined wa-m3-field-icon">search</span>
+                  <input type="text" id="wa-group-search-input" placeholder=" " autocomplete="off" />
+                  <label for="wa-group-search-input" class="wa-m3-field-label">Buscar grupo de WhatsApp</label>
+                </div>
+                <button type="button" id="wa-refresh-groups-btn" class="wa-icon-circle-btn" title="Actualizar grupos" aria-label="Actualizar grupos">
+                  <span class="material-symbols-outlined">refresh</span>
+                </button>
+              </div>
+
+              <div id="wa-groups-picker-list" class="wa-groups-picker-list">
+                <div class="wa-loading" style="padding:16px;">Tocá actualizar para cargar tus grupos</div>
+              </div>
+
+              <button type="button" id="wa-save-group-btn" class="wa-action-btn primary hidden">
+                <span class="material-symbols-outlined">save</span>
+                <span>Guardar grupo seleccionado</span>
+              </button>
+
+              <button type="button" id="wa-disconnect-btn" class="wa-action-btn danger">
+                <span class="material-symbols-outlined">link_off</span>
+                <span>Desconectar WhatsApp</span>
+              </button>
+            </div>
+          </div>
         </div>
-        <div class="wa-contacts-list" id="contacts-list">
-          <div class="wa-loading">Cargando clientes...</div>
-        </div>
+
       </aside>
 
-      <!-- Panel: Chat -->
+      <!-- Panel: Conversación -->
       <section class="wa-panel" id="wa-panel">
         <div class="wa-no-selection" id="wa-no-selection">
-          <span class="material-symbols-outlined" style="font-size: 64px; color: #ccc;">chat</span>
-          <p>Selecciona un cliente para enviarle un mensaje</p>
+          <div class="wa-empty-icon-wrap">
+            <span class="material-symbols-outlined">forum</span>
+          </div>
+          <strong>WhatsApp Café Cortero</strong>
+          <p>Selecciona un chat para ver los mensajes o responder</p>
         </div>
 
         <div class="wa-chat hidden" id="wa-chat">
           <header class="wa-chat-header">
-            <button id="wa-back-btn" class="wa-back-btn mobile-only">
+            <button type="button" id="wa-back-btn" class="wa-back-btn mobile-only" aria-label="Volver a chats">
               <span class="material-symbols-outlined">arrow_back</span>
             </button>
             <div class="wa-chat-avatar" id="chat-avatar">
@@ -66,17 +195,17 @@
           <div class="wa-chat-input-area">
             <div id="wa-image-preview" class="wa-image-preview hidden">
               <img id="wa-preview-img" src="" alt="preview" />
-              <button id="wa-preview-cancel" class="wa-preview-cancel-btn">
+              <button type="button" id="wa-preview-cancel" class="wa-preview-cancel-btn" aria-label="Quitar imagen">
                 <span class="material-symbols-outlined">close</span>
               </button>
             </div>
             <div class="wa-input-row">
-              <button id="wa-attach-btn" class="wa-attach-btn" title="Adjuntar imagen">
-                <span class="material-symbols-outlined">attach_file</span>
+              <button type="button" id="wa-attach-btn" class="wa-attach-btn" title="Adjuntar imagen" aria-label="Adjuntar imagen">
+                <span class="material-symbols-outlined">add</span>
               </button>
               <input type="file" id="wa-file-input" accept="image/*" class="hidden" />
-              <textarea id="wa-message-input" placeholder="Escribe tu mensaje aquí..." rows="2" maxlength="500"></textarea>
-              <button id="wa-send-btn" class="wa-send-btn">
+              <textarea id="wa-message-input" placeholder="Mensaje" rows="1" maxlength="500"></textarea>
+              <button type="button" id="wa-send-btn" class="wa-send-btn" aria-label="Enviar mensaje">
                 <span class="material-symbols-outlined">send</span>
               </button>
             </div>
@@ -87,6 +216,31 @@
     </div>
   </main>
 
+  <!-- MATERIAL 3 NAVIGATION BAR (INFERIOR MÓVIL) -->
+  <nav class="wa-bottom-nav" id="wa-bottom-nav" aria-label="Navegación de WhatsApp">
+    <button type="button" class="wa-nav-item active" data-tab="chats" aria-current="page">
+      <span class="wa-nav-pill">
+        <span class="material-symbols-outlined">chat</span>
+        <span class="wa-nav-badge hidden" id="wa-nav-chats-badge">0</span>
+      </span>
+      <span class="wa-nav-label">Chats</span>
+    </button>
+    <button type="button" class="wa-nav-item" data-tab="grupos">
+      <span class="wa-nav-pill">
+        <span class="material-symbols-outlined">groups</span>
+        <span class="wa-nav-badge hidden" id="wa-nav-grupos-badge">0</span>
+      </span>
+      <span class="wa-nav-label">Grupos</span>
+    </button>
+    <button type="button" class="wa-nav-item" data-tab="settings">
+      <span class="wa-nav-pill">
+        <span class="material-symbols-outlined">settings</span>
+        <span class="wa-nav-status-dot" id="wa-nav-dot"></span>
+      </span>
+      <span class="wa-nav-label">Ajustes</span>
+    </button>
+  </nav>
+
   <div id="snackbar" class="snackbar"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -95,7 +249,35 @@
   <script>window.PAGE_MODE = "admin-whatsapp";</script>
   <script type="module" src="/js/ui/header.js"></script>
   <script src="/js/core/auth-ui.js"></script>
-  <script src="/js/ui/layout.js"></script>
-  <script src="/js/admin/admin-whatsapp.js"></script>
+  <script src="/js/ui/layout.js?v=1795694500"></script>
+  <script type="module">
+    import { renderHeaderSearch } from "/js/ui/header.search.js?v=1795693700";
+
+    function setupWhatsAppHeaderSearch() {
+      const slot = document.getElementById("header-search-slot");
+      if (!slot) return;
+
+      if (!document.getElementById("header-search-input")) {
+        slot.innerHTML = renderHeaderSearch({
+          showFilter: false,
+          showAdd: false,
+          placeholder: "Buscar cliente o teléfono..."
+        });
+      }
+
+      const input = document.getElementById("header-search-input");
+      if (input) {
+        input.addEventListener("input", (e) => {
+          document.dispatchEvent(new CustomEvent("wa:search", { detail: e.target.value }));
+        });
+      }
+    }
+
+    document.addEventListener("header:ready", setupWhatsAppHeaderSearch);
+    if (document.getElementById("header-search-slot")) {
+      setupWhatsAppHeaderSearch();
+    }
+  </script>
+  <script src="/js/admin/admin-whatsapp.js?v=1795698200"></script>
 </body>
 </html>

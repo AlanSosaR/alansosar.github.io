@@ -1,12 +1,43 @@
-const TARGET = 'http://132.145.42.123:8080';
+const TARGET = 'http://140.238.65.234:8080';
+const DEFAULT_API_KEY = '429683C4C977415CAAFCCE10F7D57E11';
 
 module.exports = async function handler(req, res) {
-  const path = req.query.path || '';
-  const targetUrl = `${TARGET}/${path}`;
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, apikey');
 
-  const headers = {};
+  if (req.method === 'OPTIONS') {
+    res.statusCode = 204;
+    res.end();
+    return;
+  }
+
+  const parsed = new URL(req.url || '/', 'http://localhost');
+  let rawPath = req.query?.path || parsed.searchParams.get('path') || '';
+  if (!rawPath) {
+    rawPath = parsed.pathname.replace(/^\/api\/wa-proxy\/?/, '');
+  }
+  parsed.searchParams.delete('path');
+
+  let extraFromPath = '';
+  const nestedQ = rawPath.indexOf('?');
+  if (nestedQ !== -1) {
+    extraFromPath = rawPath.slice(nestedQ + 1);
+    rawPath = rawPath.slice(0, nestedQ);
+  }
+
+  const qsParts = [];
+  const remainingQs = parsed.searchParams.toString();
+  if (remainingQs) qsParts.push(remainingQs);
+  if (extraFromPath) qsParts.push(extraFromPath);
+
+  const cleanPath = String(rawPath).replace(/^\/+/, '');
+  const targetUrl = `${TARGET}/${cleanPath}${qsParts.length ? '?' + qsParts.join('&') : ''}`;
+
+  const headers = {
+    apikey: req.headers['apikey'] || process.env.EVOLUTION_API_KEY || DEFAULT_API_KEY
+  };
   if (req.headers['content-type']) headers['Content-Type'] = req.headers['content-type'];
-  if (req.headers['apikey']) headers['apikey'] = req.headers['apikey'];
 
   const fetchOptions = { method: req.method, headers };
 

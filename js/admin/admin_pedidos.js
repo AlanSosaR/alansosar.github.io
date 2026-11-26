@@ -304,6 +304,8 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
             if (error) throw error;
 
             orders = data || [];
+            window.__adminOrders = orders;
+            window.__selectAdminOrder = selectOrder;
             renderList();
 
             // Auto-seleccionar el primero si no hay selección (SOLO EN DESKTOP)
