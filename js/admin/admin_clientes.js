@@ -1,43 +1,62 @@
-// Lógica de Admin Clientes
+// Lógica Unificada de Admin Clientes (Lista + Bottom Sheet Detalle + Acciones + Acceso)
 const initAdminClientes = () => {
-    // 1. SELECTORES
+    // 1. SELECTORES PRINCIPALES
     const listContainer = document.getElementById("customers-list");
-    const customersCount = document.getElementById("customers-count");
     const customerDetail = document.getElementById("customer-detail");
+    const detailScrim = document.getElementById("customer-detail-scrim");
     const noSelection = document.getElementById("no-selection");
     const tplCard = document.getElementById("tpl-customer-card");
 
-    // Restaurar inmediatamente el estado en móvil si hay id en URL o sessionStorage para no parpadear
-    try {
-        const p = new URLSearchParams(window.location.search);
-        const savedId = p.get("id") || sessionStorage.getItem("admin_selected_customer_id");
-        if (savedId) {
-            document.body.classList.add("detail-view-active");
-            if (customerDetail) customerDetail.classList.remove("hidden");
-            if (noSelection) noSelection.classList.add("hidden");
-        }
-    } catch(e) {}
+    const badgeTodos = document.getElementById("nav-badge-todos");
+    const badgeStaff = document.getElementById("nav-badge-staff");
 
-    // Detalle
-    const cPhoto = document.getElementById("c-photo");
+    // Selectores de Detalle
+    const cPhotoWrapper = document.getElementById("c-photo-wrapper");
     const cName = document.getElementById("c-name");
-    const cLocation = document.getElementById("c-location");
+    const cDetailBadge = document.getElementById("c-detail-badge");
+    const cPhoneSub = document.getElementById("c-phone-sub");
     const cTotalSpent = document.getElementById("c-total-spent");
     const cTotalOrders = document.getElementById("c-total-orders");
+    const cAvgTicket = document.getElementById("c-avg-ticket");
     const cRegDate = document.getElementById("c-reg-date");
-    const historyBody = document.getElementById("history-body");
-    const pageInfo = document.getElementById("page-info");
-    const btnContact = document.getElementById("btnSendMessage");
+    const btnPersonMore = document.getElementById("btnPersonMore");
+    const btnCloseDetailSheet = document.getElementById("btnCloseDetailSheet");
+    const historyList = document.getElementById("history-list");
+    const btnVerTodoHistory = document.getElementById("btn-ver-todo-history");
+    const btnNewSaleForClient = document.getElementById("btnNewSaleForClient");
+    const btnNewSaleText = document.getElementById("btn-new-sale-text");
 
-    // Modal Contacto Multicanal
-    const modalContact = document.getElementById("modal-contact");
-    const closeContactModal = document.getElementById("close-contact-modal");
-    const contactClientName = document.getElementById("contact-client-name");
+    // Bottom Sheets: Acciones y Acceso de la cuenta
+    const modalActions = document.getElementById("modal-actions");
     const optWhatsApp = document.getElementById("opt-whatsapp");
+    const optCall = document.getElementById("opt-call");
     const optEmail = document.getElementById("opt-email");
     const optPush = document.getElementById("opt-push");
+    const optAccountAccess = document.getElementById("opt-account-access");
+    const actWhatsappSub = document.getElementById("act-whatsapp-sub");
+    const actCallSub = document.getElementById("act-call-sub");
+    const actEmailSub = document.getElementById("act-email-sub");
+    const actAccountSub = document.getElementById("act-account-sub");
 
-    // Admin period filter
+    const modalAccountAccess = document.getElementById("modal-account-access");
+    const closeAccountAccess = document.getElementById("close-account-access");
+    const accAvatar = document.getElementById("acc-avatar");
+    const accName = document.getElementById("acc-name");
+    const accEmail = document.getElementById("acc-email");
+    const uRoleSelect = document.getElementById("u-role-select");
+    const uRoleDropdown = document.getElementById("u-role-dropdown");
+    const uRoleTrigger = document.getElementById("u-role-trigger");
+    const uRoleDisplay = document.getElementById("u-role-display");
+    const uRoleMenu = document.getElementById("u-role-menu");
+    const uPhoneText = document.getElementById("u-phone-text");
+    const uAddressText = document.getElementById("u-address-text");
+    const uCreatedAt = document.getElementById("u-created-at");
+    const uStatusToggle = document.getElementById("u-status-toggle");
+    const uStatusLabel = document.getElementById("u-status-label");
+    const btnResetPass = document.getElementById("btnResetPass");
+    const btnSaveChanges = document.getElementById("btnSaveChanges");
+
+    // Filtro período Admin
     const adminPeriodoFilter = document.getElementById("admin-periodo-filter");
     const adminPeriodoLabel = document.getElementById("admin-periodo-label");
     const adminStatTopProduct = document.getElementById("admin-stat-top-product");
@@ -45,28 +64,127 @@ const initAdminClientes = () => {
     const cTopProductCount = document.getElementById("c-top-product-count");
     const cTopProductImg = document.getElementById("c-top-product-img");
 
-    // Modal Push
+    // Modales Push y WhatsApp
     const modalPush = document.getElementById("modal-push");
     const closePush = document.getElementById("close-push-modal");
     const cancelPush = document.getElementById("cancel-push");
     const sendPush = document.getElementById("send-push");
     const inputTitle = document.getElementById("push-title");
     const inputMessage = document.getElementById("push-message");
+    const modalWhatsapp = document.getElementById("modal-whatsapp");
 
     // 2. ESTADO GLOBAL
     let allCustomers = [];
     let filteredCustomers = [];
+    let posOnlyIds = new Set();
     let selectedCustomerId = null;
-    let historyPage = 1;
-    const historyPerPage = 5;
+    let showAllHistory = false;
+    let sheetCloseTimer = null;
 
-    // Paginación de Lista de Clientes
-    let custCurrentPage = 1;
-    const custItemsPerPage = 8;
+    let currentSearchQuery = "";
+    let currentRoleFilter = "todos";
 
     let adminId = null;
     let adminPeriodo = "semana";
     let adminPeriodoOffset = 0;
+
+    // 2b. HELPERS DE CLASIFICACIÓN Y FORMATO
+    function isSyntheticPosEmail(email) {
+        const e = String(email || "").trim().toLowerCase();
+        return !e || e.startsWith("pos_") || e.includes("@pos.cafecortero.com");
+    }
+
+    function getPersonPhone(person) {
+        if (person?.phone && String(person.phone).trim()) {
+            return String(person.phone).trim();
+        }
+        const addrs = Array.isArray(person?.addresses) ? person.addresses : [];
+        const def = addrs.find(a => a.is_default && a.phone) || addrs.find(a => a.phone);
+        return def?.phone ? String(def.phone).trim() : "";
+    }
+
+    function getFullAddress(person) {
+        const addrs = Array.isArray(person?.addresses) ? person.addresses : [];
+        if (addrs.length > 0) {
+            const addr = addrs.find(a => a.is_default) || addrs[0];
+            const parts = [addr.street, addr.city, addr.state, addr.country].filter(Boolean);
+            if (parts.length > 0) return parts.join(", ");
+        }
+        return person?.country || "No especificada";
+    }
+
+    function isStaffPerson(person) {
+        return Boolean(person?.rol === "admin" || (adminId && person?.id === adminId));
+    }
+
+    function getPersonKind(person) {
+        if (isStaffPerson(person)) return "admin";
+        if (isSyntheticPosEmail(person?.email) || posOnlyIds.has(person?.id)) return "mostrador";
+        return "web";
+    }
+
+    function getBadgeMeta(kind) {
+        if (kind === "admin") return { label: "ADMIN", cls: "badge-admin" };
+        if (kind === "mostrador") return { label: "MOSTRADOR", cls: "badge-mostrador" };
+        return { label: "WEB", cls: "badge-web" };
+    }
+
+    function getPersonSubtitle(person) {
+        const phone = getPersonPhone(person);
+        if (phone) return phone;
+        if (!isSyntheticPosEmail(person?.email)) return person.email;
+        return "Sin teléfono";
+    }
+
+    function updateNavBadge(el, count) {
+        if (!el) return;
+        if (count > 0) {
+            el.textContent = count > 999 ? "999+" : String(count);
+            el.classList.remove("hidden");
+        } else {
+            el.textContent = "0";
+            el.classList.add("hidden");
+        }
+    }
+
+    function formatCurrencyFull(num) {
+        const val = Number(num) || 0;
+        return `L ${val.toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function formatCurrencyAvg(num) {
+        const val = Math.round(Number(num) || 0);
+        return `L ${val.toLocaleString("es-HN")}`;
+    }
+
+    function formatShortMonthYear(dateStr) {
+        if (!dateStr) return "—";
+        const d = new Date(dateStr);
+        if (Number.isNaN(d.getTime())) return "—";
+        return d.toLocaleDateString("es-HN", { month: "short", year: "numeric" }).replace(".", "");
+    }
+
+    function formatOrderDate(dateStr) {
+        if (!dateStr) return "—";
+        const d = new Date(dateStr);
+        if (Number.isNaN(d.getTime())) return "—";
+        return d.toLocaleDateString("es-HN", { day: "2-digit", month: "short", year: "numeric" }).replace(".", "");
+    }
+
+    function getOrderStatusMeta(status) {
+        const s = String(status || "").toLowerCase();
+        const map = {
+            pending: { label: "PENDIENTE", cls: "pill-pending" },
+            payment_review: { label: "EN REVISIÓN", cls: "pill-preparing" },
+            confirmed: { label: "CONFIRMADO", cls: "pill-confirmed" },
+            processing: { label: "EN PROCESO", cls: "pill-preparing" },
+            preparing: { label: "PREPARANDO", cls: "pill-preparing" },
+            shipped: { label: "ENVIADO", cls: "pill-shipped" },
+            delivered: { label: "ENTREGADO", cls: "pill-delivered" },
+            cancelled: { label: "CANCELADO", cls: "pill-cancelled" }
+        };
+        return map[s] || { label: s ? s.toUpperCase() : "—", cls: "pill-pending" };
+    }
 
     function fmtDate(d) {
         const y = d.getFullYear();
@@ -78,7 +196,7 @@ const initAdminClientes = () => {
     function getAdminRango(per, offset) {
         offset = offset || 0;
         const now = new Date();
-        let base = new Date(now);
+        const base = new Date(now);
         if (per === "semana") base.setDate(base.getDate() + offset * 7);
         else if (per === "dia") base.setDate(base.getDate() + offset);
         else if (per === "mes") base.setMonth(base.getMonth() + offset);
@@ -109,13 +227,10 @@ const initAdminClientes = () => {
                 break;
         }
 
-        return {
-            desde: fmtDate(desde),
-            hasta: fmtDate(hasta),
-            label,
-        };
+        return { desde: fmtDate(desde), hasta: fmtDate(hasta), label };
     }
 
+    // 3. CONSULTAS SUPABASE
     async function fetchAdminSalesData(adminIdVal, desde, hasta) {
         try {
             const { data, error } = await window.supabase
@@ -135,10 +250,9 @@ const initAdminClientes = () => {
                 if (r.order_id) orderIds.add(r.order_id);
                 else nullCount++;
             });
-            const count = orderIds.size + nullCount;
-            return { totalVendido: total, ventasAtendidas: count };
+            return { totalVendido: total, ventasAtendidas: orderIds.size + nullCount };
         } catch (err) {
-            console.error("❌ Error fetchAdminSalesData:", err);
+            console.error("Error fetchAdminSalesData:", err);
             return { totalVendido: 0, ventasAtendidas: 0 };
         }
     }
@@ -157,13 +271,13 @@ const initAdminClientes = () => {
             if (error) throw error;
 
             const orderIds = (data || []).filter(r => r.order_id).map(r => r.order_id);
-            let orderMap = {};
+            const orderMap = {};
             if (orderIds.length > 0) {
                 const { data: orders, error: ordErr } = await window.supabase
                     .from("orders")
                     .select("id, order_number, status")
                     .in("id", orderIds);
-                if (!ordErr) {
+                if (!ordErr && orders) {
                     orders.forEach(o => { orderMap[o.id] = o; });
                 }
             }
@@ -177,7 +291,7 @@ const initAdminClientes = () => {
                 hasOrder: !!r.order_id,
             }));
         } catch (err) {
-            console.error("❌ Error fetchAdminSalesHistory:", err);
+            console.error("Error fetchAdminSalesHistory:", err);
             return [];
         }
     }
@@ -194,7 +308,6 @@ const initAdminClientes = () => {
                 .not("product_id", "is", null);
 
             if (error) throw error;
-
             if (!movs || movs.length === 0) return null;
 
             const orderIds = [...new Set(movs.map(r => r.order_id).filter(Boolean))];
@@ -203,7 +316,6 @@ const initAdminClientes = () => {
             const topPid = Object.keys(pidCounts).reduce((a, b) => pidCounts[a] > pidCounts[b] ? a : b);
 
             let totalUnits = pidCounts[topPid];
-
             if (orderIds.length > 0) {
                 const { data: oi } = await window.supabase
                     .from("order_items")
@@ -228,81 +340,107 @@ const initAdminClientes = () => {
                 veces_vendido: totalUnits,
             };
         } catch (err) {
-            console.error("❌ Error fetchAdminTopProduct:", err);
+            console.error("Error fetchAdminTopProduct:", err);
             return null;
         }
     }
 
-    // 3. INICIO
-    const init = async () => {
-        console.log("🚀 Iniciando Admin Clientes...");
-        if (!window.supabase) {
-            console.error("❌ Error: Supabase no detectado en render");
-            if(listContainer) listContainer.innerHTML = `<div class="error-state">Error: Cliente no inicializado.</div>`;
-            return;
+    async function fetchUsersAndOrders() {
+        const usersPromise = window.supabase
+            .from("users")
+            .select("id, name, email, phone, rol, status, country, photo_url, created_at, addresses(*)")
+            .order("created_at", { ascending: false });
+
+        const ordersPromise = window.supabase
+            .from("orders")
+            .select("user_id, address_id, order_notes");
+
+        const [usersRes, ordersRes] = await Promise.all([usersPromise, ordersPromise]);
+        let usersData = usersRes.data;
+
+        if (usersRes.error) {
+            const [plainUsersRes, addrRes] = await Promise.all([
+                window.supabase
+                    .from("users")
+                    .select("id, name, email, phone, rol, status, country, photo_url, created_at")
+                    .order("created_at", { ascending: false }),
+                window.supabase
+                    .from("addresses")
+                    .select("user_id, phone, street, city, state, country, is_default")
+            ]);
+            if (plainUsersRes.error) throw plainUsersRes.error;
+            const addrByUser = {};
+            (addrRes.data || []).forEach(a => {
+                if (!addrByUser[a.user_id]) addrByUser[a.user_id] = [];
+                addrByUser[a.user_id].push(a);
+            });
+            usersData = (plainUsersRes.data || []).map(u => ({
+                ...u,
+                addresses: addrByUser[u.id] || []
+            }));
         }
 
-        const adminUser = JSON.parse(localStorage.getItem("cortero_user") || "null");
-        adminId = adminUser?.id || null;
-
-        // Verificamos sesión para depurar problemas de RLS
-        const { data: { session } } = await window.supabase.auth.getSession();
-        if (session) {
-            console.log(`👤 Sesión activa: ${session.user.email} (ID: ${session.user.id})`);
-        } else {
-            console.warn("⚠️ No hay sesión activa. Posible causa de lista vacía por RLS.");
+        const ordersByUser = {};
+        if (!ordersRes.error && Array.isArray(ordersRes.data)) {
+            ordersRes.data.forEach(o => {
+                if (!o.user_id) return;
+                if (!ordersByUser[o.user_id]) ordersByUser[o.user_id] = [];
+                ordersByUser[o.user_id].push(o);
+            });
         }
 
-        await fetchCustomers();
-        renderCustomerList();
-        const params = new URLSearchParams(window.location.search);
-        const preselectedId = params.get("id") || sessionStorage.getItem("admin_selected_customer_id");
-        if (preselectedId) {
-          const customer = allCustomers.find(c => c.id === preselectedId);
-          if (customer) {
-            selectCustomer(customer);
-          } else {
-            backToList();
-          }
-        } else if (adminId && window.innerWidth >= 1024) {
-          const adminUser = allCustomers.find(c => c.id === adminId);
-          if (adminUser) setTimeout(() => selectCustomer(adminUser), 100);
-        }
-    };
+        const posIds = new Set();
+        Object.entries(ordersByUser).forEach(([uid, userOrders]) => {
+            if (userOrders.length > 0) {
+                const onlyPos = userOrders.every(o => {
+                    const notes = String(o.order_notes || "");
+                    return notes.includes("[POS]") || notes.includes("[VENTA_RAPIDA]");
+                });
+                if (onlyPos) posIds.add(uid);
+            }
+        });
 
-    // 4. FUNCIONES DE DATOS
+        return { users: usersData || [], posIds };
+    }
+
     const fetchCustomers = async () => {
         try {
-            console.log("📥 Consultando clientes (v. columns)...");
-            // Pedimos columnas específicas para evitar bloqueos por RLS en columnas sensibles si no se es admin
-            const { data, error } = await window.supabase
-                .from("users")
-                .select("id, name, email, phone, rol, country, photo_url, created_at")
-                .order("name", { ascending: true });
+            const { users, posIds } = await fetchUsersAndOrders();
+            posOnlyIds = posIds;
 
-            if (error) {
-                console.error("❌ Error de Supabase:", error);
-                throw error;
-            }
-            
-            console.log(`✅ Clientes cargados: ${data?.length || 0}`);
-            allCustomers = data || [];
+            allCustomers = users.map(u => {
+                const personKind = getPersonKind(u);
+                const displayPhone = getPersonPhone(u);
+                return {
+                    ...u,
+                    phone: u.phone || displayPhone || "",
+                    personKind,
+                    displayPhone
+                };
+            });
+
             filteredCustomers = [...allCustomers];
             window.__adminCustomers = allCustomers;
+            window.__adminUsers = allCustomers;
             document.dispatchEvent(new CustomEvent("customers:ready", { detail: allCustomers }));
+            document.dispatchEvent(new CustomEvent("users:ready", { detail: allCustomers }));
 
-            // Actualizar contadores en las píldoras de roles
-            const elTodos = document.getElementById("chip-count-todos");
-            const elAdmin = document.getElementById("chip-count-admin");
-            const elUser = document.getElementById("chip-count-usuario");
-            if (elTodos) elTodos.textContent = allCustomers.length;
-            if (elAdmin) elAdmin.textContent = allCustomers.filter(c => c.rol === "admin" || (adminId && c.id === adminId)).length;
-            if (elUser) elUser.textContent = allCustomers.filter(c => c.rol !== "admin" && (!adminId || c.id !== adminId)).length;
+            refreshNavCounters();
         } catch (err) {
-            console.error("❌ Error fetchCustomers:", err);
-            if(listContainer) listContainer.innerHTML = `<div class="error-state">Error al cargar clientes: ${err.message || 'Error desconocido'}</div>`;
+            console.error("Error fetchCustomers:", err);
+            if (listContainer) {
+                listContainer.innerHTML = `<div class="error-state">Error al cargar clientes: ${err.message || "Error desconocido"}</div>`;
+            }
         }
     };
+
+    function refreshNavCounters() {
+        const totalTodos = allCustomers.length;
+        const totalStaff = allCustomers.filter(c => isStaffPerson(c)).length;
+
+        updateNavBadge(badgeTodos, totalTodos);
+        updateNavBadge(badgeStaff, totalStaff);
+    }
 
     const fetchCustomerStats = async (userId) => {
         try {
@@ -314,157 +452,238 @@ const initAdminClientes = () => {
 
             if (error) throw error;
 
-            const totalSpent = orders.reduce((acc, o) => acc + (parseFloat(o.total) || 0), 0);
+            const totalNum = (orders || []).reduce((acc, o) => acc + (parseFloat(o.total) || 0), 0);
             return {
-                totalSpent: totalSpent.toLocaleString("es-HN", { style: "currency", currency: "HNL" }),
-                totalOrders: orders.length,
-                orders: orders
+                totalNum,
+                totalOrders: (orders || []).length,
+                orders: orders || []
             };
         } catch (err) {
-            console.error("❌ Error fetching stats:", err);
-            return { totalSpent: "L 0.00", totalOrders: 0, orders: [] };
+            console.error("Error fetching stats:", err);
+            return { totalNum: 0, totalOrders: 0, orders: [] };
         }
     };
 
-
-
-    // 5. RENDERIZADO
-    const renderCustomerList = () => {
-        if (!listContainer) return;
-
-        listContainer.innerHTML = "";
-        customersCount.textContent = filteredCustomers.length;
-
-        if (filteredCustomers.length === 0) {
-            listContainer.innerHTML = `<div class="empty-state-list">No se encontraron clientes.</div>`;
+    // 4. INICIO
+    const init = async () => {
+        if (!window.supabase) {
+            if (listContainer) listContainer.innerHTML = `<div class="error-state">Error: Cliente no inicializado.</div>`;
             return;
         }
 
-        const totalPages = Math.ceil(filteredCustomers.length / custItemsPerPage);
-        const start = (custCurrentPage - 1) * custItemsPerPage;
-        const end = start + custItemsPerPage;
-        const pageItems = filteredCustomers.slice(start, end);
+        const adminUser = JSON.parse(localStorage.getItem("cortero_user") || "null");
+        adminId = adminUser?.id || null;
+        window.__selectCustomer = selectCustomer;
+        window.__selectUser = selectCustomer;
 
-        pageItems.forEach(customer => {
-            const clone = tplCard.content.cloneNode(true);
-            const card = clone.querySelector(".customer-card");
-            const avatarPlaceholder = clone.querySelector(".card-avatar-placeholder");
-            const name = clone.querySelector(".card-name");
-            const email = clone.querySelector(".card-email");
-            const badge = clone.querySelector(".admin-badge");
+        await window.supabase.auth.getSession().catch(() => {});
+        await fetchCustomers();
+        applyFiltersAndRender();
 
-            // Avatar Dinámico (Foto o Iniciales)
-            avatarPlaceholder.innerHTML = getAvatarHtml(customer, "card-img", "avatar-init-small");
-            name.textContent = customer.name || "Sin nombre";
-            email.textContent = customer.email || "Sin email";
-
-            if (customer.rol === "admin" || (adminId && customer.id === adminId)) {
-                badge.classList.remove("hidden");
+        const params = new URLSearchParams(window.location.search);
+        const preselectedId = params.get("id");
+        if (preselectedId) {
+            const customer = allCustomers.find(c => c.id === preselectedId);
+            if (customer) {
+                selectCustomer(customer);
+            } else {
+                backToList();
             }
-
-            if (selectedCustomerId === customer.id) card.classList.add("active");
-
-            card.onclick = () => selectCustomer(customer);
-            listContainer.appendChild(clone);
-        });
-
-        renderCustPagination(totalPages);
+        } else if (adminId && window.innerWidth >= 1025) {
+            const firstMatch = filteredCustomers[0] || allCustomers[0];
+            if (firstMatch) setTimeout(() => selectCustomer(firstMatch), 80);
+        }
     };
 
-    const renderCustPagination = (totalPages) => {
-        const prevBtn = document.getElementById("cust-prev");
-        const nextBtn = document.getElementById("cust-next");
-        const numbersDiv = document.getElementById("cust-page-numbers");
+    // 5. RENDERIZADO CONTINUO DE LA LISTA
+    const renderCustomerList = () => {
+        if (!listContainer || !tplCard) return;
+        listContainer.innerHTML = "";
 
-        if (!prevBtn || !nextBtn || !numbersDiv) return;
-
-        numbersDiv.innerHTML = "";
-        
-        for(let i=1; i<=totalPages; i++) {
-            if (i > 3 && i < totalPages) {
-                if (i === 4) {
-                    const span = document.createElement("span");
-                    span.textContent = "...";
-                    numbersDiv.appendChild(span);
-                }
-                continue;
-            }
-            const btn = document.createElement("button");
-            btn.className = `page-btn ${i === custCurrentPage ? 'active' : ''}`;
-            btn.textContent = i;
-            btn.onclick = () => {
-                custCurrentPage = i;
-                renderCustomerList();
-                listContainer.scrollTop = 0;
-            };
-            numbersDiv.appendChild(btn);
+        if (filteredCustomers.length === 0) {
+            listContainer.innerHTML = `<div class="empty-state-list" style="text-align:center;padding:40px 16px;color:#6B6B6B;">No se encontraron clientes.</div>`;
+            return;
         }
 
-        prevBtn.disabled = custCurrentPage === 1;
-        nextBtn.disabled = custCurrentPage === totalPages || totalPages === 0;
+        filteredCustomers.forEach(customer => {
+            const clone = tplCard.content.cloneNode(true);
+            const row = clone.querySelector(".persona-item");
+            const avatarEl = clone.querySelector(".persona-avatar");
+            const nameEl = clone.querySelector(".persona-name");
+            const subEl = clone.querySelector(".persona-sub");
+            const badgeEl = clone.querySelector(".persona-badge");
 
-        prevBtn.onclick = () => {
-            if (custCurrentPage > 1) {
-                custCurrentPage--;
-                renderCustomerList();
-                listContainer.scrollTop = 0;
-            }
-        };
+            const initial = (customer.name || "C").trim().charAt(0).toUpperCase().replace(/[^A-Z0-9ÁÉÍÓÚÑ]/g, "") || "C";
+            if (avatarEl) avatarEl.textContent = initial;
+            if (nameEl) nameEl.textContent = customer.name || "Sin nombre";
+            if (subEl) subEl.textContent = getPersonSubtitle(customer);
 
-        nextBtn.onclick = () => {
-            if (custCurrentPage < totalPages) {
-                custCurrentPage++;
-                renderCustomerList();
-                listContainer.scrollTop = 0;
+            const badge = getBadgeMeta(customer.personKind || getPersonKind(customer));
+            if (badgeEl) {
+                badgeEl.textContent = badge.label;
+                badgeEl.className = `persona-badge ${badge.cls}`;
             }
-        };
+
+            if (selectedCustomerId === customer.id) row.classList.add("active");
+
+            row.onclick = () => selectCustomer(customer);
+            row.onkeydown = (e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    selectCustomer(customer);
+                }
+            };
+            listContainer.appendChild(clone);
+        });
+    };
+
+    // 6. BOTTOM SHEET DETALLE & PANEL DERECHO
+    const openDetailSheet = () => {
+        if (sheetCloseTimer) {
+            clearTimeout(sheetCloseTimer);
+            sheetCloseTimer = null;
+        }
+        noSelection?.classList.add("hidden");
+        customerDetail?.classList.remove("hidden");
+        detailScrim?.classList.remove("hidden");
+        if (window.innerWidth <= 1024) {
+            document.body.classList.add("person-sheet-visible");
+            document.body.style.overflow = "hidden";
+        }
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                customerDetail?.classList.add("sheet-open");
+                detailScrim?.classList.add("sheet-open");
+            });
+        });
+    };
+
+    const openModalSheet = (overlay) => {
+        if (!overlay) return;
+        overlay.classList.remove("hidden");
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                overlay.classList.add("active");
+            });
+        });
+    };
+
+    const closeRoleDropdown = () => {
+        if (!uRoleDropdown) return;
+        uRoleDropdown.classList.remove("open");
+        uRoleTrigger?.setAttribute("aria-expanded", "false");
+    };
+
+    const setRoleDropdownValue = (val) => {
+        const normalized = val === "admin" ? "admin" : "cliente";
+        if (uRoleSelect) uRoleSelect.value = normalized;
+        if (uRoleDisplay) uRoleDisplay.textContent = normalized === "admin" ? "Administrador" : "Usuario";
+        uRoleMenu?.querySelectorAll(".m3-dropdown-option").forEach(opt => {
+            const isSel = opt.dataset.value === normalized;
+            opt.classList.toggle("selected", isSel);
+            opt.setAttribute("aria-selected", isSel ? "true" : "false");
+        });
+    };
+
+    const closeModalSheet = (overlay) => {
+        if (!overlay) return;
+        if (overlay === modalAccountAccess) closeRoleDropdown();
+        overlay.classList.remove("active");
+        setTimeout(() => overlay.classList.add("hidden"), 280);
+    };
+
+    const populateSecurityPane = (customer) => {
+        const initial = (customer.name || "C").trim().charAt(0).toUpperCase() || "C";
+        if (accAvatar) accAvatar.textContent = initial;
+        if (accName) accName.textContent = customer.name || "Sin nombre";
+        if (accEmail) {
+            accEmail.textContent = isSyntheticPosEmail(customer.email)
+                ? "Sin correo (mostrador)"
+                : customer.email;
+        }
+        setRoleDropdownValue(customer.rol === "admin" ? "admin" : "cliente");
+        closeRoleDropdown();
+        if (uPhoneText) {
+            uPhoneText.textContent = getPersonPhone(customer) || "No registrado";
+        }
+        if (uAddressText) {
+            uAddressText.textContent = getFullAddress(customer);
+        }
+        if (uCreatedAt) {
+            uCreatedAt.textContent = customer.created_at
+                ? new Date(customer.created_at).toLocaleDateString("es-HN", { day: "numeric", month: "numeric", year: "numeric" })
+                : "—";
+        }
+        const isActive = customer.status !== "inactivo";
+        if (uStatusToggle) uStatusToggle.checked = isActive;
+        if (uStatusLabel) uStatusLabel.textContent = isActive ? "ACTIVO" : "INACTIVO";
+
+        if (btnResetPass) {
+            const noRealEmail = isSyntheticPosEmail(customer.email);
+            btnResetPass.disabled = noRealEmail;
+        }
     };
 
     const selectCustomer = async (customer) => {
         window.__selectCustomer = selectCustomer;
+        window.__selectUser = selectCustomer;
         selectedCustomerId = customer.id;
+        showAllHistory = false;
 
-        // Persistir en URL y sessionStorage para que al refrescar en móvil se mantenga en el detalle
         try {
             const url = new URL(window.location);
             url.searchParams.set("id", customer.id);
-            window.history.replaceState({ customerId: customer.id }, "", url);
+            if (window.innerWidth <= 1024 && window.history.state?.personSheet !== customer.id) {
+                window.history.pushState({ personSheet: customer.id }, "", url);
+            } else {
+                window.history.replaceState({ customerId: customer.id }, "", url);
+            }
             sessionStorage.setItem("admin_selected_customer_id", customer.id);
         } catch (e) {}
+
         renderCustomerList();
+        openDetailSheet();
+        const detailScrollEl = customerDetail?.querySelector(".person-sheet-scroll");
+        if (detailScrollEl) detailScrollEl.style.opacity = "0.65";
 
-        noSelection.classList.add("hidden");
-        customerDetail.classList.remove("hidden");
-        customerDetail.style.opacity = "0.5";
-        document.body.classList.add("detail-view-active");
-        if (window.innerWidth <= 1024) {
-            // window.scrollTo prevent
-        }
-
-        const cPhotoWrapper = document.getElementById("c-photo-wrapper");
+        const initial = (customer.name || "C").trim().charAt(0).toUpperCase().replace(/[^A-Z0-9ÁÉÍÓÚÑ]/g, "") || "C";
         if (cPhotoWrapper) {
-            cPhotoWrapper.innerHTML = getAvatarHtml(customer, "profile-img", "avatar-init-large");
+            cPhotoWrapper.innerHTML = customer.photo_url
+                ? `<img src="${customer.photo_url}" class="profile-img" alt="${customer.name || ""}" onerror="this.outerHTML='<span>${initial}</span>'">`
+                : `<span>${initial}</span>`;
         }
-        
-        cName.textContent = customer.name;
-        cLocation.innerHTML = `<span class="material-symbols-outlined">location_on</span><span>${customer.country || "Ubicación desconocida"}</span>`;
-        cRegDate.textContent = new Date(customer.created_at).toLocaleDateString("es-ES", { month: "short", year: "numeric" });
 
-        const isAdmin = customer.rol === "admin" || (adminId && customer.id === adminId);
+        const isAdmin = isStaffPerson(customer);
+        const kind = customer.personKind || getPersonKind(customer);
+        const badge = getBadgeMeta(kind);
 
-        if (cLocation) cLocation.style.display = isAdmin ? "none" : "";
-        if (btnContact) btnContact.style.display = isAdmin ? "none" : "";
+        if (cName) cName.textContent = customer.name || "Sin nombre";
+        if (cDetailBadge) {
+            cDetailBadge.textContent = badge.label;
+            cDetailBadge.className = `persona-badge ${badge.cls}`;
+        }
+        if (cPhoneSub) {
+            cPhoneSub.textContent = getPersonPhone(customer) || (!isSyntheticPosEmail(customer.email) ? customer.email : "Sin teléfono");
+        }
+        if (cRegDate) {
+            cRegDate.textContent = formatShortMonthYear(customer.created_at);
+        }
+
+        const firstName = (customer.name || "cliente").trim().split(/\s+/)[0];
+        if (btnNewSaleText) {
+            btnNewSaleText.textContent = `Nueva venta para ${firstName}`;
+        }
+
         if (adminPeriodoFilter) adminPeriodoFilter.classList.toggle("hidden", !isAdmin);
         if (adminStatTopProduct) adminStatTopProduct.classList.toggle("hidden", !isAdmin);
-        const adminStatReg = document.getElementById("admin-stat-reg");
-        if (adminStatReg) adminStatReg.classList.toggle("hidden", isAdmin);
 
-        document.getElementById("c-stat-label-spent").textContent = isAdmin ? "Total vendido" : "Gasto total";
-        document.getElementById("c-stat-label-orders").textContent = isAdmin ? "Ventas" : "Pedidos totales";
-        document.getElementById("c-stat-label-reg").textContent = isAdmin ? "Activo desde" : "Miembro desde";
-        document.getElementById("c-history-title").textContent = isAdmin ? "Historial de ventas (mostrador)" : "Historial de Compras";
+        document.getElementById("c-stat-label-spent").textContent = isAdmin ? "TOTAL VENDIDO" : "GASTO TOTAL";
+        document.getElementById("c-stat-label-orders").textContent = isAdmin ? "VENTAS" : "PEDIDOS";
+        document.getElementById("c-stat-label-reg").textContent = "DESDE";
+        document.getElementById("c-history-title").textContent = isAdmin ? "Historial de ventas" : "Historial de compras";
 
-        historyPage = 1;
+        populateSecurityPane(customer);
+
         if (isAdmin) {
             const rango = getAdminRango(adminPeriodo, adminPeriodoOffset);
             if (adminPeriodoLabel) adminPeriodoLabel.textContent = rango.label;
@@ -473,14 +692,13 @@ const initAdminClientes = () => {
                 fetchAdminSalesHistory(customer.id, rango.desde, rango.hasta),
                 fetchAdminTopProduct(customer.id, rango.desde, rango.hasta),
             ]);
-            cTotalSpent.textContent = `L ${salesData.totalVendido.toFixed(2)}`;
-            cTotalOrders.textContent = salesData.ventasAtendidas;
-            if (cTopProductName) {
-                cTopProductName.textContent = topProduct ? topProduct.name : "Sin datos";
-            }
-            if (cTopProductCount) {
-                cTopProductCount.textContent = topProduct ? `${topProduct.veces_vendido} unidades` : "";
-            }
+            cTotalSpent.textContent = formatCurrencyFull(salesData.totalVendido);
+            cTotalOrders.textContent = String(salesData.ventasAtendidas);
+            cAvgTicket.textContent = formatCurrencyAvg(
+                salesData.ventasAtendidas > 0 ? salesData.totalVendido / salesData.ventasAtendidas : 0
+            );
+            if (cTopProductName) cTopProductName.textContent = topProduct ? topProduct.name : "Sin datos";
+            if (cTopProductCount) cTopProductCount.textContent = topProduct ? `${topProduct.veces_vendido} unidades` : "";
             if (cTopProductImg) {
                 if (topProduct && topProduct.image_url) {
                     cTopProductImg.src = topProduct.image_url;
@@ -493,109 +711,198 @@ const initAdminClientes = () => {
             renderHistory(salesHistory, true);
         } else {
             const stats = await fetchCustomerStats(customer.id);
-            cTotalSpent.textContent = stats.totalSpent;
-            cTotalOrders.textContent = stats.totalOrders;
+            cTotalSpent.textContent = formatCurrencyFull(stats.totalNum);
+            cTotalOrders.textContent = String(stats.totalOrders);
+            cAvgTicket.textContent = formatCurrencyAvg(
+                stats.totalOrders > 0 ? stats.totalNum / stats.totalOrders : 0
+            );
             customer.fetchedOrders = stats.orders;
             renderHistory(stats.orders, false);
         }
 
-        customerDetail.style.opacity = "1";
+        if (detailScrollEl) detailScrollEl.style.opacity = "1";
     };
 
-    const renderHistory = (items, isAdminMode = false) => {
-        if (!historyBody) return;
-        historyBody.innerHTML = "";
-        
-        const start = (historyPage - 1) * historyPerPage;
-        const end = start + historyPerPage;
-        const paginated = items.slice(start, end);
+    const renderHistory = (items = [], isAdminMode = false) => {
+        if (!historyList) return;
+        historyList.innerHTML = "";
 
-        if (paginated.length === 0) {
-            historyBody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding: 40px; color: #999;">Sin historial</td></tr>`;
-            pageInfo.textContent = "Sin registros";
+        if (btnVerTodoHistory) {
+            btnVerTodoHistory.classList.add("hidden");
+        }
+
+        if (items.length === 0) {
+            historyList.innerHTML = `<div style="text-align:center; padding: 28px 12px; color: #6B6B6B; font-size: 13px;">Sin historial registrado</div>`;
             return;
         }
 
-        paginated.forEach(item => {
-            const row = document.createElement("tr");
-            if (!isAdminMode) {
-                row.className = `status-row-${item.status}`;
-                row.style.cursor = "pointer";
-                row.onclick = () => {
-                    window.location.href = `/pages/admin/admin-pedido-detalle.html?id=${item.id}`;
-                };
-                row.innerHTML = `
-                    <td><strong>Pedido #${item.order_number || "—"}</strong></td>
-                    <td>${new Date(item.created_at).toLocaleDateString("es-ES", { day: '2-digit', month: 'short', year: 'numeric' })}</td>
-                    <td><span class="status-badge status-${item.status}">${item.status}</span></td>
-                    <td class="text-right"><strong>L ${parseFloat(item.total).toFixed(2)}</strong></td>
-                `;
-            } else {
-                const status = item.status === "—" ? "" : item.status;
-                const statusMap = {
-                    pending: "Pendiente",
-                    payment_review: "En revisión",
-                    processing: "En proceso",
-                    preparing: "Preparando",
-                    shipped: "Enviado",
-                    delivered: "Entregado",
-                    cancelled: "Cancelado"
-                };
-                const displayStatus = status ? (statusMap[status.toLowerCase()] || status) : "—";
-                row.className = status ? `status-row-${status.toLowerCase()}` : "";
-                row.innerHTML = `
-                    <td><strong>${item.order_number !== "—" ? `Venta #${item.order_number}` : "Venta rápida"}</strong></td>
-                    <td>${new Date(item.fecha + "T00:00:00").toLocaleDateString("es-ES", { day: '2-digit', month: 'short', year: 'numeric' })}</td>
-                    <td>${status ? `<span class="status-badge status-${status.toLowerCase()}">${displayStatus}</span>` : "—"}</td>
-                    <td class="text-right"><strong>L ${parseFloat(item.monto).toFixed(2)}</strong></td>
-                `;
-                if (item.hasOrder) {
-                    row.style.cursor = "pointer";
-                    row.onclick = () => {
-                        window.location.href = `/pages/admin/admin-pedido-detalle.html?id=${item.order_id}`;
-                    };
-                }
-            }
-            historyBody.appendChild(row);
-        });
+        const visibleItems = items;
+        visibleItems.forEach(item => {
+            const row = document.createElement("div");
+            row.className = "person-order-row";
 
-        const totalPages = Math.ceil(items.length / historyPerPage);
-        pageInfo.textContent = `Página ${historyPage} de ${totalPages || 1}`;
-        
-        document.getElementById("prev-page").disabled = historyPage === 1;
-        document.getElementById("next-page").disabled = historyPage === totalPages || totalPages === 0;
+            const title = isAdminMode
+                ? (item.order_number !== "—" ? `Venta #${item.order_number}` : "Venta rápida")
+                : `Pedido #${item.order_number || "—"}`;
+            const rawDate = isAdminMode ? `${item.fecha}T00:00:00` : item.created_at;
+            const dateStr = formatOrderDate(rawDate);
+            const amount = formatCurrencyFull(isAdminMode ? item.monto : item.total);
+            const statusMeta = getOrderStatusMeta(item.status === "—" ? "" : item.status);
+
+            row.innerHTML = `
+                <div class="person-order-icon">
+                    <span class="material-symbols-outlined">receipt_long</span>
+                </div>
+                <div class="person-order-main">
+                    <div class="person-order-title">${title}</div>
+                    <div class="person-order-date">${dateStr}</div>
+                </div>
+                <div class="person-order-right">
+                    <div class="person-order-amount">${amount}</div>
+                    ${statusMeta.label !== "—" ? `<span class="order-status-pill ${statusMeta.cls}">${statusMeta.label}</span>` : ""}
+                </div>
+            `;
+
+            const targetOrderId = isAdminMode ? (item.hasOrder ? item.order_id : null) : item.id;
+            if (targetOrderId) {
+                row.onclick = () => {
+                    window.location.href = `/pages/admin/admin-pedido-detalle.html?id=${targetOrderId}`;
+                };
+            } else {
+                row.style.cursor = "default";
+            }
+
+            historyList.appendChild(row);
+        });
     };
 
     const backToList = () => {
-        document.body.classList.remove("detail-view-active");
         selectedCustomerId = null;
+        customerDetail?.classList.remove("sheet-open");
+        detailScrim?.classList.remove("sheet-open");
+        document.body.classList.remove("person-sheet-visible");
+        document.body.style.overflow = "";
 
-        // Limpiar URL y sessionStorage al volver al listado
         try {
             const url = new URL(window.location);
             url.searchParams.delete("id");
             window.history.replaceState({}, "", url);
             sessionStorage.removeItem("admin_selected_customer_id");
         } catch (e) {}
+
         renderCustomerList();
-        if (window.innerWidth <= 1024) {
-            // window.scrollTo prevent
-        }
+
+        if (sheetCloseTimer) clearTimeout(sheetCloseTimer);
+        sheetCloseTimer = setTimeout(() => {
+            if (!selectedCustomerId) {
+                customerDetail?.classList.add("hidden");
+                detailScrim?.classList.add("hidden");
+                if (window.innerWidth > 1024) {
+                    noSelection?.classList.remove("hidden");
+                }
+            }
+        }, 280);
     };
 
-    // 6. EVENTOS DIRECTOS
-    document.getElementById("btn-back-to-list")?.addEventListener("click", backToList);
-    document.getElementById("header-customer-detail-back")?.addEventListener("click", backToList);
+    // 7. EVENTOS DE NAVEGACIÓN, VER TODO, NUEVA VENTA Y FILTROS
+    const attachSwipeClose = (container, onClose) => {
+        const handle = container?.querySelector(".sheet-drag-handle, .bottom-sheet-drag-handle");
+        if (!handle || !onClose) return;
+        let startY = 0;
+        let tracking = false;
+        handle.addEventListener("click", onClose);
+        handle.addEventListener("touchstart", (e) => {
+            if (e.touches.length !== 1) return;
+            startY = e.touches[0].clientY;
+            tracking = true;
+        }, { passive: true });
+        handle.addEventListener("touchmove", (e) => {
+            if (!tracking || e.touches.length !== 1) return;
+            if (e.touches[0].clientY - startY > 64) {
+                tracking = false;
+                onClose();
+            }
+        }, { passive: true });
+        handle.addEventListener("touchend", () => { tracking = false; }, { passive: true });
+    };
 
-    // Delegación global para el botón volver del header o lista
+    detailScrim?.addEventListener("click", backToList);
+    btnCloseDetailSheet?.addEventListener("click", backToList);
+    attachSwipeClose(customerDetail, backToList);
+    attachSwipeClose(modalActions, () => closeModalSheet(modalActions));
+    attachSwipeClose(modalAccountAccess, () => closeModalSheet(modalAccountAccess));
+
+    uRoleTrigger?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!uRoleDropdown) return;
+        const willOpen = !uRoleDropdown.classList.contains("open");
+        uRoleDropdown.classList.toggle("open", willOpen);
+        uRoleTrigger.setAttribute("aria-expanded", willOpen ? "true" : "false");
+    });
+
+    uRoleMenu?.addEventListener("click", (e) => {
+        const opt = e.target.closest(".m3-dropdown-option");
+        if (!opt) return;
+        e.stopPropagation();
+        setRoleDropdownValue(opt.dataset.value);
+        closeRoleDropdown();
+    });
+
     document.addEventListener("click", (e) => {
-        if (e.target.closest("#header-customer-detail-back, .header-customer-detail-back-btn, #btn-back-to-list")) {
-            backToList();
+        if (uRoleDropdown?.classList.contains("open") && !uRoleDropdown.contains(e.target)) {
+            closeRoleDropdown();
         }
     });
 
-    let currentSearchQuery = "";
-    let currentRoleFilter = "todos";
+    btnVerTodoHistory?.addEventListener("click", () => {
+        showAllHistory = !showAllHistory;
+        const customer = allCustomers.find(c => c.id === selectedCustomerId);
+        if (customer) {
+            renderHistory(customer.fetchedOrders || [], isStaffPerson(customer));
+        }
+    });
+
+    btnNewSaleForClient?.addEventListener("click", () => {
+        const customer = allCustomers.find(c => c.id === selectedCustomerId);
+        if (!customer) return;
+        try {
+            sessionStorage.setItem("pos_preselected_client", JSON.stringify({
+                id: customer.id,
+                name: customer.name,
+                phone: getPersonPhone(customer) || "",
+                email: customer.email || ""
+            }));
+        } catch (_) {}
+
+        let hasCartItems = false;
+        try {
+            const cart = JSON.parse(localStorage.getItem("cafecortero_cart") || "[]");
+            hasCartItems = Array.isArray(cart) && cart.length > 0;
+        } catch (_) {}
+
+        if (hasCartItems) {
+            window.location.href = "/pages/profile/datos_cliente.html?from=clientes";
+        } else {
+            window.location.href = "/pages/home/index.html#productos";
+        }
+    });
+
+    function syncBottomNavActive(role) {
+        document.querySelectorAll(".personas-nav-item").forEach(btn => {
+            const on = (btn.dataset.role || "todos") === role;
+            btn.classList.toggle("active", on);
+            btn.setAttribute("aria-current", on ? "page" : "false");
+        });
+    }
+
+    document.querySelectorAll(".personas-nav-item").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const role = btn.dataset.role || "todos";
+            currentRoleFilter = role;
+            syncBottomNavActive(role);
+            applyFiltersAndRender();
+        });
+    });
 
     const normalizeText = (str) => {
         return (str || "")
@@ -610,22 +917,28 @@ const initAdminClientes = () => {
         const tokens = queryNorm.split(/\s+/).filter(Boolean);
 
         filteredCustomers = allCustomers.filter(c => {
-            const matchesRole = (currentRoleFilter === "todos") || 
-                                (currentRoleFilter === "admin" ? (c.rol === "admin" || (adminId && c.id === adminId)) : (c.rol !== "admin" && (!adminId || c.id !== adminId)));
+            const staff = isStaffPerson(c);
+            const kind = c.personKind || getPersonKind(c);
+            let matchesRole = true;
+            if (currentRoleFilter === "web") matchesRole = kind === "web";
+            else if (currentRoleFilter === "mostrador") matchesRole = kind === "mostrador";
+            else if (currentRoleFilter === "admin") matchesRole = kind === "admin";
+            else if (currentRoleFilter === "usuario") matchesRole = !staff;
             if (!matchesRole) return false;
             if (!tokens.length) return true;
 
             const nameNorm = normalizeText(c.name);
-            const emailNorm = normalizeText(c.email);
-            const phoneNorm = (c.phone || "").replace(/\s+/g, "");
+            const emailNorm = isSyntheticPosEmail(c.email) ? "" : normalizeText(c.email);
+            const phoneNorm = getPersonPhone(c).replace(/\s+/g, "");
+            const kindNorm = normalizeText(kind);
 
-            return tokens.every(token => 
-                nameNorm.includes(token) || 
-                emailNorm.includes(token) || 
-                phoneNorm.includes(token)
+            return tokens.every(token =>
+                nameNorm.includes(token) ||
+                emailNorm.includes(token) ||
+                phoneNorm.includes(token) ||
+                kindNorm.includes(token)
             );
         });
-        custCurrentPage = 1;
         renderCustomerList();
     };
 
@@ -634,53 +947,33 @@ const initAdminClientes = () => {
         applyFiltersAndRender();
     };
 
-    // Escucha eventos globales y directos para filtrado instantáneo
     document.addEventListener("input", (e) => {
         if (e.target && e.target.id === "header-search-input") {
             onSearchChange(e.target.value);
         }
     });
 
-    document.addEventListener("customer:search", (e) => {
-        onSearchChange(e.detail);
-    });
-
-    document.addEventListener("header:search", (e) => {
-        onSearchChange(e.detail);
-    });
+    document.addEventListener("customer:search", (e) => onSearchChange(e.detail));
+    document.addEventListener("user:search", (e) => onSearchChange(e.detail));
+    document.addEventListener("header:search", (e) => onSearchChange(e.detail));
 
     document.addEventListener("customer:filter", (e) => {
         currentRoleFilter = e.detail || "todos";
+        syncBottomNavActive(currentRoleFilter);
         applyFiltersAndRender();
     });
 
-    const getIsSelectedAdmin = () => {
-        const customer = allCustomers.find(c => c.id === selectedCustomerId);
-        return Boolean(customer?.rol === "admin" || (adminId && selectedCustomerId === adminId));
-    };
+    document.addEventListener("user:filter", (e) => {
+        const mapped = e.detail === "user" ? "usuario" : (e.detail === "all" ? "todos" : (e.detail || "todos"));
+        currentRoleFilter = mapped;
+        syncBottomNavActive(currentRoleFilter);
+        applyFiltersAndRender();
+    });
 
-    document.getElementById("prev-page").onclick = () => {
-        if (historyPage > 1) {
-            historyPage--;
-            const customer = allCustomers.find(c => c.id === selectedCustomerId);
-            if (customer) renderHistory(customer.fetchedOrders, getIsSelectedAdmin());
-        }
-    };
-
-    document.getElementById("next-page").onclick = () => {
-        const customer = allCustomers.find(c => c.id === selectedCustomerId);
-        if (!customer || !customer.fetchedOrders) return;
-        const totalPages = Math.ceil(customer.fetchedOrders.length / historyPerPage);
-        if (historyPage < totalPages) {
-            historyPage++;
-            renderHistory(customer.fetchedOrders, getIsSelectedAdmin());
-        }
-    };
-
-    // 6b. ADMIN PERIOD FILTER
+    // Filtro período Admin
     const refreshAdminView = async () => {
         const customer = allCustomers.find(c => c.id === selectedCustomerId);
-        if (!customer || !getIsSelectedAdmin()) return;
+        if (!customer || !isStaffPerson(customer)) return;
         const rango = getAdminRango(adminPeriodo, adminPeriodoOffset);
         if (adminPeriodoLabel) adminPeriodoLabel.textContent = rango.label;
         const [salesData, salesHistory, topProduct] = await Promise.all([
@@ -688,14 +981,13 @@ const initAdminClientes = () => {
             fetchAdminSalesHistory(customer.id, rango.desde, rango.hasta),
             fetchAdminTopProduct(customer.id, rango.desde, rango.hasta),
         ]);
-        cTotalSpent.textContent = `L ${salesData.totalVendido.toFixed(2)}`;
-        cTotalOrders.textContent = salesData.ventasAtendidas;
-        if (cTopProductName) {
-            cTopProductName.textContent = topProduct ? topProduct.name : "Sin datos";
-        }
-        if (cTopProductCount) {
-            cTopProductCount.textContent = topProduct ? `${topProduct.veces_vendido} unidades` : "";
-        }
+        cTotalSpent.textContent = formatCurrencyFull(salesData.totalVendido);
+        cTotalOrders.textContent = String(salesData.ventasAtendidas);
+        cAvgTicket.textContent = formatCurrencyAvg(
+            salesData.ventasAtendidas > 0 ? salesData.totalVendido / salesData.ventasAtendidas : 0
+        );
+        if (cTopProductName) cTopProductName.textContent = topProduct ? topProduct.name : "Sin datos";
+        if (cTopProductCount) cTopProductCount.textContent = topProduct ? `${topProduct.veces_vendido} unidades` : "";
         if (cTopProductImg) {
             if (topProduct && topProduct.image_url) {
                 cTopProductImg.src = topProduct.image_url;
@@ -705,7 +997,6 @@ const initAdminClientes = () => {
             }
         }
         customer.fetchedOrders = salesHistory;
-        historyPage = 1;
         renderHistory(salesHistory, true);
     };
 
@@ -729,53 +1020,139 @@ const initAdminClientes = () => {
         refreshAdminView();
     });
 
-    // 7. CONTACTO MULTICANAL
-    const openContactModal = (id) => {
-        if (id) selectedCustomerId = id;
-        if (!selectedCustomerId) {
-            console.warn("⚠️ No customer selected when calling openContactModal");
+    // 8. BOTTOM SHEET ACCIONES (⋮) Y ACCESO DE LA CUENTA
+    btnPersonMore?.addEventListener("click", () => {
+        const customer = allCustomers.find(c => c.id === selectedCustomerId);
+        if (!customer) return;
+
+        const phone = getPersonPhone(customer);
+        const hasRealEmail = !isSyntheticPosEmail(customer.email);
+        const isInactive = customer.status === "inactivo";
+
+        if (actWhatsappSub) actWhatsappSub.textContent = phone || "Sin teléfono registrado";
+        if (actCallSub) actCallSub.textContent = phone || "Sin teléfono registrado";
+
+        optEmail?.classList.toggle("hidden", !hasRealEmail);
+        optPush?.classList.toggle("hidden", !hasRealEmail);
+        if (hasRealEmail && actEmailSub) {
+            actEmailSub.textContent = customer.email;
+        }
+
+        if (actAccountSub) {
+            if (!hasRealEmail) {
+                actAccountSub.textContent = "Sin cuenta · crear acceso";
+            } else {
+                const roleLabel = isStaffPerson(customer) ? "Administrador" : "Usuario";
+                const statusTxt = isInactive ? "Inactivo" : "Activo";
+                actAccountSub.textContent = `${roleLabel} · ${statusTxt}`;
+            }
+        }
+
+        openModalSheet(modalActions);
+    });
+
+    modalActions?.addEventListener("click", (e) => {
+        if (e.target === modalActions) closeModalSheet(modalActions);
+    });
+
+    optCall?.addEventListener("click", () => {
+        const customer = allCustomers.find(c => c.id === selectedCustomerId);
+        const phone = getPersonPhone(customer);
+        if (!phone) {
+            showSnack("Este cliente no tiene número de teléfono registrado", "error");
+            closeModalSheet(modalActions);
             return;
         }
-        
+        closeModalSheet(modalActions);
+        window.location.href = `tel:${phone.replace(/\s+/g, "")}`;
+    });
+
+    optAccountAccess?.addEventListener("click", () => {
         const customer = allCustomers.find(c => c.id === selectedCustomerId);
-        if (contactClientName) contactClientName.textContent = customer?.name || 'el cliente';
-        
-        modalContact.classList.remove("hidden");
-        requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-                modalContact.classList.add("active");
+        if (!customer) return;
+        populateSecurityPane(customer);
+        closeModalSheet(modalActions);
+        setTimeout(() => openModalSheet(modalAccountAccess), 120);
+    });
+
+    closeAccountAccess?.addEventListener("click", () => closeModalSheet(modalAccountAccess));
+    modalAccountAccess?.addEventListener("click", (e) => {
+        if (e.target === modalAccountAccess) closeModalSheet(modalAccountAccess);
+    });
+
+    // 9. SEGURIDAD Y PERMISOS
+    uStatusToggle?.addEventListener("change", (e) => {
+        if (uStatusLabel) {
+            uStatusLabel.textContent = e.target.checked ? "ACTIVO" : "INACTIVO";
+        }
+    });
+
+    btnSaveChanges?.addEventListener("click", async () => {
+        const customer = allCustomers.find(c => c.id === selectedCustomerId);
+        if (!customer) return;
+
+        const chosen = uRoleSelect?.value || "cliente";
+        const newRol = chosen === "admin"
+            ? "admin"
+            : (customer.rol === "admin" ? "cliente" : (customer.rol || "cliente"));
+        const newStatus = uStatusToggle?.checked ? "activo" : "inactivo";
+
+        const ok = await showActionConfirm(`¿Deseas actualizar la configuración de <b>${customer.name || "esta persona"}</b>?`);
+        if (!ok) return;
+
+        try {
+            const { error } = await window.supabase
+                .from("users")
+                .update({ rol: newRol, status: newStatus })
+                .eq("id", customer.id);
+
+            if (error) throw error;
+
+            customer.rol = newRol;
+            customer.status = newStatus;
+            customer.personKind = getPersonKind(customer);
+
+            refreshNavCounters();
+            applyFiltersAndRender();
+            selectCustomer(customer);
+            closeModalSheet(modalAccountAccess);
+            showSnack(`Configuración de ${customer.name || "la cuenta"} actualizada`, "success");
+        } catch (err) {
+            console.error("Error guardando cambios:", err);
+            showSnack("Error al actualizar usuario", "error");
+        }
+    });
+
+    btnResetPass?.addEventListener("click", async () => {
+        const customer = allCustomers.find(c => c.id === selectedCustomerId);
+        if (!customer) return;
+        if (isSyntheticPosEmail(customer.email)) {
+            showSnack("Este cliente de mostrador no tiene correo real registrado", "warn");
+            return;
+        }
+
+        const ok = await showActionConfirm(`¿Enviar correo de restablecimiento de contraseña a <b>${customer.email}</b>?`);
+        if (!ok) return;
+
+        try {
+            const { error } = await window.supabase.auth.resetPasswordForEmail(customer.email, {
+                redirectTo: window.location.origin + "/pages/auth/actualizar-password.html"
             });
-        });
-    };
+            if (error) throw error;
+            showSnack("Correo de recuperación enviado con éxito", "success");
+        } catch (err) {
+            console.error("Error enviando reset:", err);
+            showSnack("No se pudo enviar el correo de recuperación", "error");
+        }
+    });
 
-    const closeContactModalFn = () => {
-        modalContact.classList.remove("active");
-        setTimeout(() => modalContact.classList.add("hidden"), 300);
-    }
-
-    const openPushModal = () => {
-        closeContactModalFn();
-        modalPush.classList.remove("hidden");
-        requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-                modalPush.classList.add("active");
-            });
-        });
-    }
-
-    const closePushModal = () => {
-        modalPush.classList.remove("active");
-        setTimeout(() => modalPush.classList.add("hidden"), 300);
-    }
-
+    // 10. CONTACTO MULTICANAL (WHATSAPP, EMAIL, PUSH)
     const showSnack = (text, type = "success") => {
         const snack = document.getElementById("snackbar");
         if (!snack) return;
-
         snack.textContent = text;
         snack.className = "snackbar show";
         snack.classList.add(type);
-
         setTimeout(() => snack.classList.remove("show", "success", "error", "warn"), 3500);
     };
 
@@ -789,7 +1166,7 @@ const initAdminClientes = () => {
             if (!snack || !label || !btnOk || !btnCancel) return resolve(false);
 
             label.innerHTML = text;
-            
+
             const cleanup = (result) => {
                 btnOk.replaceWith(btnOk.cloneNode(true));
                 btnCancel.replaceWith(btnCancel.cloneNode(true));
@@ -806,15 +1183,24 @@ const initAdminClientes = () => {
         });
     };
 
+    const openWhatsAppModal = (customer) => {
+        const nameSpan = document.getElementById("whatsapp-client-name");
+        const phoneSpan = document.getElementById("whatsapp-client-phone");
+        const msg = document.getElementById("whatsapp-message");
+        if (nameSpan) nameSpan.textContent = customer.name || "Cliente";
+        if (phoneSpan) phoneSpan.textContent = getPersonPhone(customer) || "—";
+        if (msg) msg.value = "";
+        openModalSheet(modalWhatsapp);
+        setTimeout(() => msg?.focus(), 180);
+    };
+
     const handleSendPush = async () => {
         const title = inputTitle.value.trim();
         const message = inputMessage.value.trim();
-
         if (!title || !message) {
             showSnack("Por favor completa el título y el mensaje", "error");
             return;
         }
-
         if (!selectedCustomerId) {
             showSnack("No hay un cliente seleccionado", "error");
             return;
@@ -823,26 +1209,24 @@ const initAdminClientes = () => {
         try {
             sendPush.disabled = true;
             sendPush.innerHTML = `<span class="material-symbols-outlined rotating">sync</span><span>Enviando...</span>`;
-
             const { error } = await window.supabase
                 .from("notifications")
-                .insert([
-                    {
-                        user_id: selectedCustomerId,
-                        title: title,
-                        message: message,
-                        type: "push_admin",
-                        is_read: false,
-                        push_sent: false
-                    }
-                ]);
-
+                .insert([{
+                    user_id: selectedCustomerId,
+                    title,
+                    message,
+                    type: "push_admin",
+                    is_read: false,
+                    push_sent: false
+                }]);
             if (error) throw error;
 
+            inputTitle.value = "";
+            inputMessage.value = "";
             showSnack("Notificación enviada con éxito", "success");
-            closePushModal();
+            closeModalSheet(modalPush);
         } catch (err) {
-            console.error("❌ Error enviando push:", err);
+            console.error("Error enviando push:", err);
             showSnack("Error: " + (err.message || "No se pudo enviar la notificación"), "error");
         } finally {
             sendPush.disabled = false;
@@ -850,79 +1234,48 @@ const initAdminClientes = () => {
         }
     };
 
-    // Eventos del Modal
-    if (btnContact) {
-        btnContact.onclick = () => {
-            console.log("🖱️ Clic en botone Contactar. Cliente ID:", selectedCustomerId);
-            openContactModal();
-        };
-    }
-    if (closeContactModal) closeContactModal.onclick = closeContactModalFn;
-    modalContact?.addEventListener("click", (e) => { 
-        if (e.target === modalContact) {
-            console.log("🖱️ Clic fuera del modal para cerrar");
-            closeContactModalFn();
-        }
-    });
-
-    // Opciones de Contacto
-    if (optWhatsApp) optWhatsApp.onclick = () => {
+    optWhatsApp?.addEventListener("click", () => {
         const customer = allCustomers.find(c => c.id === selectedCustomerId);
-        if (!customer?.phone) {
+        if (!getPersonPhone(customer)) {
             showSnack("Este cliente no tiene número de teléfono registrado", "error");
-            closeContactModalFn();
+            closeModalSheet(modalActions);
             return;
         }
-        closeContactModalFn();
+        closeModalSheet(modalActions);
         openWhatsAppModal(customer);
-    };
+    });
 
-    if (optEmail) optEmail.onclick = () => {
+    optEmail?.addEventListener("click", () => {
         const customer = allCustomers.find(c => c.id === selectedCustomerId);
-        if (customer?.email) {
+        if (customer?.email && !isSyntheticPosEmail(customer.email)) {
             window.open(`mailto:${customer.email}`, "_blank");
         } else {
-            showSnack("Este cliente no tiene email registrado", "error");
+            showSnack("Este cliente no tiene correo electrónico real registrado", "warn");
         }
-        closeContactModalFn();
-    };
+        closeModalSheet(modalActions);
+    });
 
-    if (optPush) optPush.onclick = openPushModal;
+    optPush?.addEventListener("click", () => {
+        closeModalSheet(modalActions);
+        openModalSheet(modalPush);
+    });
 
-    if (closePush) closePush.onclick = closePushModal;
-    if (cancelPush) cancelPush.onclick = closePushModal;
-    if (sendPush) sendPush.onclick = handleSendPush;
-    modalPush?.addEventListener("click", (e) => { if (e.target === modalPush) closePushModal(); });
+    closePush?.addEventListener("click", () => closeModalSheet(modalPush));
+    cancelPush?.addEventListener("click", () => closeModalSheet(modalPush));
+    sendPush?.addEventListener("click", handleSendPush);
+    modalPush?.addEventListener("click", (e) => {
+        if (e.target === modalPush) closeModalSheet(modalPush);
+    });
 
-    // WhatsApp Modal
-    const openWhatsAppModal = (customer) => {
-        const modal = document.getElementById("modal-whatsapp");
-        const nameSpan = document.getElementById("whatsapp-client-name");
-        const phoneSpan = document.getElementById("whatsapp-client-phone");
-        const msg = document.getElementById("whatsapp-message");
-        if (nameSpan) nameSpan.textContent = customer.name || "Cliente";
-        if (phoneSpan) phoneSpan.textContent = customer.phone || "—";
-        if (msg) msg.value = "";
-        modal.classList.remove("hidden");
-        requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-                modal.classList.add("active");
-                if (msg) msg.focus();
-            });
-        });
-    };
+    document.getElementById("close-whatsapp-modal")?.addEventListener("click", () => closeModalSheet(modalWhatsapp));
+    document.getElementById("cancel-whatsapp")?.addEventListener("click", () => closeModalSheet(modalWhatsapp));
+    modalWhatsapp?.addEventListener("click", (e) => {
+        if (e.target === modalWhatsapp) closeModalSheet(modalWhatsapp);
+    });
 
-    const closeWhatsAppModal = () => {
-        const modal = document.getElementById("modal-whatsapp");
-        modal.classList.remove("active");
-        setTimeout(() => modal.classList.add("hidden"), 300);
-    };
-
-    document.getElementById("close-whatsapp-modal")?.addEventListener("click", closeWhatsAppModal);
-    document.getElementById("cancel-whatsapp")?.addEventListener("click", closeWhatsAppModal);
     document.getElementById("send-whatsapp")?.addEventListener("click", async () => {
         const customer = allCustomers.find(c => c.id === selectedCustomerId);
-        const phone = customer?.phone;
+        const phone = getPersonPhone(customer);
         const message = document.getElementById("whatsapp-message")?.value.trim();
         if (!message) return showSnack("Escribe un mensaje", "error");
         if (!phone) return showSnack("No hay teléfono", "error");
@@ -931,10 +1284,12 @@ const initAdminClientes = () => {
             const cleanPhone = phone.replace(/\D/g, "");
             const hasCountryCode = phone.trim().startsWith("+");
             const fullNumber = hasCountryCode ? cleanPhone : `504${cleanPhone}`;
-            const waApi = "https://cafe-cortero.vercel.app/api/wa-proxy";
+            const useDirect = window.location.protocol === "http:" || ["localhost", "127.0.0.1"].includes(window.location.hostname);
+            const waApi = useDirect ? "http://140.238.65.234:8080" : "https://cafe-cortero.vercel.app/api/wa-proxy";
+            const waInstance = localStorage.getItem("cortero_wa_instance_name") || "CafeCortero";
             const waKey = "429683C4C977415CAAFCCE10F7D57E11";
 
-            const res = await fetch(`${waApi}/message/sendText/CafeCortero`, {
+            const res = await fetch(`${waApi}/message/sendText/${waInstance}`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json", apikey: waKey },
                 body: JSON.stringify({ number: fullNumber, text: message })
@@ -942,71 +1297,47 @@ const initAdminClientes = () => {
 
             if (!res.ok) throw new Error("HTTP " + res.status);
             showSnack("WhatsApp enviado con éxito", "success");
-            closeWhatsAppModal();
+            closeModalSheet(modalWhatsapp);
         } catch (err) {
-            console.error("❌ Error al enviar WhatsApp:", err);
+            console.error("Error al enviar WhatsApp:", err);
             showSnack("Error al enviar WhatsApp", "error");
         }
     });
 
-    // Toggle visibilidad del historial con el botón de ojo
-    const btnToggleHistory = document.getElementById("btn-toggle-history");
-    const iconToggleHistory = document.getElementById("icon-toggle-history");
-    const historySection = document.querySelector(".history-section");
-
-    if (btnToggleHistory && historySection) {
-        btnToggleHistory.onclick = (e) => {
-            e.stopPropagation();
-            const isHidden = historySection.classList.toggle("is-hidden");
-            if (iconToggleHistory) {
-                iconToggleHistory.textContent = isHidden ? "visibility_off" : "visibility";
-            }
-            btnToggleHistory.setAttribute("title", isHidden ? "Mostrar historial" : "Ocultar historial");
-            btnToggleHistory.setAttribute("aria-label", isHidden ? "Mostrar historial" : "Ocultar historial");
-            try {
-                localStorage.setItem("admin_hide_history", isHidden ? "true" : "false");
-            } catch (err) {}
-        };
-
-        try {
-            if (localStorage.getItem("admin_hide_history") === "true") {
-                historySection.classList.add("is-hidden");
-                if (iconToggleHistory) iconToggleHistory.textContent = "visibility_off";
-                btnToggleHistory.setAttribute("title", "Mostrar historial");
-                btnToggleHistory.setAttribute("aria-label", "Mostrar historial");
-            }
-        } catch (err) {}
-    }
-
-    init();
-};
-
-// Utils
-const getAvatarHtml = (user, imgClass, initialClass) => {
-    const name = user.name || 'Sin nombre';
-    const initials = name.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
-    
-    if (user.photo_url) {
-        return `<img src="${user.photo_url}" class="${imgClass}" alt="${name}" onerror="this.outerHTML='<div class=\\'${initialClass}\\'>${initials}</div>'">`;
-    }
-    return `<div class="${initialClass}">${initials}</div>`;
-};
-
-// Carga Robusta
-if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initAdminClientes);
-} else {
-    initAdminClientes();
-}
-
-    // Navegación con historial del navegador
+    // Navegación atrás (cierra Bottom Sheet activo limpiamente)
     window.addEventListener("popstate", () => {
+        if (modalWhatsapp?.classList.contains("active")) {
+            closeModalSheet(modalWhatsapp);
+            return;
+        }
+        if (modalPush?.classList.contains("active")) {
+            closeModalSheet(modalPush);
+            return;
+        }
+        if (modalAccountAccess?.classList.contains("active")) {
+            closeModalSheet(modalAccountAccess);
+            return;
+        }
+        if (modalActions?.classList.contains("active")) {
+            closeModalSheet(modalActions);
+            return;
+        }
+
         const params = new URLSearchParams(window.location.search);
         const id = params.get("id");
         if (id) {
             const customer = allCustomers.find(c => c.id === id);
             if (customer) selectCustomer(customer);
-        } else {
+        } else if (selectedCustomerId) {
             backToList();
         }
     });
+
+    init();
+};
+
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initAdminClientes);
+} else {
+    initAdminClientes();
+}

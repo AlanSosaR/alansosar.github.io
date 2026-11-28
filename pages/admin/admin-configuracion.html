@@ -6,51 +6,65 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>Admin · Configuración | Café Cortero</title>
 
-  <!-- Material Symbols -->
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="/css/core/tipografia.css" />
-  <link rel="stylesheet" href="/css/ui/header.css">
+  <link rel="stylesheet" href="/css/ui/header.css?v=1795825500">
   <link rel="stylesheet" href="/css/ui/footer.css">
-  <link rel="stylesheet" href="/css/admin/admin-configuracion.css?v=30" />
+  <link rel="stylesheet" href="/css/admin/admin-configuracion.css?v=1795825500" />
+  <link rel="icon" type="image/png" href="/imagenes/logo.png" />
 </head>
 
 <body class="page-admin-config">
 
   <main class="admin-config-container fade-in">
 
-    <div class="config-topbar">
+    <div class="config-topbar hidden">
       <h1>Configuración del sitio</h1>
       <p class="config-subtitle">Administra el carrusel, la sección "Nuestra historia" y los datos de contacto</p>
     </div>
 
     <form id="configForm">
 
+      <div class="config-group-label">PÁGINA DE INICIO</div>
+
       <!-- ==================== BLOQUE: CARRUSEL ==================== -->
-      <section class="config-card collapsed">
-        <div class="card-header-stitch">
-          <span class="material-symbols-outlined">view_carousel</span>
-          <h2>Carrusel principal</h2>
-          <span class="config-chevron material-symbols-outlined">expand_more</span>
+      <section class="config-card collapsed" data-scope="slides" data-sheet-desc="Arrastra para reordenar. Se muestran en el inicio de la tienda.">
+        <div class="card-header-stitch" role="button" tabindex="0">
+          <div class="config-row-icon" aria-hidden="true">
+            <span class="material-symbols-outlined">view_carousel</span>
+          </div>
+          <div class="config-row-texts">
+            <h2>Carrusel principal</h2>
+            <span class="config-row-sub">Imágenes del carrusel del inicio</span>
+          </div>
+          <span class="config-chevron material-symbols-outlined">chevron_right</span>
         </div>
         <p class="card-desc-stitch">Agrega, reordena y edita las imágenes del carrusel del inicio.</p>
         <div class="config-card-body">
           <div id="slides-container" class="slides-list">
           </div>
           <button type="button" id="btnAddSlide" class="btn-add-slide">
-            <span class="material-symbols-outlined">add_photo_alternate</span>
-            Agregar imagen al carrusel
+            <span class="material-symbols-outlined">add</span>
+            Agregar imagen
           </button>
           <input type="file" id="slideUploadInput" accept="image/jpeg,image/png,image/webp" multiple hidden>
         </div>
       </section>
 
       <!-- ==================== BLOQUE: NUESTRA HISTORIA ==================== -->
-      <section class="config-card collapsed">
-        <div class="card-header-stitch">
-          <span class="material-symbols-outlined">auto_stories</span>
-          <h2>Nuestra historia</h2>
-          <span class="config-chevron material-symbols-outlined">expand_more</span>
+      <section class="config-card collapsed" data-scope="history" data-sheet-desc="Edita el texto y la imagen de la sección Nuestra historia.">
+        <div class="card-header-stitch" role="button" tabindex="0">
+          <div class="config-row-icon" aria-hidden="true">
+            <span class="material-symbols-outlined">auto_stories</span>
+          </div>
+          <div class="config-row-texts">
+            <h2>Nuestra historia</h2>
+            <span class="config-row-sub">Texto e imagen de la sección</span>
+          </div>
+          <span class="config-chevron material-symbols-outlined">chevron_right</span>
         </div>
         <p class="card-desc-stitch">Edita el texto y la imagen de la sección "Nuestra historia".</p>
         <div class="config-card-body">
@@ -68,68 +82,94 @@
           <div class="form-grid-2col">
             <div class="field-group">
               <label for="historia_titulo">Título</label>
-              <input id="historia_titulo" type="text" class="config-input" />
+              <input id="historia_titulo" type="text" class="config-input" placeholder=" " />
             </div>
             <div class="field-group">
               <label for="historia_subtitulo">Subtítulo</label>
-              <input id="historia_subtitulo" type="text" class="config-input" />
+              <input id="historia_subtitulo" type="text" class="config-input" placeholder=" " />
             </div>
           </div>
           <div class="field-group">
             <label for="historia_lead">Texto principal</label>
-            <textarea id="historia_lead" class="config-input config-textarea" rows="3"></textarea>
+            <textarea id="historia_lead" class="config-input config-textarea" rows="3" placeholder=" "></textarea>
           </div>
           <div class="field-group">
             <label for="historia_body">Texto secundario</label>
-            <textarea id="historia_body" class="config-input config-textarea" rows="3"></textarea>
+            <textarea id="historia_body" class="config-input config-textarea" rows="3" placeholder=" "></textarea>
           </div>
         </div>
       </section>
 
+      <!-- ==================== BLOQUE: RESEÑAS ==================== -->
+      <section class="config-card collapsed" data-scope="reviews" data-sheet-desc="Activa o desactiva reseñas individualmente. Solo las activas aparecerán en el inicio.">
+        <div class="card-header-stitch" role="button" tabindex="0">
+          <div class="config-row-icon" aria-hidden="true">
+            <span class="material-symbols-outlined">stars</span>
+          </div>
+          <div class="config-row-texts">
+            <h2>Reseñas de clientes</h2>
+            <span class="config-row-sub">Elige cuáles aparecen en el inicio</span>
+          </div>
+          <span class="config-chevron material-symbols-outlined">chevron_right</span>
+        </div>
+        <p class="card-desc-stitch">Activa o desactiva reseñas individualmente. Solo las que tengan el check marcado aparecerán en el inicio.</p>
+        <div class="config-card-body">
+          <div class="field-group">
+            <div class="reviews-admin-list" id="reviewsAdminList">
+              <div class="reviews-admin-loading">Cargando reseñas...</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="config-group-label">INFORMACIÓN</div>
+
       <!-- ==================== BLOQUE: CONTACTO ==================== -->
-      <section class="config-card collapsed">
-        <div class="card-header-stitch">
-          <span class="material-symbols-outlined">contacts</span>
-          <h2>Contacto</h2>
-          <span class="config-chevron material-symbols-outlined">expand_more</span>
+      <section class="config-card collapsed" data-scope="contact" data-sheet-desc="Aparecen en el botón flotante de contacto de la tienda.">
+        <div class="card-header-stitch" role="button" tabindex="0">
+          <div class="config-row-icon" aria-hidden="true">
+            <span class="material-symbols-outlined">contact_page</span>
+          </div>
+          <div class="config-row-texts">
+            <h2>Contacto</h2>
+            <span class="config-row-sub">Números y redes del botón de contacto</span>
+          </div>
+          <span class="config-chevron material-symbols-outlined">chevron_right</span>
         </div>
         <p class="card-desc-stitch">Números y redes sociales que aparecen en el botón flotante de contacto.</p>
         <div class="config-card-body">
           <div class="form-grid-2col">
             <div class="field-group">
-              <label for="whatsapp_numero">
-                <i class="fa-brands fa-whatsapp" style="color:#25D366"></i> WhatsApp 1
-              </label>
-              <input id="whatsapp_numero" type="text" class="config-input" placeholder="50496670613" />
+              <label for="whatsapp_numero">WhatsApp</label>
+              <input id="whatsapp_numero" type="text" class="config-input" placeholder=" " />
             </div>
             <div class="field-group">
-              <label for="whatsapp_numero2">
-                <i class="fa-brands fa-whatsapp" style="color:#25D366"></i> WhatsApp 2
-              </label>
-              <input id="whatsapp_numero2" type="text" class="config-input" placeholder="50498675101" />
+              <label for="whatsapp_numero2">Teléfono / WhatsApp 2</label>
+              <input id="whatsapp_numero2" type="text" class="config-input" placeholder=" " />
             </div>
             <div class="field-group">
-              <label for="facebook_url">
-                <i class="fa-brands fa-facebook" style="color:#1877F2"></i> Facebook URL
-              </label>
-              <input id="facebook_url" type="url" class="config-input" placeholder="https://facebook.com/..." />
+              <label for="instagram_url">Instagram</label>
+              <input id="instagram_url" type="url" class="config-input" placeholder=" " />
             </div>
             <div class="field-group">
-              <label for="instagram_url">
-                <i class="fa-brands fa-instagram" style="color:#E4405F"></i> Instagram URL
-              </label>
-              <input id="instagram_url" type="url" class="config-input" placeholder="https://instagram.com/..." />
+              <label for="facebook_url">Facebook</label>
+              <input id="facebook_url" type="url" class="config-input" placeholder=" " />
             </div>
           </div>
         </div>
       </section>
 
       <!-- ==================== BLOQUE: LOGO Y PIE DE PÁGINA ==================== -->
-      <section class="config-card collapsed">
-        <div class="card-header-stitch">
-          <span class="material-symbols-outlined">brand_awareness</span>
-          <h2>Logo y pie de página</h2>
-          <span class="config-chevron material-symbols-outlined">expand_more</span>
+      <section class="config-card collapsed" data-scope="branding" data-sheet-desc="Imágenes del logo y texto del pie de página en todo el sitio.">
+        <div class="card-header-stitch" role="button" tabindex="0">
+          <div class="config-row-icon" aria-hidden="true">
+            <span class="material-symbols-outlined">image</span>
+          </div>
+          <div class="config-row-texts">
+            <h2>Logo y pie de página</h2>
+            <span class="config-row-sub">Logo y texto del footer</span>
+          </div>
+          <span class="config-chevron material-symbols-outlined">chevron_right</span>
         </div>
         <p class="card-desc-stitch">Imágenes del logo y texto de footer que aparecen en todo el sitio.</p>
         <div class="config-card-body">
@@ -165,34 +205,24 @@
           </div>
           <div class="field-group" style="margin-top:16px">
             <label for="footerTextInput">Texto del pie de página</label>
-            <textarea id="footerTextInput" class="config-input config-textarea" rows="3" placeholder="2026 Café Cortero. Todos los derechos reservados."></textarea>
+            <textarea id="footerTextInput" class="config-input config-textarea" rows="3" placeholder=" "></textarea>
           </div>
         </div>
       </section>
 
-      <!-- ==================== BLOQUE: RESEÑAS ==================== -->
-      <section class="config-card collapsed">
-        <div class="card-header-stitch">
-          <span class="material-symbols-outlined">star</span>
-          <h2>Reseñas de clientes</h2>
-          <span class="config-chevron material-symbols-outlined">expand_more</span>
-        </div>
-        <p class="card-desc-stitch">Activa o desactiva reseñas individualmente. Solo las que tengan el check marcado aparecerán en el inicio.</p>
-        <div class="config-card-body">
-          <div class="field-group">
-            <div class="reviews-admin-list" id="reviewsAdminList">
-              <div class="reviews-admin-loading">Cargando reseñas...</div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <div class="config-group-label">LEGAL</div>
 
       <!-- ==================== BLOQUE: PÁGINAS LEGALES ==================== -->
-      <section class="config-card collapsed" id="legal">
-        <div class="card-header-stitch">
-          <span class="material-symbols-outlined">gavel</span>
-          <h2>Páginas legales</h2>
-          <span class="config-chevron material-symbols-outlined">expand_more</span>
+      <section class="config-card collapsed" id="legal" data-scope="legal" data-sheet-desc="Contenido de las páginas de Política de Privacidad y Términos del Servicio.">
+        <div class="card-header-stitch" role="button" tabindex="0">
+          <div class="config-row-icon" aria-hidden="true">
+            <span class="material-symbols-outlined">balance</span>
+          </div>
+          <div class="config-row-texts">
+            <h2>Páginas legales</h2>
+            <span class="config-row-sub">Privacidad y términos del servicio</span>
+          </div>
+          <span class="config-chevron material-symbols-outlined">chevron_right</span>
         </div>
         <p class="card-desc-stitch">Contenido de las páginas de Política de Privacidad y Términos del Servicio.</p>
         <div class="config-card-body">
@@ -219,10 +249,11 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/js/core/supabase-client-core.js"></script>
   <script src="/js/core/supabase-auth.js"></script>
+  <script>window.PAGE_MODE = "admin-config";</script>
   <script src="/js/ui/layout.js?v=config-no-footer"></script>
-  <script type="module" src="/js/ui/header.js"></script>
+  <script type="module" src="/js/ui/header.js?v=1795825500"></script>
   <script src="/js/core/auth-ui.js"></script>
-  <script src="/js/admin/admin-configuracion.js?v=17"></script>
+  <script src="/js/admin/admin-configuracion.js?v=1795825500"></script>
 </body>
 
 </html>

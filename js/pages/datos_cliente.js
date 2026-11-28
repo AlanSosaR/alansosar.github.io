@@ -484,8 +484,19 @@ function initAdminPOS() {
   const urlParams = new URLSearchParams(window.location.search);
   const isFromRecibo = urlParams.get("from") === "recibo" || (document.referrer && (document.referrer.includes("recibo.html") || document.referrer.includes("recibo")));
 
+  let preselectedClient = null;
+  try {
+    const rawPre = sessionStorage.getItem("pos_preselected_client");
+    if (rawPre) {
+      preselectedClient = JSON.parse(rawPre);
+      sessionStorage.removeItem("pos_preselected_client");
+    }
+  } catch (_) {}
+
   let savedPosClient = null;
-  if (isFromRecibo) {
+  if (preselectedClient && preselectedClient.name) {
+    savedPosClient = preselectedClient;
+  } else if (isFromRecibo) {
     try {
       const rawPos = sessionStorage.getItem("pos_client");
       if (rawPos) savedPosClient = JSON.parse(rawPos);
@@ -496,7 +507,9 @@ function initAdminPOS() {
     } catch (_) {}
   }
 
-  if (isFromRecibo && savedPosClient && savedPosClient.name && !savedPosClient.name.toLowerCase().includes("venta")) {
+  let hadPreselectedClient = Boolean(preselectedClient && preselectedClient.name);
+
+  if (savedPosClient && savedPosClient.name && !savedPosClient.name.toLowerCase().includes("venta")) {
     seleccionarCliente(savedPosClient);
   } else {
     updateBtnExistenteLabel(null);
@@ -505,8 +518,8 @@ function initAdminPOS() {
 
   window.addEventListener("pageshow", (event) => {
     const p = new URLSearchParams(window.location.search);
-    const fromRec = p.get("from") === "recibo" || (document.referrer && (document.referrer.includes("recibo.html") || document.referrer.includes("recibo")));
-    if (!fromRec) {
+    const fromRec = p.get("from") === "recibo" || p.get("from") === "clientes" || (document.referrer && (document.referrer.includes("recibo.html") || document.referrer.includes("recibo")));
+    if (event.persisted && !fromRec && !hadPreselectedClient && !sessionStorage.getItem("pos_preselected_client")) {
       try {
         sessionStorage.removeItem("pos_client");
       } catch (_) {}

@@ -1078,3 +1078,500 @@ body.page-admin-config::-webkit-scrollbar,
 .side-sheet-nav:disabled { opacity: .35; cursor: default; box-shadow: none; transform: none; }
 .side-sheet-nav .material-symbols-outlined,
 .side-sheet-close .material-symbols-outlined { font-size: 22px; line-height: 1; }
+
+/* =========================================================
+   MATERIAL 3 REDESIGN — LISTA AGRUPADA + BOTTOM SHEETS
+   ========================================================= */
+body.page-admin-config {
+  background: #FFFFFF !important;
+  color: #2B2B2B !important;
+  font-family: 'Poppins', sans-serif !important;
+  padding-top: 64px !important;
+}
+
+.admin-config-container {
+  max-width: 760px !important;
+  margin: 0 auto !important;
+  padding: 4px 0 40px !important;
+}
+
+.config-topbar.hidden {
+  display: none !important;
+}
+
+.config-group-label {
+  padding: 20px 20px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6B6B6B;
+}
+
+#configForm > .config-card {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  border-bottom: 1px solid #F5F7F6 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: #FFFFFF !important;
+}
+
+#configForm > .config-card > .card-desc-stitch,
+#configForm > .config-card > .config-card-body {
+  display: none !important;
+}
+
+#configForm > .config-card > .card-header-stitch {
+  display: flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+  padding: 14px 20px !important;
+  margin: 0 !important;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+#configForm > .config-card > .card-header-stitch:hover {
+  background: #F5F7F6;
+}
+
+.config-row-icon {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  border-radius: 12px;
+  background: rgba(55, 123, 76, 0.10);
+  color: #377b4c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.config-row-icon .material-symbols-outlined {
+  font-size: 22px;
+  color: #377b4c;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+.config-row-texts {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.config-row-texts h2 {
+  margin: 0 !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  color: #2B2B2B !important;
+  line-height: 1.25;
+}
+
+.config-row-sub {
+  font-size: 12.5px;
+  color: #6B6B6B;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#configForm .config-chevron {
+  margin-left: auto !important;
+  color: #377b4c !important;
+  font-size: 20px !important;
+  transform: none !important;
+  transition: none !important;
+  flex-shrink: 0;
+}
+
+/* M3 Modal Bottom Sheets (Sección = 5250, Slide detalle = 5450; ambos sobre header 5000) */
+.side-sheet-root {
+  position: fixed !important;
+  inset: 0 !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  z-index: 5250 !important;
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: center !important;
+  pointer-events: none;
+}
+
+.side-sheet-root.slide-detail-root {
+  z-index: 5450 !important;
+}
+
+.side-sheet-root.open {
+  pointer-events: auto;
+}
+
+.side-sheet-root .side-sheet-scrim {
+  background: rgba(0, 0, 0, 0.44);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+
+.side-sheet-root .side-sheet {
+  position: relative !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  left: auto !important;
+  width: 100% !important;
+  max-width: 560px !important;
+  height: calc(100dvh - 8px) !important;
+  max-height: calc(100dvh - 8px) !important;
+  border-radius: 28px 28px 0 0 !important;
+  background: #FFFFFF !important;
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.24) !important;
+  transform: translateY(105%) !important;
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+@media (min-width: 1025px) {
+  .side-sheet-root .side-sheet {
+    height: auto !important;
+    max-height: 92dvh !important;
+  }
+}
+
+.side-sheet-root.open .side-sheet {
+  transform: translateY(0) !important;
+}
+
+.bottom-sheet-drag-handle.sheet-drag-handle-always {
+  display: block;
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(107, 107, 107, 0.28);
+  margin: 10px auto 4px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.side-sheet-root .side-sheet-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  padding: 8px 20px 12px !important;
+  border-bottom: 1px solid #F5F7F6 !important;
+}
+
+.side-sheet-root .side-sheet-header.slide-detail-header {
+  display: grid !important;
+  grid-template-columns: 40px minmax(0, 1fr) 40px 40px !important;
+  gap: 8px !important;
+}
+
+.side-sheet-root .slide-detail-header .side-sheet-prev { grid-column: 1; grid-row: 1; }
+.side-sheet-root .slide-detail-header h2 { grid-column: 2; grid-row: 1; text-align: center !important; font-size: 16px !important; }
+.side-sheet-root .slide-detail-header .side-sheet-next { grid-column: 3; grid-row: 1; }
+.side-sheet-root .slide-detail-header .side-sheet-close { grid-column: 4; grid-row: 1; }
+
+.side-sheet-root .side-sheet-header h2 {
+  margin: 0 !important;
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  color: #2B2B2B !important;
+  text-align: left !important;
+  flex: 1;
+}
+
+.side-sheet-root .side-sheet-close {
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  border-radius: 50% !important;
+  background: #F5F7F6 !important;
+  color: #377b4c !important;
+  box-shadow: none !important;
+}
+
+.side-sheet-root .side-sheet-close:hover {
+  background: rgba(55, 123, 76, 0.14) !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.side-sheet-root .side-sheet-body {
+  padding: 12px 20px 20px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.section-sheet-desc {
+  margin: 0 0 4px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #6B6B6B;
+}
+
+.section-sheet-body .form-grid-2col {
+  grid-template-columns: 1fr !important;
+  gap: 12px !important;
+}
+
+.section-sheet-body .field-group {
+  margin-bottom: 12px;
+}
+
+/* M3 Outlined Text Fields obligatorios (52px, border-radius 16px) */
+.side-sheet-root .slide-text-field,
+.side-sheet-root .config-material-field {
+  position: relative;
+  margin-top: 6px;
+}
+
+.side-sheet-root .slide-text-field input,
+.side-sheet-root .slide-text-field textarea,
+.side-sheet-root .config-material-field .config-input {
+  width: 100%;
+  min-height: 52px;
+  padding: 14px 16px;
+  border: 1.5px solid #D5DFD8 !important;
+  border-radius: 16px !important;
+  background: #FFFFFF !important;
+  color: #2B2B2B !important;
+  font-family: 'Poppins', sans-serif !important;
+  font-size: 14.5px !important;
+  font-weight: 500;
+  line-height: 1.4;
+  outline: none;
+  box-shadow: none !important;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.side-sheet-root .config-material-field textarea.config-input {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.side-sheet-root .slide-text-field input:focus,
+.side-sheet-root .slide-text-field textarea:focus,
+.side-sheet-root .config-material-field .config-input:focus {
+  border-color: #377b4c !important;
+  box-shadow: 0 0 0 1px #377b4c !important;
+}
+
+.side-sheet-root .slide-text-field label,
+.side-sheet-root .config-material-field label {
+  position: absolute !important;
+  left: 12px !important;
+  top: 15px !important;
+  margin: 0 !important;
+  padding: 0 4px !important;
+  background: #FFFFFF !important;
+  color: #6B6B6B !important;
+  font-family: 'Poppins', sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  line-height: 1.2 !important;
+  pointer-events: none;
+  transition: top 0.16s ease, font-size 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+.side-sheet-root .slide-text-field input:focus + label,
+.side-sheet-root .slide-text-field input:not(:placeholder-shown) + label,
+.side-sheet-root .slide-text-field textarea:focus + label,
+.side-sheet-root .slide-text-field textarea:not(:placeholder-shown) + label {
+  top: 0 !important;
+  transform: translateY(-50%);
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: #377b4c !important;
+}
+
+/* Filas arrastrables del Carrusel M3 (Frame 8) */
+.section-sheet-body .slides-list {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  margin-bottom: 12px;
+}
+
+.section-sheet-body .slides-list .slide-item {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  padding: 10px 12px !important;
+  border: 1px solid #EEF2EF !important;
+  border-radius: 14px !important;
+  background: #FFFFFF !important;
+  aspect-ratio: auto !important;
+  cursor: pointer;
+}
+
+.section-sheet-body .slides-list .slide-item:hover {
+  border-color: #377b4c !important;
+  box-shadow: 0 2px 10px rgba(55, 123, 76, 0.08) !important;
+}
+
+.slide-drag-handle {
+  color: #6B6B6B;
+  font-size: 20px;
+  cursor: grab;
+  flex-shrink: 0;
+}
+
+.slide-row-thumb-wrap {
+  width: 56px;
+  height: 42px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(55, 123, 76, 0.10);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.slide-row-thumb-wrap .slide-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.slide-thumb-empty {
+  color: #377b4c;
+  font-size: 20px;
+}
+
+.slide-row-texts {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.slide-row-texts strong {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #2B2B2B;
+  line-height: 1.25;
+}
+
+.slide-row-texts span {
+  font-size: 12px;
+  color: #6B6B6B;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.slide-row-delete {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #C62828;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease;
+}
+
+.slide-row-delete:hover {
+  background: rgba(198, 40, 40, 0.10);
+}
+
+#btnAddSlide.btn-add-slide {
+  width: 100%;
+  height: 48px;
+  border-radius: 14px;
+  border: 1.5px dashed rgba(55, 123, 76, 0.45);
+  background: rgba(55, 123, 76, 0.06);
+  color: #377b4c;
+  font-family: 'Poppins', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+#btnAddSlide.btn-add-slide:hover {
+  background: rgba(55, 123, 76, 0.12);
+  border-color: #377b4c;
+}
+
+/* M3 Switch para reseñas (52x32px) */
+.toggle-switch {
+  width: 52px !important;
+  height: 32px !important;
+}
+
+.toggle-slider {
+  background: #E7ECE9 !important;
+  border: 2px solid #6B6B6B;
+}
+
+.toggle-slider::before {
+  width: 16px !important;
+  height: 16px !important;
+  left: 6px !important;
+  bottom: 6px !important;
+  background: #6B6B6B !important;
+}
+
+.toggle-switch input:checked + .toggle-slider {
+  background: #377b4c !important;
+  border-color: #377b4c !important;
+}
+
+.toggle-switch input:checked + .toggle-slider::before {
+  width: 24px !important;
+  height: 24px !important;
+  left: 2px !important;
+  bottom: 2px !important;
+  background: #FFFFFF !important;
+  transform: translateX(22px) !important;
+}
+
+/* Pie fijo y botón Guardar cambios ancho completo M3 */
+.side-sheet-root .side-sheet-footer {
+  padding: 12px 20px calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+  background: #FFFFFF !important;
+  border-top: 1px solid #F5F7F6 !important;
+}
+
+.side-sheet-root .side-sheet-done {
+  flex: 1;
+  width: 100%;
+  height: 48px !important;
+  border-radius: 14px !important;
+  background: #377b4c !important;
+  color: #FFFFFF !important;
+  font-family: 'Poppins', sans-serif !important;
+  font-size: 14.5px !important;
+  font-weight: 700 !important;
+}
+
+.side-sheet-root .side-sheet-done:hover {
+  background: #2E7D32 !important;
+}

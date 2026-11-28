@@ -15,7 +15,9 @@ console.log("🛠️ admin_pedido_detalle.js — INIT");
 
     const STATUS_LABELS = {
         pending: "Nuevo",
+        confirmed: "Confirmado",
         processing: "En preparación",
+        preparing: "En preparación",
         shipped: "Enviado",
         delivered: "Entregado",
         cancelled: "Cancelado"
@@ -23,6 +25,7 @@ console.log("🛠️ admin_pedido_detalle.js — INIT");
 
     const STATUS_BADGE_CLASS = {
         pending: "pending",
+        confirmed: "payment_review",
         processing: "preparing",
         preparing: "preparing",
         shipped: "shipped",
@@ -33,7 +36,7 @@ console.log("🛠️ admin_pedido_detalle.js — INIT");
     function resolveImgUrl(url) {
         if (!url) return "/imagenes/no-image.png";
         if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("/")) return url;
-        return "https://" + url.replace(/^\/+/, "");
+        return `https://eaipcuvvddyrqkbmjmvw.supabase.co/storage/v1/object/public/product-images/${url}`;
     }
 
     function numeroALetras(num) {

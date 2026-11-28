@@ -112,10 +112,28 @@ function highlightMatch(text, query) {
   return `${before}<mark class="search-highlight">${match}</mark>${after}`;
 }
 
+function isSyntheticPosEmail(email) {
+  const e = String(email || "").trim().toLowerCase();
+  return !e || e.startsWith("pos_") || e.includes("@pos.cafecortero.com");
+}
+
+function getPersonSearchBadge(customer) {
+  const rol = String(customer.rol || customer.role || "").toLowerCase();
+  if (rol === "admin") return { label: "Admin", cls: "admin-badge-pill" };
+  if (customer.personKind === "mostrador" || isSyntheticPosEmail(customer.email)) {
+    return { label: "Mostrador", cls: "mostrador-badge-pill" };
+  }
+  return { label: "Web", cls: "web-badge-pill" };
+}
+
 function renderCustomerResultItem(customer, query) {
   const nameHtml = highlightMatch(customer.name || "Sin nombre", query);
-  const emailHtml = highlightMatch(customer.email || "Sin email", query);
-  const isAdmin = customer.rol === "admin" || customer.role === "admin";
+  const subText = isSyntheticPosEmail(customer.email)
+    ? (customer.phone || "Cliente Mostrador")
+    : (customer.email || customer.phone || "");
+  const emailHtml = highlightMatch(subText, query);
+  const isAdmin = String(customer.rol || customer.role || "").toLowerCase() === "admin";
+  const badge = getPersonSearchBadge(customer);
   const initial = (customer.name || "C").trim().charAt(0).toUpperCase();
 
   const avatarHtml = customer.photo_url
@@ -129,7 +147,7 @@ function renderCustomerResultItem(customer, query) {
         <div class="search-item-name">${nameHtml}</div>
         <div class="search-item-email">${emailHtml}</div>
       </div>
-      ${isAdmin ? `<span class="search-item-badge">Admin</span>` : ""}
+      <span class="search-item-badge">${badge.label}</span>
       <span class="material-symbols-outlined search-item-arrow">chevron_right</span>
     </div>
   `;
@@ -146,7 +164,7 @@ function attachSurfaceItemEvents() {
       const role = chip.dataset.role || "todos";
       document.dispatchEvent(new CustomEvent("customer:filter", { detail: role }));
       document.dispatchEvent(new CustomEvent("user:filter", { detail: role === "usuario" ? "user" : (role === "todos" ? "all" : role) }));
-      document.querySelectorAll(".customer-chip").forEach(c => {
+      document.querySelectorAll(".customer-chip, .personas-nav-item").forEach(c => {
         c.classList.toggle("active", (c.dataset.role || "todos") === role);
       });
       closeFocusedSearch();
@@ -396,15 +414,19 @@ function renderSuggestions() {
       <div class="search-chips-row">
         <button type="button" class="search-quick-chip" data-role="todos">
           <span class="material-symbols-outlined">group</span>
-          <span>Todos los roles</span>
+          <span>Todos</span>
+        </button>
+        <button type="button" class="search-quick-chip" data-role="web">
+          <span class="material-symbols-outlined">language</span>
+          <span>Web</span>
+        </button>
+        <button type="button" class="search-quick-chip" data-role="mostrador">
+          <span class="material-symbols-outlined">storefront</span>
+          <span>Mostrador</span>
         </button>
         <button type="button" class="search-quick-chip" data-role="admin">
-          <span class="material-symbols-outlined">admin_panel_settings</span>
-          <span>Administradores</span>
-        </button>
-        <button type="button" class="search-quick-chip" data-role="usuario">
-          <span class="material-symbols-outlined">person</span>
-          <span>Clientes</span>
+          <span class="material-symbols-outlined">badge</span>
+          <span>Admins</span>
         </button>
       </div>
     </div>

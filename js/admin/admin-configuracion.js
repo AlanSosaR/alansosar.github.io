@@ -29,6 +29,7 @@ const form = document.getElementById("configForm");
 form.querySelectorAll("input.config-input, textarea.config-input").forEach(control => {
   const label = form.querySelector(`label[for="${control.id}"]`);
   if (!label) return;
+  control.placeholder = " ";
   const field = document.createElement("div");
   field.className = "slide-text-field config-material-field";
   control.before(field);
@@ -138,6 +139,7 @@ function generarNombre() {
 function renderSlides() {
   slidesContainer.innerHTML = "";
   slides.forEach((slide, i) => {
+    if (slide._draft && !slide.url && !slide._blob) return;
     const div = document.createElement("div");
     div.className = "slide-item";
     div.draggable = true;
@@ -145,10 +147,34 @@ function renderSlides() {
     div.setAttribute("role", "button");
     div.setAttribute("aria-label", `Editar imagen ${i + 1}`);
 
-    div.innerHTML = `<img class="slide-thumb" src="${slideImgSrc(slide)}" alt="Slide ${i + 1}" draggable="false">`;
+    const hasSrc = Boolean(slide.url || slide._blob);
+    const thumbHtml = hasSrc
+      ? `<img class="slide-thumb" src="${slideImgSrc(slide)}" alt="Imagen ${i + 1}" draggable="false">`
+      : `<span class="material-symbols-outlined slide-thumb-empty">image</span>`;
+    const subText = slide.titulo ? escapeHtml(slide.titulo) : "Toca para cambiar";
 
-    // Click en la imagen: abre el side sheet de edición
+    div.innerHTML = `
+      <span class="material-symbols-outlined slide-drag-handle" aria-hidden="true">drag_indicator</span>
+      <div class="slide-row-thumb-wrap">${thumbHtml}</div>
+      <div class="slide-row-texts">
+        <strong>Imagen ${i + 1}</strong>
+        <span>${subText}</span>
+      </div>
+      <button type="button" class="slide-row-delete" aria-label="Eliminar imagen ${i + 1}" title="Eliminar imagen">
+        <span class="material-symbols-outlined">delete</span>
+      </button>
+    `;
+
+    // Click en la imagen: abre el bottom sheet de edición del slide
     div._slide = slide;
+    const delBtn = div.querySelector(".slide-row-delete");
+    delBtn?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const idx = slides.indexOf(slide);
+      if (idx > -1) slides.splice(idx, 1);
+      renderSlides();
+    });
+
     let holdTimer, draggingTouch = false, startX = 0, startY = 0;
     let suppressClickUntil = 0;
     const finishTouch = (cancelled = false) => {
@@ -159,19 +185,21 @@ function renderSlides() {
       slidesContainer.dataset.suppressClickUntil = suppressClickUntil;
       div.classList.remove("touch-reordering");
       if (!cancelled) {
-        slides = Array.from(slidesContainer.children).map(item => item._slide);
+        slides = Array.from(slidesContainer.children).map(item => item._slide).filter(Boolean);
       }
       renderSlides();
     };
     div.addEventListener("touchstart", e => {
+      if (e.target.closest(".slide-row-delete")) return;
       if (e.touches.length !== 1) { finishTouch(true); return; }
       startX = e.touches[0].clientX;
       startY = e.touches[0].clientY;
+      const delay = e.target.closest(".slide-drag-handle") ? 110 : 400;
       holdTimer = setTimeout(() => {
         draggingTouch = true;
         suppressClickUntil = Date.now() + 60000;
         div.classList.add("touch-reordering");
-      }, 400);
+      }, delay);
     }, { passive: true });
     div.addEventListener("touchmove", e => {
       if (e.touches.length !== 1) { finishTouch(true); return; }
@@ -191,6 +219,7 @@ function renderSlides() {
     div.addEventListener("touchcancel", () => finishTouch(true), { passive: true });
     div.addEventListener("contextmenu", e => e.preventDefault());
     div.addEventListener("click", e => {
+      if (e.target.closest(".slide-row-delete")) return;
       if (Date.now() < Math.max(suppressClickUntil, Number(slidesContainer.dataset.suppressClickUntil) || 0)) { e.preventDefault(); return; }
       abrirSlideSheet(slide);
     });
@@ -235,17 +264,116 @@ function slideImgSrc(slide) {
 }
 
 /* ============================================================
-   SIDE SHEET: EDITAR SLIDE (imagen + título + subtítulo)
+   BOTTOM SHEETS: SECCIONES + DETALLE DE SLIDE
    ============================================================ */
+let sectionSheetEl = null;
 let slideSheetEl = null;
+
+function bindSheetSwipeClose(handle, onClose) {
+  if (!handle || !onClose) return;
+  let startY = 0;
+  let tracking = false;
+  handle.addEventListener("click", onClose);
+  handle.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1) return;
+    startY = e.touches[0].clientY;
+    tracking = true;
+  }, { passive: true });
+  handle.addEventListener("touchmove", (e) => {
+    if (!tracking || e.touches.length !== 1) return;
+    if (e.touches[0].clientY - startY > 64) {
+      tracking = false;
+      onClose();
+    }
+  }, { passive: true });
+  handle.addEventListener("touchend", () => { tracking = false; }, { passive: true });
+}
+
+function lockPageBehindSheet(sheet) {
+  sheet._returnFocus = document.activeElement;
+  sheet._background = document.querySelector(".admin-config-container");
+  sheet._wasInert = sheet._background?.inert;
+  sheet._overflow = [document.documentElement.style.overflow, document.body.style.overflow];
+  if (sheet._background) sheet._background.inert = true;
+  document.documentElement.style.overflow = "hidden";
+  document.body.style.overflow = "hidden";
+}
+
+function unlockPageBehindSheet(sheet) {
+  if (sectionSheetEl?.classList.contains("open") && sheet !== sectionSheetEl) return;
+  if (sheet._background) sheet._background.inert = sheet._wasInert;
+  if (Array.isArray(sheet._overflow)) {
+    document.documentElement.style.overflow = sheet._overflow[0];
+    document.body.style.overflow = sheet._overflow[1];
+  } else {
+    document.documentElement.style.overflow = "";
+    document.body.style.overflow = "";
+  }
+}
+
+function crearSectionSheet() {
+  const wrap = document.createElement("div");
+  wrap.className = "side-sheet-root section-sheet-root";
+  wrap.innerHTML = `
+    <div class="side-sheet-scrim"></div>
+    <aside class="side-sheet" role="dialog" aria-modal="true" aria-labelledby="sectionSheetTitle">
+      <div class="bottom-sheet-drag-handle sheet-drag-handle-always" aria-hidden="true"></div>
+      <header class="side-sheet-header">
+        <h2 id="sectionSheetTitle">Configuración</h2>
+        <button type="button" class="side-sheet-close" aria-label="Cerrar">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </header>
+      <div class="side-sheet-body section-sheet-body">
+        <p class="section-sheet-desc" id="sectionSheetDesc"></p>
+      </div>
+      <footer class="side-sheet-footer">
+        <button type="button" class="side-sheet-done">Guardar cambios</button>
+      </footer>
+    </aside>`;
+  document.body.appendChild(wrap);
+  sectionSheetEl = wrap;
+
+  wrap.querySelector(".side-sheet-scrim").addEventListener("click", cerrarSectionSheet);
+  wrap.querySelector(".side-sheet-close").addEventListener("click", cerrarSectionSheet);
+  bindSheetSwipeClose(wrap.querySelector(".bottom-sheet-drag-handle"), cerrarSectionSheet);
+
+  wrap.querySelector(".side-sheet-done").addEventListener("click", async (e) => {
+    const scope = wrap._section?.scope || "slides";
+    if (scope === "reviews") { cerrarSectionSheet(); return; }
+    if (await guardarConfiguracion(e, scope, e.currentTarget)) cerrarSectionSheet();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && sectionSheetEl.classList.contains("open") && !slideSheetEl?.classList.contains("open")) {
+      cerrarSectionSheet();
+    }
+  });
+  return wrap;
+}
+
+function cerrarSectionSheet() {
+  const sheet = sectionSheetEl;
+  if (!sheet?.classList.contains("open")) return;
+  if (slideSheetEl?.classList.contains("open")) cerrarSlideSheet();
+  sheet.classList.remove("open");
+  if (sheet._section) {
+    const state = sheet._section;
+    state.marker.replaceWith(state.content);
+    sheet._section = null;
+  }
+  unlockPageBehindSheet(sheet);
+  if (sheet._returnFocus?.isConnected) sheet._returnFocus.focus({ preventScroll: true });
+}
 
 function crearSlideSheet() {
   const wrap = document.createElement("div");
-  wrap.className = "side-sheet-root";
+  wrap.className = "side-sheet-root slide-detail-root";
   wrap.innerHTML = `
     <div class="side-sheet-scrim"></div>
     <aside class="side-sheet" role="dialog" aria-modal="true" aria-labelledby="slideSheetTitle">
-      <header class="side-sheet-header">
+      <div class="bottom-sheet-drag-handle sheet-drag-handle-always" aria-hidden="true"></div>
+      <header class="side-sheet-header slide-detail-header">
         <button type="button" class="side-sheet-nav side-sheet-prev" aria-label="Imagen anterior">
           <span class="material-symbols-outlined">arrow_back</span>
         </button>
@@ -283,27 +411,17 @@ function crearSlideSheet() {
     </aside>`;
   document.body.appendChild(wrap);
   slideSheetEl = wrap;
-  const syncViewport = () => {
-    const viewport = window.visualViewport;
-    const visibleTop = viewport?.offsetTop || 0;
-    const visibleBottom = Math.min(window.innerHeight, visibleTop + (viewport?.height || window.innerHeight));
-    const headerBottom = document.getElementById("main-header")?.getBoundingClientRect().bottom
-      || (window.innerWidth <= 768 ? 64 : 72);
-    const top = Math.max(visibleTop, headerBottom);
-    wrap.style.top = `${top}px`;
-    wrap.style.height = `${Math.max(0, visibleBottom - top)}px`;
-  };
-  wrap._syncViewport = syncViewport;
-  window.addEventListener("resize", syncViewport);
-  window.visualViewport?.addEventListener("resize", syncViewport);
-  window.visualViewport?.addEventListener("scroll", syncViewport);
-  syncViewport();
+
   wrap.querySelector(".side-sheet-scrim").addEventListener("click", cerrarSlideSheet);
   wrap.querySelector(".side-sheet-close").addEventListener("click", cerrarSlideSheet);
-  wrap.querySelector(".side-sheet-done").addEventListener("click", async (e) => {
-    const scope = wrap._section?.scope || "slides";
-    if (scope === "reviews") { cerrarSlideSheet(); return; }
-    if (await guardarConfiguracion(e, scope, e.currentTarget)) cerrarSlideSheet();
+  bindSheetSwipeClose(wrap.querySelector(".bottom-sheet-drag-handle"), cerrarSlideSheet);
+  wrap.querySelector(".side-sheet-done").addEventListener("click", () => {
+    const s = wrap._slide;
+    if (s && (s.url || s._blob)) {
+      delete s._draft;
+    }
+    renderSlides();
+    cerrarSlideSheet();
   });
   wrap.querySelector(".side-sheet-prev").addEventListener("click", () => navegarSlideSheet(-1));
   wrap.querySelector(".side-sheet-next").addEventListener("click", () => navegarSlideSheet(1));
@@ -320,7 +438,7 @@ function crearSlideSheet() {
 function abrirSlideSheet(slide) {
   const sheet = slideSheetEl || crearSlideSheet();
   sheet._slide = slide;
-  sheet.querySelector(".side-sheet-done").textContent = "Guardar cambios";
+  sheet.querySelector(".side-sheet-done").textContent = "Listo";
   const img = sheet.querySelector(".side-sheet-img");
   const titleIn = sheet.querySelector("#slideSheetTitleInput");
   const subIn = sheet.querySelector("#slideSheetSubtitleInput");
@@ -342,7 +460,7 @@ function abrirSlideSheet(slide) {
   subIn.value = slide.subtitulo || "";
 
   // oninput/onclick/onchange reemplazan los handlers del slide anterior
-  titleIn.oninput = () => { slide.titulo = titleIn.value; };
+  titleIn.oninput = () => { slide.titulo = titleIn.value; renderSlides(); };
   subIn.oninput = () => { slide.subtitulo = subIn.value; };
   replaceBtn.onclick = () => fileIn.click();
   fileIn.value = "";
@@ -351,6 +469,7 @@ function abrirSlideSheet(slide) {
     if (!file) return;
     slide._blob = await comprimirImagen(file);
     slide._dirty = true;
+    delete slide._draft;
     img.hidden = false;
     img.src = slideImgSrc(slide);
     renderSlides();
@@ -367,21 +486,13 @@ function abrirSlideSheet(slide) {
 
 function mostrarConfigSheet(sheet) {
   if (!sheet.classList.contains("open")) {
-    sheet._returnFocus = document.activeElement;
-    sheet._background = document.querySelector(".admin-config-container");
-    sheet._wasInert = sheet._background?.inert;
-    sheet._overflow = [document.documentElement.style.overflow, document.body.style.overflow];
-    if (sheet._background) sheet._background.inert = true;
-    document.documentElement.style.overflow = "hidden";
-    document.body.style.overflow = "hidden";
+    lockPageBehindSheet(sheet);
   }
-  sheet._syncViewport();
   sheet.classList.add("open");
-  sheet.querySelector(".side-sheet-close").focus({ preventScroll: true });
+  sheet.querySelector(".side-sheet-close")?.focus({ preventScroll: true });
 }
 
 function navegarSlideSheet(dir) {
-  if (slideSheetEl?._section) return;
   const cur = slideSheetEl && slideSheetEl._slide;
   const idx = slides.indexOf(cur) + dir;
   if (idx >= 0 && idx < slides.length) abrirSlideSheet(slides[idx]);
@@ -396,24 +507,12 @@ function cerrarSlideSheet() {
   const sheet = slideSheetEl;
   if (!sheet?.classList.contains("open")) return;
   sheet.classList.remove("open");
-  if (slides.some(slide => slide._draft)) {
-    slides = slides.filter(slide => !slide._draft);
+  if (slides.some(slide => slide._draft && !slide.url && !slide._blob)) {
+    slides = slides.filter(slide => !(slide._draft && !slide.url && !slide._blob));
     renderSlides();
   }
-  if (sheet._section) {
-    const state = sheet._section;
-    state.marker.replaceWith(state.content);
-    state.body.remove();
-    sheet.querySelector(".side-sheet-body").style.display = "";
-    sheet.querySelector("#slideSheetTitle").innerHTML = state.title;
-    sheet.querySelectorAll(".side-sheet-nav, .side-sheet-delete").forEach(el => { el.style.display = ""; });
-    sheet._section = null;
-  }
-  if (sheet._background) sheet._background.inert = sheet._wasInert;
-  document.documentElement.style.overflow = sheet._overflow[0];
-  document.body.style.overflow = sheet._overflow[1];
+  unlockPageBehindSheet(sheet);
   if (sheet._returnFocus?.isConnected) sheet._returnFocus.focus({ preventScroll: true });
-  else slidesContainer.querySelector(".slide-item")?.focus({ preventScroll: true });
 }
 function escapeHtml(str) {
   const d = document.createElement("div");
@@ -640,44 +739,49 @@ historiaImgInput.addEventListener("change", async () => {
 });
 
 /* ============================================================
-   ACCORDEÓN
+   APERTURA DE CADA SECCIÓN COMO BOTTOM SHEET M3
    ============================================================ */
 document.addEventListener("click", (e) => {
   const header = e.target.closest(".card-header-stitch");
   if (!header) return;
   const card = header.closest(".config-card");
   if (!card) return;
-  if (card === form.querySelector(".config-card")) {
-    card.classList.toggle("collapsed");
-    return;
-  }
   abrirSeccionSheet(card);
 });
 
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  const header = e.target.closest(".card-header-stitch");
+  if (!header) return;
+  e.preventDefault();
+  const card = header.closest(".config-card");
+  if (card) abrirSeccionSheet(card);
+});
+
 function abrirSeccionSheet(card) {
-  const sheet = slideSheetEl || crearSlideSheet();
-  if (sheet.classList.contains("open")) cerrarSlideSheet();
+  const sheet = sectionSheetEl || crearSectionSheet();
+  if (sheet.classList.contains("open")) cerrarSectionSheet();
   const content = card.querySelector(".config-card-body");
   if (!content) return;
   const marker = document.createComment("section-sheet-placeholder");
-  const title = sheet.querySelector("#slideSheetTitle");
-  const body = document.createElement("div");
-  body.className = "side-sheet-body section-sheet-body";
-  const index = Array.from(form.querySelectorAll(":scope > .config-card")).indexOf(card);
-  const scope = ["slides", "history", "contact", "branding", "reviews", "legal"][index];
-  sheet._section = { content, marker, body, title: title.innerHTML, scope };
+  const titleEl = sheet.querySelector("#sectionSheetTitle");
+  const descEl = sheet.querySelector("#sectionSheetDesc");
+  const body = sheet.querySelector(".section-sheet-body");
+  const scope = card.dataset.scope || "slides";
+  sheet._section = { content, marker, body, scope };
   sheet.querySelector(".side-sheet-done").textContent = scope === "reviews" ? "Listo" : "Guardar cambios";
-  sheet._slide = null;
   content.replaceWith(marker);
   // Mantiene la asociación con configForm aun fuera del formulario.
   content.querySelectorAll("input, textarea, select, button").forEach(el => {
     if (!el.hasAttribute("form")) el.setAttribute("form", "configForm");
   });
   body.appendChild(content);
-  sheet.querySelector(".side-sheet-body").style.display = "none";
-  sheet.querySelector(".side-sheet-footer").before(body);
-  title.textContent = card.querySelector("h2").textContent;
-  sheet.querySelectorAll(".side-sheet-nav, .side-sheet-delete").forEach(el => { el.style.display = "none"; });
+  if (titleEl) titleEl.textContent = card.querySelector("h2").textContent;
+  if (descEl) {
+    const desc = card.dataset.sheetDesc || "";
+    descEl.textContent = desc;
+    descEl.hidden = !desc;
+  }
   mostrarConfigSheet(sheet);
   requestAnimationFrame(ajustarTextoHistoria);
 }

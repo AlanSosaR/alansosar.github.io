@@ -3,41 +3,34 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Admin · Productos | Café Cortero</title>
 
-  <!-- Material Symbols -->
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
 
   <!-- Estilos -->
   <link rel="stylesheet" href="/css/core/tipografia.css" />
-  <link rel="stylesheet" href="/css/ui/header.css?v=1795693700" />
+  <link rel="stylesheet" href="/css/ui/header.css?v=1795825500" />
   <link rel="stylesheet" href="/css/ui/footer.css" />
-  <link rel="stylesheet" href="/css/ui/header.search.css?v=1795693700">
-  <link rel="stylesheet" href="/css/admin/admin-productos.css?v=10" />
+  <link rel="stylesheet" href="/css/ui/header.search.css?v=1795825500">
+  <link rel="stylesheet" href="/css/admin/admin-productos.css?v=1795826500" />
+  <link rel="icon" type="image/png" href="/imagenes/logo.png" />
 </head>
 
 <body class="page-admin-cafes">
-  <button type="button" id="btn-back-product-detail" class="product-detail-back" aria-label="Volver a productos">
-    <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
-  </button>
+  <div id="product-detail-scrim" class="m3-sheet-scrim hidden"></div>
   <button type="button" id="btnAddProduct" class="btn-new-product" aria-label="Nuevo producto" title="Nuevo producto">
     <span class="material-symbols-outlined" aria-hidden="true">add</span>
   </button>
 
   <main class="admin-products-container fade-in">
 
-    <!-- =========================
-       TOBAR
-    ========================= -->
-    <div class="products-topbar">
+    <div class="products-topbar hidden">
       <div class="topbar-left">
-        <button id="btn-back-products-title" class="btn-back-title hidden-desktop" aria-label="Volver">
-          <span class="material-symbols-outlined">arrow_back</span>
-        </button>
         <div class="topbar-titles">
           <h1>Productos</h1>
-          <p class="topbar-subtitle">Gestiona el catálogo y visibilidad en tienda</p>
           <div class="filter-pills" id="filterPills">
             <button class="pill active" data-filter="all">Todos</button>
             <button class="pill" data-filter="active">Activos</button>
@@ -45,7 +38,6 @@
           </div>
         </div>
       </div>
-
     </div>
 
     <!-- =========================
@@ -91,6 +83,28 @@
     </section>
 
   </main>
+
+  <!-- BARRA INFERIOR MATERIAL 3 (NAVIGATION BAR) -->
+  <nav class="m3-bottom-nav" id="products-bottom-nav" aria-label="Filtros de productos">
+    <button type="button" class="m3-nav-item active" data-filter="all" aria-current="page">
+      <div class="m3-nav-pill">
+        <span class="material-symbols-outlined">grid_view</span>
+      </div>
+      <span class="m3-nav-label">Todos</span>
+    </button>
+    <button type="button" class="m3-nav-item" data-filter="active">
+      <div class="m3-nav-pill">
+        <span class="material-symbols-outlined">check_circle</span>
+      </div>
+      <span class="m3-nav-label">Activos</span>
+    </button>
+    <button type="button" class="m3-nav-item" data-filter="carousel">
+      <div class="m3-nav-pill">
+        <span class="material-symbols-outlined">view_carousel</span>
+      </div>
+      <span class="m3-nav-label">En carrusel</span>
+    </button>
+  </nav>
 
   <div id="snackbar" class="snackbar"></div>
 
@@ -157,59 +171,7 @@
     });
   </script>
 
-  <script>
-    const productsTopbar = document.querySelector('.products-topbar');
-    const syncProductsTopbar = () => {
-      const header = document.getElementById('main-header');
-      if (header) document.body.style.setProperty('--products-header-offset', header.offsetHeight + 'px');
-      document.body.style.setProperty('--products-topbar-height', productsTopbar.offsetHeight + 'px');
-    };
-    new ResizeObserver(syncProductsTopbar).observe(productsTopbar);
-    const mountProductDetailHeader = () => {
-      const slot = document.querySelector('#main-header .header-left-stitch');
-      const back = document.getElementById('btn-back-product-detail');
-      if (slot && back && !slot.querySelector('.product-detail-header')) {
-        const group = document.createElement('div');
-        group.className = 'product-detail-header';
-        const title = document.createElement('span');
-        title.className = 'product-detail-header-title';
-        title.textContent = 'Detalles del producto';
-        group.append(back, title);
-        slot.prepend(group);
-      }
-
-      const rightSlot = document.querySelector('#main-header .header-right-stitch');
-      if (rightSlot && !rightSlot.querySelector('.product-detail-header-actions')) {
-        const actionsGroup = document.createElement('div');
-        actionsGroup.className = 'product-detail-header-actions';
-        actionsGroup.innerHTML = `
-          <button type="button" class="header-action-icon-btn delete-icon-btn" id="header-btn-delete-product" aria-label="Eliminar producto" title="Eliminar producto">
-            <span class="material-symbols-outlined">delete</span>
-          </button>
-          <button type="button" class="header-action-icon-btn edit-icon-btn" id="header-btn-edit-product" aria-label="Editar producto" title="Editar producto">
-            <span class="material-symbols-outlined">edit</span>
-          </button>
-        `;
-        rightSlot.prepend(actionsGroup);
-
-        actionsGroup.querySelector('#header-btn-delete-product').addEventListener('click', () => {
-          document.dispatchEvent(new CustomEvent('product:action-delete'));
-        });
-        actionsGroup.querySelector('#header-btn-edit-product').addEventListener('click', () => {
-          document.dispatchEvent(new CustomEvent('product:action-edit'));
-        });
-      }
-    };
-    document.addEventListener('header:ready', () => {
-      syncProductsTopbar();
-      mountProductDetailHeader();
-    });
-    mountProductDetailHeader();
-    window.addEventListener('resize', syncProductsTopbar);
-    syncProductsTopbar();
-  </script>
-  <!-- ADMIN -->
-  <script src="/js/admin/admin-productos.js?v=9"></script>
+  <script src="/js/admin/admin-productos.js?v=1795826500"></script>
 
 </body>
 

@@ -19,12 +19,77 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
 
     // CONFIG DE ESTADOS (Sync con DB y UI)
     const STATUS_MAP = {
-        'pending': { label: 'PENDIENTE', color: '#9E9E9E', icon: 'inventory_2' }, // Gris oficial
-        'preparing': { label: 'PREPARANDO', color: '#F9A825', icon: 'mop' },      // Naranja oficial
-        'shipped': { label: 'EN CAMINO', color: '#19227D', icon: 'local_shipping' }, // Azul oscuro
-        'delivered': { label: 'ENTREGADO', color: '#2E7D32', icon: 'verified' },     // Verde oficial
-        'cancelled': { label: 'ANULADO', color: '#C62828', icon: 'cancel' }          // Rojo oficial
+        'pending': { label: 'PENDIENTE', color: '#9E9E9E', icon: 'inventory_2' },
+        'confirmed': { label: 'CONFIRMADO', color: '#1976D2', icon: 'verified' },
+        'processing': { label: 'EN PREPARACIÓN', color: '#2E7D32', icon: 'mop' },
+        'preparing': { label: 'EN PREPARACIÓN', color: '#F9A825', icon: 'mop' },
+        'shipped': { label: 'ENVIADO', color: '#1976D2', icon: 'local_shipping' },
+        'delivered': { label: 'ENTREGADO', color: '#2E7D32', icon: 'verified' },
+        'cancelled': { label: 'CANCELADO', color: '#C62828', icon: 'cancel' }
     };
+
+    function resolveImgUrl(url) {
+        if (!url) return "/imagenes/no-image.png";
+        if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("/")) return url;
+        return `https://eaipcuvvddyrqkbmjmvw.supabase.co/storage/v1/object/public/product-images/${url}`;
+    }
+
+    function isMostradorOrder(o) {
+        if (!o?.address_id) return true;
+        const notes = String(o?.order_notes || "").toUpperCase();
+        const email = String(o?.users?.email || "").trim().toLowerCase();
+        if (notes.includes("[POS]") || notes.includes("[VENTA_RAPIDA]")) return true;
+        if (email.startsWith("pos_") || email.includes("@pos.cafecortero.com")) return true;
+        return false;
+    }
+
+    function formatOrderDateRow(iso) {
+        if (!iso) return "—";
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return "—";
+        const datePart = d.toLocaleDateString("es-HN", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric"
+        }).replace(/\s+de\s+/gi, " ").replace(/\./g, "");
+        const timePart = d.toLocaleTimeString("es-HN", {
+            hour: "2-digit",
+            minute: "2-digit"
+        });
+        return `${datePart} · ${timePart}`;
+    }
+
+    function syncOrdersBottomNav(statusVal) {
+        const mapped = statusVal === "confirmed" ? "pending" : (statusVal || "pending");
+        document.querySelectorAll("#orders-bottom-nav .orders-nav-item").forEach(btn => {
+            const on = btn.dataset.status === mapped;
+            btn.classList.toggle("active", on);
+            btn.setAttribute("aria-current", on ? "page" : "false");
+        });
+        document.querySelectorAll("#status-filter-pill .status-chip").forEach(c => {
+            const on = c.dataset.status === mapped;
+            c.classList.toggle("active", on);
+            c.setAttribute("aria-selected", on ? "true" : "false");
+        });
+    }
+
+    function updateOrdersNavBadges() {
+        const pendingCount = orders.filter(o => o.status === "pending" || o.status === "confirmed").length;
+        const prepCount = orders.filter(o => o.status === "preparing").length;
+        const shipCount = orders.filter(o => o.status === "shipped").length;
+
+        const pairs = [
+            ["badge-status-pending", pendingCount],
+            ["badge-status-preparing", prepCount],
+            ["badge-status-shipped", shipCount]
+        ];
+        pairs.forEach(([id, count]) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.textContent = count > 99 ? "99+" : String(count);
+            el.classList.toggle("hidden", count <= 0);
+        });
+    }
 
     /* =========================
        INIT
@@ -47,7 +112,8 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
     function bindGlobalEvents() {
         // Escuchar eventos del header search/filter (inyectados por layout.js)
         document.addEventListener("order:filter", async (e) => {
-            currentStatus = e.detail;
+            currentStatus = e.detail === "confirmed" ? "pending" : (e.detail || "pending");
+            syncOrdersBottomNav(currentStatus);
             renderList();
         });
 
@@ -56,7 +122,15 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
             renderList();
         });
 
-        // Paginación (Funcional)
+        document.querySelectorAll("#orders-bottom-nav .orders-nav-item").forEach(btn => {
+            btn.addEventListener("click", () => {
+                currentStatus = btn.dataset.status || "pending";
+                syncOrdersBottomNav(currentStatus);
+                renderList();
+            });
+        });
+
+        // Paginación (Funcional si existe)
         document.getElementById("list-prev")?.addEventListener("click", () => changePage(-1));
         document.getElementById("list-next")?.addEventListener("click", () => changePage(1));
     }
@@ -117,8 +191,29 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
         document.getElementById("close-whatsapp-modal")?.addEventListener("click", closeWhatsAppModal);
         document.getElementById("cancel-whatsapp")?.addEventListener("click", closeWhatsAppModal);
 
-        // Volver (Mobile)
+        // Volver / cerrar Bottom Sheet (Mobile & Scrim & Drag handle)
         document.getElementById("btn-back-to-list")?.addEventListener("click", backToList);
+        document.getElementById("btn-close-order-sheet")?.addEventListener("click", backToList);
+        document.getElementById("order-detail-scrim")?.addEventListener("click", backToList);
+
+        const orderSheetHandle = document.querySelector("#order-detail .sheet-drag-handle");
+        if (orderSheetHandle) {
+            let startY = 0;
+            let tracking = false;
+            orderSheetHandle.addEventListener("click", backToList);
+            orderSheetHandle.addEventListener("touchstart", (e) => {
+                if (e.touches.length !== 1) return;
+                startY = e.touches[0].clientY;
+                tracking = true;
+            }, { passive: true });
+            orderSheetHandle.addEventListener("touchmove", (e) => {
+                if (!tracking || e.touches.length !== 1) return;
+                if (e.touches[0].clientY - startY > 64) {
+                    tracking = false;
+                    backToList();
+                }
+            }, { passive: true });
+        }
 
         // Botones de cambio de estado en el footer
         document.querySelectorAll(".status-btn").forEach(btn => {
@@ -294,7 +389,7 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
                 .from("orders")
                 .select(`
                     *,
-                    users ( name, email ),
+                    users ( name, email, phone, rol ),
                     address:addresses ( * ),
                     items:order_items ( *, products ( * ) ),
                     receipt:payment_receipts ( * )
@@ -306,10 +401,11 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
             orders = data || [];
             window.__adminOrders = orders;
             window.__selectAdminOrder = selectOrder;
+            updateOrdersNavBadges();
             renderList();
 
             // Auto-seleccionar el primero si no hay selección (SOLO EN DESKTOP)
-            if (filtered.length > 0 && !selectedOrder && window.innerWidth > 768) {
+            if (filtered.length > 0 && !selectedOrder && window.innerWidth > 1024) {
                 selectOrder(filtered[0]);
             }
 
@@ -332,7 +428,10 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
 
         // Filtrar localmente
         filtered = orders.filter(o => {
-            const matchStatus = currentStatus === "all" || o.status === currentStatus;
+            const matchStatus = currentStatus === "all"
+                || (currentStatus === "pending"
+                    ? (o.status === "pending" || o.status === "confirmed")
+                    : o.status === currentStatus);
             const matchSearch = !searchFilter || 
                 String(o.order_number).includes(searchFilter) || 
                 (o.users?.name || "").toLowerCase().includes(searchFilter) ||
@@ -342,37 +441,56 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
 
         if (countBadge) countBadge.textContent = filtered.length;
 
-        // PAGINACIÓN (Límite 5 solicitado)
-        const totalPages = Math.ceil(filtered.length / itemsPerPage);
-        const start = (currentPage - 1) * itemsPerPage;
-        const pageItems = filtered.slice(start, start + itemsPerPage);
-
-        renderPageButtons();
-
         container.innerHTML = "";
 
-        if (pageItems.length === 0) {
+        if (filtered.length === 0) {
             container.innerHTML = '<div class="loading-state">No hay pedidos</div>';
             if (resetPage) showNoSelection();
             return;
         }
 
-        pageItems.forEach(o => {
+        filtered.forEach(o => {
             const clone = tpl.content.cloneNode(true);
             const card = clone.querySelector(".order-card-item-stitch");
+            const coffee = o.items?.find(({ products }) => products?.image_url
+                && (products.category || "").trim().toLowerCase() !== "servicios"
+                && Number(products.stock ?? 0) < 900000)?.products;
+            if (coffee) {
+                const thumbnail = card.querySelector(".order-row-icon");
+                const photo = document.createElement("img");
+                photo.className = "order-row-photo";
+                photo.alt = "";
+                photo.loading = "lazy";
+                photo.addEventListener("load", () => thumbnail.querySelector(".material-symbols-outlined").remove(), { once: true });
+                photo.addEventListener("error", () => photo.remove(), { once: true });
+                photo.src = resolveImgUrl(coffee.image_url);
+                thumbnail.appendChild(photo);
+            }
             
             card.querySelector(".card-order-number").textContent = `Pedido #${o.order_number}`;
             card.querySelector(".card-user-name").textContent = o.users?.name || o.address?.full_name || "Cliente";
-            card.querySelector(".card-date").textContent = new Date(o.created_at).toLocaleDateString();
-            card.querySelector(".card-total").textContent = `L ${Number(o.total).toLocaleString('es-HN', { minimumFractionDigits: 2 })}`;
-            
+            card.querySelector(".card-date").textContent = formatOrderDateRow(o.created_at);
+            card.querySelector(".card-total").textContent = `L ${Number(o.total).toLocaleString('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+            const originEl = card.querySelector(".card-origin-badge");
+            if (originEl) {
+                const mostrador = isMostradorOrder(o);
+                originEl.textContent = mostrador ? "MOSTRADOR" : "WEB";
+                originEl.classList.add(mostrador ? "origin-mostrador" : "origin-web");
+            }
+
             const statusLabel = card.querySelector(".card-status-label");
-            const statusConfig = STATUS_MAP[o.status] || STATUS_MAP.pending;
-            statusLabel.textContent = statusConfig.label;
-            statusLabel.style.color = statusConfig.color;
+            if (statusLabel) {
+                const statusConfig = STATUS_MAP[o.status] || STATUS_MAP.pending;
+                statusLabel.textContent = statusConfig.label;
+                statusLabel.style.color = statusConfig.color;
+            }
 
             const dot = card.querySelector(".card-status-dot");
-            dot.style.backgroundColor = statusConfig.color;
+            if (dot) {
+                const statusConfig = STATUS_MAP[o.status] || STATUS_MAP.pending;
+                dot.style.backgroundColor = statusConfig.color;
+            }
 
             if (selectedOrder && selectedOrder.id === o.id) {
                 card.classList.add("active");
@@ -390,34 +508,63 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
     ========================= */
     function selectOrder(order) {
         selectedOrder = order;
-        
-        // Marcar activo en mobile
-        document.body.classList.add("detail-view-active");
+
+        const detailEl = document.getElementById("order-detail");
+        const contentEl = document.getElementById("order-detail-content");
+        const noSelEl = document.getElementById("no-selection");
+        const scrimEl = document.getElementById("order-detail-scrim");
+
+        detailEl?.classList.remove("hidden");
+        contentEl?.classList.remove("hidden");
+        noSelEl?.classList.add("hidden");
 
         // UI de lista
         document.querySelectorAll(".order-card-item-stitch").forEach(c => c.classList.remove("active"));
-        renderList(false); // No resetear página
-
-        // Mostrar panel
-        document.getElementById("order-detail").classList.remove("hidden");
-        document.getElementById("order-detail-content").classList.remove("hidden");
-        document.getElementById("no-selection").classList.add("hidden");
+        renderList(false); // No resetear
 
         renderDetail(order);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        if (window.innerWidth <= 1024) {
+            if (scrimEl) {
+                scrimEl.classList.remove("hidden");
+                requestAnimationFrame(() => scrimEl.classList.add("sheet-open"));
+            }
+            document.body.style.overflow = "hidden";
+            requestAnimationFrame(() => document.body.classList.add("detail-view-active"));
+        } else {
+            document.body.classList.add("detail-view-active");
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
     }
 
     function backToList() {
         document.body.classList.remove("detail-view-active");
+        document.body.style.overflow = "";
+        const scrimEl = document.getElementById("order-detail-scrim");
+        if (scrimEl) {
+            scrimEl.classList.remove("sheet-open");
+            setTimeout(() => {
+                if (!document.body.classList.contains("detail-view-active")) {
+                    scrimEl.classList.add("hidden");
+                }
+            }, 260);
+        }
         selectedOrder = null;
+        document.querySelectorAll(".order-card-item-stitch.active").forEach(c => c.classList.remove("active"));
     }
 
-    function renderDetail(o) {
-        // Cabecera unificada
-        const customerRaw = o.users?.name || o.address?.full_name || "Consumidor final";
-        const isVentaRapida = (o.users?.email && o.users.email.includes("@pos.cafecortero.com")) ||
+    async function renderDetail(o) {
+        const u = o.users || {};
+        const a = o.address || {};
+        const isPOS = !o.address_id || isMostradorOrder(o);
+        const notesStr = String(o.order_notes || "");
+        const customerRaw = u.name || a.full_name || "Consumidor final";
+        const isVentaRapida = notesStr.includes("[VENTA_RAPIDA]") ||
+                              u.rol === "admin" ||
                               customerRaw.toLowerCase().includes("venta rápida") ||
                               customerRaw.toLowerCase().includes("venta rapida");
+
+        // Cabecera unificada
         const titleText = isVentaRapida ? "Detalle de la venta" : "Detalle del pedido";
         const orderIdEl = document.getElementById("order-id-display");
         if (orderIdEl) orderIdEl.textContent = titleText;
@@ -430,146 +577,212 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
             badge.style.backgroundColor = "";
         }
 
-        // Fecha
-        const dateEl = document.getElementById("o-date");
-        if (dateEl) {
-            dateEl.textContent = `Realizado el ${new Date(o.created_at).toLocaleString("es-HN", {
-                day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
-            })}`;
-        }
+        const adminUser = JSON.parse(localStorage.getItem("cortero_user") || "{}");
+        const cleanOrderUserName = customerRaw.replace(/\s*\(Venta\s+r[aá]pida\)/i, "").trim();
 
-        // Timeline
-        updateTimeline(o.status);
+        const setTxt = (id, txt) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = txt;
+        };
 
-        // Cliente
-        document.getElementById("o-client-name").textContent = o.users?.name || o.address?.full_name || "—";
-        document.getElementById("o-email").textContent = o.users?.email || "—";
-        document.getElementById("o-phone").textContent = o.address?.phone || "—";
-        const addr = o.address;
-        document.getElementById("o-address").textContent = addr ? `${addr.street}, ${addr.city}, ${addr.state}` : "—";
+        // Documento / Número
+        setTxt("invoiceDocType", isVentaRapida ? "Venta" : "Pedido");
+        setTxt("numeroPedido", o.order_number || "—");
 
-        // Notas
-        const notesEl = document.getElementById("o-order-notes");
-        if (notesEl) {
-            notesEl.textContent = o.order_notes || "El cliente no dejó notas.";
-            notesEl.style.opacity = o.order_notes ? "1" : "0.7";
-        }
+        // Bloque Cliente
+        setTxt("lblCliente", isVentaRapida ? "PEDIDO POS" : "Cliente");
+        setTxt("nombreCliente", isVentaRapida ? "VENTA EN MOSTRADOR" : customerRaw);
 
-        // Pago
-        document.getElementById("p-method").textContent = (o.payment_method || "No especificado").toUpperCase();
-        document.getElementById("p-date").textContent = new Date(o.created_at).toLocaleString();
-        document.getElementById("p-total").textContent = `L ${Number(o.total).toLocaleString('es-HN', { minimumFractionDigits: 2 })}`;
-
-        // Comprobante (Sincronizado con recibo.core.js:410-445)
-        const receiptList = Array.isArray(o.payment_receipts)
-            ? o.payment_receipts
-            : (Array.isArray(o.receipt) ? o.receipt : (o.receipt ? [o.receipt] : []));
-
-        const preview = document.getElementById("previewComprobanteRecibo");
-        const img = document.getElementById("imgComprobanteRecibo");
-        const imgContainer = preview ? preview.querySelector(".comprobante-img-container") : null;
-        const receiptLink = document.getElementById("payment-receipt-link");
-        const previewLabel = preview ? preview.querySelector(".comprobante-label") : null;
-        let pText = preview ? preview.querySelector(".preview-text") : null;
-
-        if (preview) {
-            preview.classList.remove("hidden");
-            preview.style.display = "flex";
-
-            const isCash = o.payment_method === "cash_on_delivery" ||
-                           o.payment_method === "cash" ||
-                           o.payment_method === "Pago en mano" ||
-                           o.payment_method === "Contra Entrega";
-            const hasReceiptFile = receiptList.length > 0 && Boolean(receiptList[0]?.file_url);
-
-            if (hasReceiptFile) {
-                if (imgContainer) imgContainer.style.display = "flex";
-                if (img) {
-                    img.style.display = "block";
-                    img.src = receiptList[0].file_url;
-                    img.alt = "Comprobante de pago";
-                    img.loading = "lazy";
-                    img.onclick = () => window.open(receiptList[0].file_url, "_blank");
-                    img.onerror = () => {
-                        if (imgContainer) imgContainer.style.display = "none";
-                        if (receiptLink) receiptLink.style.display = "none";
-                        if (pText) pText.textContent = "El archivo del comprobante no pudo cargarse.";
-                    };
-                }
-                if (receiptLink) {
-                    receiptLink.style.display = "inline-flex";
-                    receiptLink.href = receiptList[0].file_url;
-                }
-                if (previewLabel) {
-                    previewLabel.innerHTML = `
-                        <span class="material-symbols-outlined">receipt_long</span>
-                        Comprobante de pago adjunto
-                    `;
-                }
-                if (pText) {
-                    pText.textContent = "Comprobante de transferencia bancaria adjunto.";
-                }
-            } else if (isCash) {
-                if (imgContainer) imgContainer.style.display = "none";
-                if (receiptLink) receiptLink.style.display = "none";
-                if (previewLabel) {
-                    previewLabel.innerHTML = `
-                        <span class="material-symbols-outlined" style="color:#2E7D32">payments</span>
-                        Comprobante de pago
-                        <span class="comprobante-badge cash">Efectivo / En mano</span>
-                    `;
-                }
-                if (pText) {
-                    pText.textContent = "Este pedido fue atendido con pago en efectivo / en mano (no requiere comprobante de transferencia bancaria).";
-                }
+        const emailRow = document.getElementById("f-customer-email-row");
+        if (emailRow) {
+            if (!isVentaRapida && u.email && !u.email.includes("@pos.cafecortero.com")) {
+                emailRow.classList.remove("hidden");
+                emailRow.style.display = "flex";
+                setTxt("correoCliente", u.email);
             } else {
-                if (imgContainer) imgContainer.style.display = "none";
-                if (receiptLink) receiptLink.style.display = "none";
-                if (previewLabel) {
-                    previewLabel.innerHTML = `
-                        <span class="material-symbols-outlined" style="color:#E65100">hourglass_top</span>
-                        Comprobante de pago
-                        <span class="comprobante-badge pending">Sin comprobante</span>
-                    `;
-                }
-                if (pText) {
-                    pText.textContent = "No se ha adjuntado ningún comprobante bancario para este pedido.";
+                emailRow.classList.add("hidden");
+                emailRow.style.display = "none";
+            }
+        }
+
+        const phoneRow = document.getElementById("f-customer-phone-row");
+        if (phoneRow) {
+            const phoneVal = a.phone || u.phone;
+            if (!isVentaRapida && phoneVal) {
+                phoneRow.classList.remove("hidden");
+                phoneRow.style.display = "flex";
+                setTxt("telefonoCliente", phoneVal);
+            } else {
+                phoneRow.classList.add("hidden");
+                phoneRow.style.display = "none";
+            }
+        }
+
+        const direccionClienteEl = document.getElementById("direccionCliente");
+        if (direccionClienteEl) {
+            if (isVentaRapida) {
+                const adminName = o._posCreatorName || (u.rol === "admin" ? cleanOrderUserName : null) || cleanOrderUserName || adminUser.name || "Administrador";
+                direccionClienteEl.textContent = `POR: ${adminName}`;
+            } else {
+                const addrParts = [a.street, a.city, a.state, a.country].filter(Boolean);
+                direccionClienteEl.textContent = addrParts.join(", ") || "Recogida local / Sin dirección";
+            }
+        }
+
+        // Bloque Emisión / Tipo de pedido
+        if (o.created_at) {
+            const d = new Date(o.created_at);
+            setTxt("fechaPedido", d.toLocaleDateString("es-HN", {
+                day: "2-digit", month: "2-digit", year: "numeric"
+            }));
+            setTxt("horaPedido", d.toLocaleTimeString("es-HN", {
+                hour: "2-digit", minute: "2-digit"
+            }));
+        } else {
+            setTxt("fechaPedido", "—");
+            setTxt("horaPedido", "—");
+        }
+
+        const statusBlock = document.querySelector(".status-block");
+        const payIcon = document.getElementById("f-pay-icon");
+        if (statusBlock) {
+            if (isVentaRapida) {
+                statusBlock.style.display = "none";
+            } else {
+                statusBlock.style.display = "";
+                setTxt("f-pay-title", isPOS ? "Pedido POS" : "Pedido Web");
+                setTxt("f-pay-subtitle", isPOS ? "Venta en mostrador" : "Operación autorizada");
+                if (payIcon) {
+                    payIcon.innerHTML = isPOS
+                        ? '<span class="material-symbols-outlined" style="font-variation-settings: \'FILL\' 1;">point_of_sale</span>'
+                        : '<span class="material-symbols-outlined" style="font-variation-settings: \'FILL\' 1;">verified</span>';
                 }
             }
         }
 
-        // Productos
-        const itemsList = document.getElementById("order-items-list");
-        itemsList.innerHTML = o.items.map(item => {
-            const prod = item.products || {};
-            const name = prod.name || "Producto General";
-            const lineTotal = item.quantity * item.price;
-            const imgUrl = prod.image_url
-                ? ((prod.image_url.startsWith("http") || prod.image_url.startsWith("/")) ? prod.image_url : `https://${prod.image_url}`)
-                : null;
-            return `
-                <div class="item-mini-row">
-                    ${imgUrl ? `<img src="${imgUrl}" alt="${name}" class="item-mini-img" onerror="this.style.display='none'">` : ''}
-                    <span class="item-name">${name}</span>
-                    <div class="item-meta">
-                        <span class="item-qty">×${item.quantity}</span>
-                        <span class="item-price">L ${lineTotal.toFixed(2)}</span>
-                    </div>
-                </div>
-            `;
-        }).join('');
+        const estadoContainer = document.getElementById("estado-pildora-container");
+        if (estadoContainer) estadoContainer.innerHTML = "";
 
-        // Footer Buttons active state & Visibility conditional
+        // Tabla de Productos
+        const listaProdEl = document.getElementById("listaProductos");
+        let subtotal = 0;
+        if (listaProdEl) {
+            if (o.items && o.items.length > 0) {
+                listaProdEl.innerHTML = o.items.map(it => {
+                    const prod = it.products || {};
+                    const lineTotal = (Number(it.quantity) || 0) * (Number(it.price) || 0);
+                    subtotal += lineTotal;
+                    const imgSrc = resolveImgUrl(prod.image_url);
+                    const desc = [
+                        prod.category,
+                        prod.grind_type,
+                        prod.presentation?.replace("1lb", "1 lb (454 g)")
+                    ].filter(Boolean).join(" • ") || "Café";
+
+                    return `
+                        <tr>
+                            <td class="left col-prod">
+                                <div class="prod-info-cell" style="display:flex;align-items:center;gap:12px;">
+                                    <img src="${imgSrc}" alt="${prod.name || "Café"}" style="width:60px;height:60px;object-fit:contain;flex-shrink:0;background:transparent;border:none;" onerror="this.onerror=null;this.src='/imagenes/no-image.png'">
+                                    <div>
+                                        <p class="item-name" style="margin:0;font-weight:700;color:var(--espresso,#2A170E);font-size:14px;">${prod.name || "Café"}</p>
+                                        <p class="item-desc" style="margin:2px 0 0 0;font-size:12px;color:var(--text-secondary,#715B51);">${desc}</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="col-qty" style="text-align:center;font-weight:600;"><span class="qty-prefix">Cant: </span>${it.quantity}</td>
+                            <td class="right col-price" style="text-align:right;font-weight:700;color:var(--espresso,#2A170E);">L ${Number(it.price || 0).toFixed(2)}</td>
+                        </tr>
+                    `;
+                }).join("");
+            } else {
+                listaProdEl.innerHTML = `<tr><td colspan="3" style="text-align:center;padding:24px;color:#888;">No hay productos registrados en este pedido.</td></tr>`;
+            }
+        }
+
+        // Totales
+        const finalTotal = parseFloat(o.total || subtotal);
+        setTxt("f-gravado", `L ${subtotal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+        setTxt("f-isv", `L ${(subtotal * 0.15).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+        setTxt("f-envio", isPOS ? "L 0.00" : (subtotal >= 150 ? "Gratis" : "L 60.00"));
+        setTxt("totalPedido", finalTotal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+
+        const totalDescuento = Number(o.discount || o.discount_amount || 0);
+        const fDescuentoRow = document.getElementById("f-descuento-row");
+        if (totalDescuento > 0 && fDescuentoRow) {
+            fDescuentoRow.style.display = "flex";
+            setTxt("f-descuento", `-L ${totalDescuento.toFixed(2)}`);
+        } else if (fDescuentoRow) {
+            fDescuentoRow.style.display = "none";
+        }
+
+        // Método de pago, Notas y Atendido por
+        const applyPaymentAndAttendant = (posPaymentMethod, posCreatorName) => {
+            const isCash = o.payment_method === "cash_on_delivery" ||
+                           o.payment_method === "cash" ||
+                           o.payment_method === "Pago en mano" ||
+                           o.payment_method === "Contra Entrega" ||
+                           posPaymentMethod === "Efectivo";
+
+            setTxt("metodoPagoTexto", isCash ? "Pago en efectivo / mano" : "Transferencia bancaria");
+
+            const atendidoEl = document.getElementById("atendidoPorTexto");
+            if (atendidoEl) {
+                const resolvedAdmin = posCreatorName || (u.rol === "admin" ? cleanOrderUserName : null) || cleanOrderUserName || adminUser.name || "Administrador";
+                if (isPOS) {
+                    atendidoEl.style.display = "block";
+                    atendidoEl.textContent = `Atendido por: ${resolvedAdmin}`;
+                } else {
+                    atendidoEl.style.display = "none";
+                }
+            }
+
+            const preview = document.getElementById("previewComprobanteRecibo");
+            const img = document.getElementById("imgComprobanteRecibo");
+            const receiptLink = document.getElementById("payment-receipt-link");
+            const receiptList = Array.isArray(o.payment_receipts)
+                ? o.payment_receipts
+                : (Array.isArray(o.receipt) ? o.receipt : (o.receipt ? [o.receipt] : []));
+            const hasReceiptFile = receiptList.length > 0 && Boolean(receiptList[0]?.file_url);
+
+            if (preview && img) {
+                if (hasReceiptFile && !isCash) {
+                    preview.classList.remove("hidden");
+                    preview.style.display = "block";
+                    img.style.display = "block";
+                    img.src = receiptList[0].file_url;
+                    img.onclick = () => window.open(receiptList[0].file_url, "_blank");
+                    if (receiptLink) receiptLink.href = receiptList[0].file_url;
+                } else {
+                    preview.classList.add("hidden");
+                    preview.style.display = "none";
+                }
+            }
+        };
+
+        const notasOrdenTexto = document.getElementById("notasOrdenTexto");
+        if (notasOrdenTexto) {
+            if (o.order_notes) {
+                notasOrdenTexto.textContent = `Nota: ${o.order_notes}`;
+                notasOrdenTexto.style.display = "block";
+            } else {
+                notasOrdenTexto.style.display = "none";
+            }
+        }
+
+        applyPaymentAndAttendant(o._posPaymentMethod || null, o._posCreatorName || null);
+
+        // Footer Buttons de actualización de estado
+        const statusFooter = document.getElementById("status-actions-footer");
         const btnPending = document.getElementById("btn-st-pending");
         const btnPreparing = document.getElementById("btn-st-preparing");
         const btnShipped = document.getElementById("btn-st-shipped");
         const btnDelivered = document.getElementById("btn-st-delivered");
         const btnCancelled = document.getElementById("btn-st-cancelled");
 
-        // Ocultar todos por defecto
         [btnPending, btnPreparing, btnShipped, btnDelivered, btnCancelled].forEach(b => b?.classList.add("hidden"));
 
-        if (o.status === "pending") {
+        if (o.status === "pending" || o.status === "confirmed") {
             btnPreparing?.classList.remove("hidden");
             btnCancelled?.classList.remove("hidden");
         } else if (o.status === "preparing") {
@@ -579,29 +792,46 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
             btnDelivered?.classList.remove("hidden");
             btnCancelled?.classList.remove("hidden");
         } else if (o.status === "cancelled") {
-            btnPending?.classList.remove("hidden"); // Opción de restaurar
+            btnPending?.classList.remove("hidden");
+        }
+
+        const anyVisibleAction = [btnPending, btnPreparing, btnShipped, btnDelivered, btnCancelled]
+            .some(b => b && !b.classList.contains("hidden"));
+        if (statusFooter) {
+            statusFooter.classList.toggle("hidden", !anyVisibleAction);
         }
 
         document.querySelectorAll(".status-btn").forEach(btn => {
             btn.classList.toggle("active", btn.dataset.status === o.status);
         });
-    }
 
-    function updateTimeline(status) {
-        const bar = document.getElementById("timeline-progress-bar");
-        const steps = document.querySelectorAll(".timeline-steps-stitch .step");
-        
-        const levels = { 'pending': 0, 'preparing': 1, 'shipped': 2, 'delivered': 3, 'cancelled': -1 };
-        const level = levels[status] ?? 0;
-
-        if (level === -1) {
-            bar.style.width = "0%";
-            steps.forEach(s => s.classList.remove("active"));
-        } else {
-            bar.style.width = `${(level / 3) * 100}%`;
-            steps.forEach((s, idx) => {
-                s.classList.toggle("active", idx <= level);
-            });
+        // Enriquecer con finanzas_movimientos en pedidos POS (sin bloquear apertura)
+        if (isPOS && !o._posMetaLoaded) {
+            try {
+                const { data: fm } = await sb
+                    .from("finanzas_movimientos")
+                    .select("metodo_pago, created_by")
+                    .eq("order_id", o.id)
+                    .limit(1);
+                o._posPaymentMethod = fm?.[0]?.metodo_pago || null;
+                const creatorId = fm?.[0]?.created_by || null;
+                if (creatorId) {
+                    const { data: creatorUser } = await sb
+                        .from("users")
+                        .select("name")
+                        .eq("id", creatorId)
+                        .maybeSingle();
+                    o._posCreatorName = creatorUser?.name || null;
+                }
+                o._posMetaLoaded = true;
+                if (selectedOrder?.id === o.id) {
+                    applyPaymentAndAttendant(o._posPaymentMethod, o._posCreatorName);
+                    if (isVentaRapida && direccionClienteEl) {
+                        const adminName = o._posCreatorName || (u.rol === "admin" ? cleanOrderUserName : null) || cleanOrderUserName || adminUser.name || "Administrador";
+                        direccionClienteEl.textContent = `POR: ${adminName}`;
+                    }
+                }
+            } catch (e) {}
         }
     }
 

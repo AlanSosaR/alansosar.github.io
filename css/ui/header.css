@@ -2537,3 +2537,8 @@ body.header-search-active #search-surface-content .material-symbols-outlined,
 body.page-fin-dashboard.header-search-active #search-surface-content .material-symbols-outlined {
   font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
 }
+
+body.page-admin-config #header-fin-search-btn,
+body.page-admin-config .header-fin-search-btn {
+  display: none !important;
+}

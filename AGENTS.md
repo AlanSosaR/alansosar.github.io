@@ -110,7 +110,11 @@ Mapeo estricto según las suscripciones activas (**Codex** con 100% de cuota y *
   - **Mobile-first:** Ancho máximo 1200px. Breakpoints: Mobile `< 768px`, Tablet `768–1024px`, Desktop `> 1024px`.
   - **Espaciados:** Múltiplos de 4px (4, 8, 12, 16, 24px).
   - **Tipografía:** Poppins / Roboto / Playfair Display (solo títulos selectos).
-  - **Text Fields (Estándar obligatorio Material 3 Outlined):** Todos los campos de texto (`input`, `textarea`) deben seguir el diseño **Material 3 Outlined Text Field con Floating Label**: altura `52px`, `border-radius: 16px`, borde `1.5px solid #D5DFD8`, foco `1.5px solid #377b4c`, ícono leading opcional y `<label>` flotante que corta visualmente el borde superior (`background: #FFFFFF` o del contenedor; `padding: 0 4px`) al enfocar o contener texto.
+  - **Sistema de Componentes Oficial Google Material Design 3 (`https://m3.material.io/components`):** Todos los componentes interactivos de la interfaz deben seguir estrictamente la guía y especificaciones oficiales de Google Material Design 3 adaptadas únicamente a la paleta de Café Cortero:
+    - **Text Fields (M3 Outlined obligatorio):** Todos los campos de texto (`input`, `textarea`) usan Outlined Text Field con Floating Label (`52px` alto, `border-radius: 16px`, borde `1.5px solid #D5DFD8`, foco `1.5px solid #377b4c`, `<label>` flotante cortando el borde superior con `background: #FFFFFF` o superficie y `padding: 0 4px`).
+    - **Selectores / Dropdowns (Prohibido `<select>` nativo):** Prohibido usar `<select>` nativos del sistema operativo; usar siempre **M3 Exposed Dropdown Menu (Outlined)** (`52px` alto, `border-radius: 16px`, Floating Label superior, flecha rotatoria `180deg`, menú elevado `border-radius: 16px` con opción activa marcada con check) o **M3 Segmented Buttons**.
+    - **Bottom Sheets (M3 Modal Bottom Sheet):** En móvil abren a altura completa (`calc(100dvh - 8px)`), `border-radius: 28px 28px 0 0`, drag handle `36×4px`, scrim con `z-index > 5000` por encima del `.header-fixed`, botón cerrar circular y CTA inferior de ancho completo.
+    - **Navigation Bar, FAB y Switch M3:** Barra inferior de navegación con indicador pill activo (`60×30px`), FAB cuadrado redondeado (`56×56px`, `border-radius: 16px`) y M3 Switch (`52×32px`).
   - **PWA System Bars:** Barra superior siempre verde (`#377b4c`), barra de navegación inferior blanca/transparente (`viewport-fit=cover`).
 
 ### 4. Auditor (QA, BD & Seguridad)

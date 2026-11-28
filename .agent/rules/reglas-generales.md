@@ -230,6 +230,11 @@ Error: #C62828
 Floating Label: fondo #FFFFFF (o acorde a superficie), padding 0 4px, sube al borde superior al enfocar o tener contenido
 Ícono leading: opcional (#6B6B6B en reposo, #377b4c en foco)
 
+Sistema de Componentes Oficial Google Material Design 3 (https://m3.material.io/components):
+- Selectores y Dropdowns: PROHIBIDO usar <select> nativos del sistema operativo. Usar siempre M3 Exposed Dropdown Menu (Outlined: 52px, border-radius 16px, Floating Label, flecha rotatoria 180°, menú flotante elevado con check en la opción activa) o M3 Segmented Buttons.
+- Bottom Sheets: En móvil abren completos (calc(100dvh - 8px)), border-radius 28px 28px 0 0, drag handle 36×4px, z-index superior a .header-fixed (> 5000), botón cerrar circular y CTA inferior ancho completo.
+- Navigation Bar, FAB y Switch M3: Barra inferior M3 con indicador pill activo (60×30px), FAB (56×56px, border-radius 16px) y Switch M3 (52×32px), siempre dentro de la paleta oficial de Café Cortero.
+
 ---
 
 ==================================================

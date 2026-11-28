@@ -21,6 +21,8 @@ const EMPTY_BASE = window.location.origin + "/imagenes/empty/";
 const productsList = document.getElementById("products-list");
 const detailPanel = document.getElementById("product-detail-panel");
 const detailEmpty = document.getElementById("detailEmpty");
+const productDetailScrim = document.getElementById("product-detail-scrim");
+const detailColumn = document.querySelector(".detail-panel-column");
 
 /* SNACKBAR ELIMINAR */
 const snackbarDelete = document.getElementById("snackbar-delete");
@@ -42,8 +44,22 @@ const ITEMS_PER_PAGE = 8;
 /* ============================================================
    HELPERS
 ============================================================ */
+function isServiceProduct(product) {
+  return (product?.category || "").toLowerCase() === "servicios" || Number(product?.stock ?? 0) >= 900000;
+}
+
+function isProductActive(product) {
+  return product?.status ? product.status !== "inactivo" : product?.active !== false;
+}
+
 function formatPrice(value, currency = "HNL") {
   if (value == null) return "—";
+  if (!currency || currency === "HNL") {
+    return `L ${Number(value || 0).toLocaleString("es-HN", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    })}`;
+  }
   return new Intl.NumberFormat("es-HN", {
     style: "currency",
     currency
@@ -142,89 +158,64 @@ function renderList(list) {
 
   ocultarEstadoVacio();
 
-  displayCount = Math.min(ITEMS_PER_PAGE, list.length);
-  const pageItems = list.slice(0, displayCount);
-
-  pageItems.forEach(product => {
+  list.forEach(product => {
     const row = document.createElement("div");
     row.className = "product-row";
     row.dataset.id = product.id;
 
-    const imgUrl = getImageUrl(product);
-    const stock = product.stock ?? 0;
+    const stock = Number(product.stock ?? 0);
+    const isService = isServiceProduct(product);
+    const isActive = isProductActive(product);
 
     let badgeClass = "badge-inactive";
-    let badgeText = "Inactivo";
-    if (product.active !== false) {
-      if (stock <= 15) {
+    let badgeText = "INACTIVO";
+    if (isActive) {
+      if (!isService && stock <= 0) {
+        badgeClass = "badge-out-stock";
+        badgeText = "AGOTADO";
+      } else if (!isService && stock <= 15) {
         badgeClass = "badge-low-stock";
-        badgeText = "Stock bajo";
+        badgeText = "STOCK BAJO";
       } else {
         badgeClass = "badge-active";
-        badgeText = "Activo";
+        badgeText = "ACTIVO";
       }
     }
 
+    const metaText = [product.category, product.grind_type].filter(Boolean).join(" · ") || "Catálogo";
+    const subText = isService ? "Servicio" : `${stock} en almacén`;
+    const hasRealPhoto = !isService && Boolean(product.image_url);
+    const imgUrl = hasRealPhoto ? getImageUrl(product) : "";
+    const thumbHtml = hasRealPhoto
+      ? `<img class="product-row-thumb" src="${imgUrl}" alt="${product.name || ""}" loading="lazy">`
+      : `<span class="material-symbols-outlined">${isService ? "flare" : "shopping_bag"}</span>`;
+
     row.innerHTML = `
-      <img class="product-row-thumb" src="${imgUrl}" alt="${product.name}" loading="lazy">
+      <div class="product-row-icon-box" aria-hidden="true">
+        ${thumbHtml}
+      </div>
       <div class="product-row-info">
         <p class="product-row-name">${product.name || "—"}</p>
-        <p class="product-row-meta">${product.category || ""}${product.grind_type ? " · " + product.grind_type : ""}</p>
+        <p class="product-row-meta">${metaText}</p>
+        <p class="product-row-stock">${subText}</p>
       </div>
       <div class="product-row-right">
         <p class="product-row-price">${formatPrice(product.price, product.currency)}</p>
-        <p class="product-row-stock">${stock} en almacén</p>
+        <span class="product-row-badge ${badgeClass}">${badgeText}</span>
       </div>
-      <span class="product-row-badge ${badgeClass}">${badgeText}</span>
     `;
+
+    const thumbImg = row.querySelector(".product-row-thumb");
+    if (thumbImg) {
+      thumbImg.addEventListener("error", () => {
+        const box = thumbImg.parentElement;
+        if (box) box.innerHTML = `<span class="material-symbols-outlined">shopping_bag</span>`;
+      });
+    }
 
     row.addEventListener("click", () => selectProduct(product.id, { fromUserClick: true }));
     productsList.appendChild(row);
   });
-
-  if (list.length > ITEMS_PER_PAGE && displayCount < list.length) {
-    const loadMore = document.createElement("button");
-    loadMore.className = "load-more-btn";
-    loadMore.textContent = "Cargar más";
-    loadMore.onclick = () => {
-      const more = list.slice(displayCount, displayCount + ITEMS_PER_PAGE);
-      more.forEach(product => {
-        const row = document.createElement("div");
-        row.className = "product-row";
-        row.dataset.id = product.id;
-        const imgUrl = getImageUrl(product);
-        const stock = product.stock ?? 0;
-        let badgeClass = "badge-inactive";
-        let badgeText = "Inactivo";
-        if (product.active !== false) {
-          if (stock <= 15) {
-            badgeClass = "badge-low-stock";
-            badgeText = "Stock bajo";
-          } else {
-            badgeClass = "badge-active";
-            badgeText = "Activo";
-          }
-        }
-        row.innerHTML = `
-          <img class="product-row-thumb" src="${imgUrl}" alt="${product.name}" loading="lazy">
-          <div class="product-row-info">
-            <p class="product-row-name">${product.name || "—"}</p>
-            <p class="product-row-meta">${product.category || ""}${product.grind_type ? " · " + product.grind_type : ""}</p>
-          </div>
-          <div class="product-row-right">
-            <p class="product-row-price">${formatPrice(product.price, product.currency)}</p>
-            <p class="product-row-stock">${stock} en almacén</p>
-          </div>
-          <span class="product-row-badge ${badgeClass}">${badgeText}</span>
-        `;
-        row.addEventListener("click", () => selectProduct(product.id, { fromUserClick: true }));
-        productsList.insertBefore(row, loadMore);
-      });
-      displayCount += ITEMS_PER_PAGE;
-      if (displayCount >= list.length) loadMore.remove();
-    };
-    productsList.appendChild(loadMore);
-  }
 
   if (selectedProductId) {
     const match = list.find(p => p.id === selectedProductId);
@@ -233,11 +224,24 @@ function renderList(list) {
       if (prevRow) prevRow.classList.remove("selected");
       const row = productsList.querySelector(`[data-id="${selectedProductId}"]`);
       if (row) row.classList.add("selected");
-    } else if (list.length > 0) {
+    } else if (list.length > 0 && window.innerWidth > 1024) {
       selectProduct(list[0].id);
     }
-  } else if (list.length > 0) {
+  } else if (list.length > 0 && window.innerWidth > 1024) {
     selectProduct(list[0].id);
+  }
+}
+
+function closeDetailSheet() {
+  document.body.classList.remove("detail-view-active");
+  document.body.style.overflow = "";
+  if (productDetailScrim) {
+    productDetailScrim.classList.remove("sheet-open");
+    setTimeout(() => {
+      if (!document.body.classList.contains("detail-view-active")) {
+        productDetailScrim.classList.add("hidden");
+      }
+    }, 260);
   }
 }
 
@@ -264,10 +268,20 @@ function renderDetail(product) {
     tags.push(product.presentation === "1lb" ? "1 lb" : product.presentation);
   }
 
-  const isServiceItem = product.category === "Servicios";
+  const isServiceItem = isServiceProduct(product);
   const featuredActive = !isServiceItem && product.featured === true;
 
   detailPanel.innerHTML = `
+    <div class="sheet-drag-handle" aria-hidden="true"></div>
+    <header class="product-sheet-header">
+      <div class="product-sheet-title-wrap">
+        <h3 class="detail-name">${product.name || "—"}</h3>
+        <span class="product-sheet-sub">${tags.join(" · ") || "Catálogo"}</span>
+      </div>
+      <button type="button" id="btnCloseProductSheet" class="product-sheet-close" aria-label="Cerrar detalle">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </header>
     <div class="detail-content">
       <div class="detail-main">
         <div class="detail-image-wrap">
@@ -275,7 +289,6 @@ function renderDetail(product) {
             onerror="this.onerror=null;this.src='/imagenes/no-image.png'">
         </div>
         <div class="detail-info">
-          <h3 class="detail-name">${product.name || "—"}</h3>
           <p class="detail-desc">${product.description || "Sin descripción"}</p>
           <div class="detail-tags">
             ${tags.map(t => `<span class="detail-tag">${t}</span>`).join("")}
@@ -284,11 +297,11 @@ function renderDetail(product) {
       </div>
       <div class="detail-stats">
         <div class="stat-card">
-          <p class="stat-label">Precio</p>
-          <p class="stat-value">${formatPrice(product.price, product.currency)}</p>
+          <p class="stat-label">PRECIO</p>
+          <p class="stat-value price">${formatPrice(product.price, product.currency)}</p>
         </div>
         <div class="stat-card">
-          <p class="stat-label">${isServiceItem ? "Tipo" : "En almacén"}</p>
+          <p class="stat-label">${isServiceItem ? "TIPO" : "EN ALMACÉN"}</p>
           <p class="stat-value">${isServiceItem ? "Servicio" : stock}</p>
         </div>
       </div>
@@ -310,7 +323,43 @@ function renderDetail(product) {
         </label>
       </div>`}
     </div>
+    <footer class="detail-sheet-footer">
+      <button type="button" class="detail-action-btn delete-btn" id="btnDeleteProductDetail">
+        <span class="material-symbols-outlined">delete</span>
+        <span>Eliminar</span>
+      </button>
+      <button type="button" class="detail-action-btn edit-btn" id="btnEditProductDetail">
+        <span class="material-symbols-outlined">edit</span>
+        <span>Editar</span>
+      </button>
+    </footer>
   `;
+
+  document.getElementById("btnCloseProductSheet")?.addEventListener("click", closeDetailSheet);
+  const dragHandle = detailPanel.querySelector(".sheet-drag-handle");
+  if (dragHandle) {
+    let startY = 0;
+    let tracking = false;
+    dragHandle.addEventListener("click", closeDetailSheet);
+    dragHandle.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1) return;
+      startY = e.touches[0].clientY;
+      tracking = true;
+    }, { passive: true });
+    dragHandle.addEventListener("touchmove", (e) => {
+      if (!tracking || e.touches.length !== 1) return;
+      if (e.touches[0].clientY - startY > 64) {
+        tracking = false;
+        closeDetailSheet();
+      }
+    }, { passive: true });
+  }
+  document.getElementById("btnEditProductDetail")?.addEventListener("click", () => {
+    location.href = `/pages/admin/admin-agregar-producto.html?id=${product.id}`;
+  });
+  document.getElementById("btnDeleteProductDetail")?.addEventListener("click", () => {
+    showDeleteConfirm(product);
+  });
 
   /* =====================
      CARRUSEL TOGGLE
@@ -367,10 +416,13 @@ function selectProduct(id, { fromUserClick = false } = {}) {
 
   renderDetail(product);
 
-  if (window.innerWidth <= 1100 && fromUserClick) {
+  if (window.innerWidth <= 1024 && fromUserClick) {
+    if (productDetailScrim) {
+      productDetailScrim.classList.remove("hidden");
+      requestAnimationFrame(() => productDetailScrim.classList.add("sheet-open"));
+    }
+    document.body.style.overflow = "hidden";
     document.body.classList.add("detail-view-active");
-    const backBtn = document.getElementById("btn-back-products");
-    if (backBtn) backBtn.style.display = "flex";
   }
 }
 
@@ -387,11 +439,22 @@ window.__searchAdminProducts = query => {
     return tokens.every(token => text.includes(token));
   }).map(product => ({ ...product, searchImageUrl: getImageUrl(product) }));
 };
+function syncFilterNav(filterVal) {
+  document.querySelectorAll("#filterPills .pill").forEach(pill => {
+    pill.classList.toggle("active", pill.dataset.filter === filterVal);
+  });
+  document.querySelectorAll("#products-bottom-nav .m3-nav-item").forEach(item => {
+    const on = item.dataset.filter === filterVal;
+    item.classList.toggle("active", on);
+    item.setAttribute("aria-current", on ? "page" : "false");
+  });
+}
+
 document.addEventListener("product:search-select", event => {
   const product = products.find(item => item.id === event.detail);
   if (!product) return;
   activeFilter = "all";
-  document.querySelectorAll("#filterPills .pill").forEach(pill => pill.classList.toggle("active", pill.dataset.filter === "all"));
+  syncFilterNav("all");
   aplicarFiltro(product.name || "");
   selectProduct(product.id, { fromUserClick: true });
 });
@@ -418,7 +481,7 @@ function aplicarFiltro(query = searchActive) {
 
   switch (activeFilter) {
     case "active":
-      base = base.filter(p => p.active !== false);
+      base = base.filter(p => isProductActive(p));
       break;
     case "carousel":
       base = base.filter(p => p.featured === true && (p.stock ?? 0) > 0);
@@ -483,6 +546,7 @@ async function eliminarProducto(product) {
 
     if (selectedProductId === product.id) {
       selectedProductId = null;
+      closeDetailSheet();
     }
 
     aplicarFiltro();
@@ -509,7 +573,6 @@ async function cargarProductos() {
   const requestedProduct = products.find(product => String(product.id) === detailId);
   if (requestedProduct) {
     selectProduct(requestedProduct.id, { fromUserClick: true });
-    document.body.classList.add("detail-view-active");
   }
 }
 
@@ -525,17 +588,26 @@ async function cargarProductos() {
     }
 
     /* =====================
-       FILTROS PILL
+       FILTROS PILL + BOTTOM NAV M3
     ===================== */
     const pills = document.querySelectorAll("#filterPills .pill");
     pills.forEach(pill => {
       pill.addEventListener("click", () => {
-        pills.forEach(p => p.classList.remove("active"));
-        pill.classList.add("active");
         activeFilter = pill.dataset.filter;
+        syncFilterNav(activeFilter);
         aplicarFiltro();
       });
     });
+
+    document.querySelectorAll("#products-bottom-nav .m3-nav-item").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeFilter = btn.dataset.filter || "all";
+        syncFilterNav(activeFilter);
+        aplicarFiltro();
+      });
+    });
+
+    productDetailScrim?.addEventListener("click", closeDetailSheet);
 
     /* =====================
        BOTÓN NUEVO PRODUCTO

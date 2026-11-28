@@ -313,6 +313,9 @@ if (!window.__HEADER_CORE_LOADED__) {
     if (!match) {
       match =
         parsedLinks.find((item) => !item.hash && item.path === currentPath)?.link ||
+        (currentPath === "/pages/admin/admin-usuarios.html"
+          ? parsedLinks.find((item) => item.path === "/pages/admin/admin-clientes.html")?.link || null
+          : null) ||
         (currentPath.startsWith("/pages/admin/finanzas/")
           ? parsedLinks.find((item) => item.path === "/pages/admin/finanzas/index.html")?.link || null
           : null);
@@ -341,14 +344,20 @@ if (!window.__HEADER_CORE_LOADED__) {
     let title = "";
     if (path.includes("admin-pedidos") || mode === "admin-pedidos") {
       title = "Pedidos";
-    } else if (path.includes("admin-clientes") || mode === "admin-clientes") {
+    } else if (
+      path.includes("admin-clientes") ||
+      path.includes("admin-usuarios") ||
+      mode === "admin-clientes" ||
+      mode === "admin-usuarios" ||
+      mode === "admin-personas"
+    ) {
       title = "Clientes";
-    } else if (path.includes("admin-usuarios") || mode === "admin-usuarios") {
-      title = "Usuarios";
     } else if (path.includes("admin-productos") || mode === "admin-products") {
       title = "Productos";
     } else if (path.includes("admin-whatsapp") || mode === "admin-whatsapp") {
       title = "WhatsApp";
+    } else if (path.includes("admin-configuracion") || mode === "admin-config") {
+      title = "Configuración del sitio";
     } else if (path.includes("finanzas") || mode.startsWith("finanzas")) {
       title = "Finanzas";
     }
