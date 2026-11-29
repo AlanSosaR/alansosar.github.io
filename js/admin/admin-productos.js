@@ -538,8 +538,10 @@ function aplicarFiltro(query = searchActive) {
         return nameMatch || descMatch || catMatch || grindMatch;
       });
 
-  if (activeFilter !== "all") {
-    base = base.filter(product => isServiceProduct(product) === (activeFilter === "services"));
+  if (activeFilter === "services") {
+    base = base.filter(product => isServiceProduct(product));
+  } else {
+    base = base.filter(product => !isServiceProduct(product));
   }
 
   switch (activeFilter) {

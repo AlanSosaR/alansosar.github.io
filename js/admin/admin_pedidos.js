@@ -512,7 +512,51 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
         container.innerHTML = "";
 
         if (filtered.length === 0) {
-            container.innerHTML = '<div class="loading-state">No hay pedidos</div>';
+            const isPending = currentStatus === "pending";
+            const emptyTitle = searchFilter ? "Sin resultados" : (isPending ? "Todo al día" : "Sin pedidos");
+            const emptySubtitle = searchFilter
+                ? "No encontramos pedidos que coincidan con la búsqueda."
+                : (isPending 
+                    ? "No tienes pedidos pendientes.<br>Cuando entre uno nuevo aparecerá aquí."
+                    : "No tienes pedidos en esta sección.");
+            const actionBtn = isPending
+                ? '<button type="button" class="btn-orders-empty-action" id="btn-empty-view-delivered">Ver entregados</button>'
+                : '<button type="button" class="btn-orders-empty-action" id="btn-empty-view-pending">Ver pendientes</button>';
+
+            container.innerHTML = `
+                <div class="orders-empty-state-m3">
+                    <div class="orders-empty-icon-wrapper">
+                        <svg class="orders-empty-cube-svg" width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M24 7L38 15V31L24 39L10 31V15L24 7Z" stroke="#377b4c" stroke-width="2.6" stroke-linejoin="round"/>
+                            <path d="M24 7V23M24 23L10 15M24 23L38 15" stroke="#377b4c" stroke-width="2.6" stroke-linejoin="round"/>
+                            <path d="M24 23V39" stroke="#377b4c" stroke-width="2.6" stroke-linejoin="round"/>
+                            <circle cx="36" cy="12" r="8" fill="#377b4c"/>
+                            <path d="M33 12L35.2 14.2L39 10.5" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </div>
+                    <h3 class="orders-empty-title">${emptyTitle}</h3>
+                    <p class="orders-empty-desc">${emptySubtitle}</p>
+                    ${actionBtn}
+                </div>
+            `;
+
+            const btnDelivered = container.querySelector("#btn-empty-view-delivered");
+            if (btnDelivered) {
+                btnDelivered.addEventListener("click", () => {
+                    currentStatus = "delivered";
+                    syncOrdersBottomNav("delivered");
+                    renderList();
+                });
+            }
+            const btnPending = container.querySelector("#btn-empty-view-pending");
+            if (btnPending) {
+                btnPending.addEventListener("click", () => {
+                    currentStatus = "pending";
+                    syncOrdersBottomNav("pending");
+                    renderList();
+                });
+            }
+
             if (resetPage) showNoSelection();
             return;
         }
