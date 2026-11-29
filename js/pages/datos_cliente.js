@@ -310,6 +310,7 @@ function initAdminPOS() {
   const isMobile = () => window.innerWidth <= 768;
 
   function openNewClientBottomSheet() {
+    closeExistingClientBottomSheet(false);
     const backdrop = document.getElementById("pos-sheet-backdrop");
     if (backdrop) backdrop.classList.add("active");
     newForm.classList.remove("hidden");
@@ -324,9 +325,13 @@ function initAdminPOS() {
 
   function closeNewClientBottomSheet(restorePrevious = true) {
     const backdrop = document.getElementById("pos-sheet-backdrop");
-    if (backdrop) backdrop.classList.remove("active");
+    if (backdrop && !searchSection.classList.contains("sheet-open")) {
+      backdrop.classList.remove("active");
+    }
     newForm.classList.remove("sheet-open");
-    document.body.style.overflow = "";
+    if (!searchSection.classList.contains("sheet-open")) {
+      document.body.style.overflow = "";
+    }
 
     setTimeout(() => {
       if (isMobile() && !newForm.classList.contains("sheet-open")) {
@@ -336,10 +341,56 @@ function initAdminPOS() {
 
     if (restorePrevious && isMobile()) {
       if (selectedClient && !selectedClient.name?.includes("Venta rápida") && !selectedClient.name?.includes("Venta rapida")) {
-        activarModoExistente();
+        activarModoExistente({ openSheet: false });
       } else {
         activarModoRapida();
       }
+    }
+  }
+
+  function openExistingClientBottomSheet() {
+    if (!searchSection) return;
+    closeNewClientBottomSheet(false);
+    const backdrop = document.getElementById("pos-sheet-backdrop");
+    if (backdrop) backdrop.classList.add("active");
+    searchSection.classList.remove("hidden");
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        searchSection.classList.add("sheet-open");
+      });
+    });
+    document.body.style.overflow = "hidden";
+    if (searchInput) searchInput.value = "";
+    buscarClientes("");
+    setTimeout(() => {
+      searchInput?.focus();
+    }, 280);
+  }
+
+  function closeExistingClientBottomSheet(restoreIfEmpty = true) {
+    if (!searchSection) return;
+    searchSection.classList.remove("sheet-open");
+    searchSection.style.transform = "";
+    const backdrop = document.getElementById("pos-sheet-backdrop");
+    if (backdrop && !newForm.classList.contains("sheet-open")) {
+      backdrop.classList.remove("active");
+    }
+    if (!newForm.classList.contains("sheet-open")) {
+      document.body.style.overflow = "";
+    }
+    setTimeout(() => {
+      if (!searchSection.classList.contains("sheet-open")) {
+        searchSection.classList.add("hidden");
+      }
+    }, 280);
+
+    const hasRealClient = Boolean(
+      selectedClient &&
+      selectedClient.name &&
+      !selectedClient.name.toLowerCase().includes("venta")
+    );
+    if (restoreIfEmpty && !hasRealClient) {
+      activarModoRapida();
     }
   }
 
@@ -359,6 +410,7 @@ function initAdminPOS() {
   }
 
   function activarModoNuevo() {
+    closeExistingClientBottomSheet(false);
     btnNuevo.classList.add("active");
     btnExistente.classList.remove("active");
     btnRapida.classList.remove("active");
@@ -377,38 +429,39 @@ function initAdminPOS() {
     }
   }
 
-  function activarModoExistente() {
+  function activarModoExistente({ openSheet = true } = {}) {
     closeNewClientBottomSheet(false);
     btnExistente.classList.add("active");
     btnNuevo.classList.remove("active");
     btnRapida.classList.remove("active");
     newForm.classList.add("hidden");
-    if (!selectedClient || selectedClient.name?.includes("Venta")) {
-      searchSection.classList.remove("hidden");
-      searchInput.focus();
-      createBtn.classList.add("hidden");
-      if (createBtnOriginal) createBtnOriginal.classList.add("hidden");
-      if (selectedEl) selectedEl.classList.add("hidden");
-      continuarBtn.classList.add("hidden");
-      updateBtnExistenteLabel(null);
-    } else {
-      searchSection.classList.add("hidden");
-      createBtn.classList.add("hidden");
-      if (createBtnOriginal) createBtnOriginal.classList.add("hidden");
+    createBtn.classList.add("hidden");
+    if (createBtnOriginal) createBtnOriginal.classList.add("hidden");
+
+    const hasRealClient = Boolean(selectedClient && !selectedClient.name?.toLowerCase().includes("venta"));
+    if (hasRealClient) {
       if (selectedEl) selectedEl.classList.remove("hidden");
       continuarBtn.classList.remove("hidden");
       updateBtnExistenteLabel(selectedClient.name);
+    } else {
+      if (selectedEl) selectedEl.classList.add("hidden");
+      continuarBtn.classList.add("hidden");
+      updateBtnExistenteLabel(null);
+    }
+
+    if (openSheet) {
+      openExistingClientBottomSheet();
     }
   }
 
   function activarModoRapida() {
     closeNewClientBottomSheet(false);
+    closeExistingClientBottomSheet(false);
     btnRapida.classList.add("active");
     btnNuevo.classList.remove("active");
     btnExistente.classList.remove("active");
     updateBtnExistenteLabel(null);
     newForm.classList.add("hidden");
-    searchSection.classList.add("hidden");
     if (selectedEl) selectedEl.classList.add("hidden");
     createBtn.classList.add("hidden");
     if (createBtnOriginal) createBtnOriginal.classList.add("hidden");
@@ -421,24 +474,61 @@ function initAdminPOS() {
 
   btnRapida.onclick = activarModoRapida;
   btnNuevo.onclick = activarModoNuevo;
-  btnExistente.onclick = activarModoExistente;
+  btnExistente.onclick = () => activarModoExistente({ openSheet: true });
 
-  // Listeners para Bottom Sheet en móvil
+  // Listeners para Bottom Sheets en POS
   const closeBtn = document.getElementById("pos-sheet-close-btn");
   if (closeBtn) {
     closeBtn.addEventListener("click", () => closeNewClientBottomSheet(true));
   }
 
+  const closeSearchBtn = document.getElementById("pos-search-sheet-close-btn");
+  if (closeSearchBtn) {
+    closeSearchBtn.addEventListener("click", () => closeExistingClientBottomSheet(true));
+  }
+
   const sheetBackdrop = document.getElementById("pos-sheet-backdrop");
   if (sheetBackdrop) {
-    sheetBackdrop.addEventListener("click", () => closeNewClientBottomSheet(true));
+    sheetBackdrop.addEventListener("click", () => {
+      if (newForm.classList.contains("sheet-open")) closeNewClientBottomSheet(true);
+      if (searchSection.classList.contains("sheet-open")) closeExistingClientBottomSheet(true);
+    });
   }
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && newForm.classList.contains("sheet-open")) {
-      closeNewClientBottomSheet(true);
+    if (e.key === "Escape") {
+      if (newForm.classList.contains("sheet-open")) closeNewClientBottomSheet(true);
+      if (searchSection.classList.contains("sheet-open")) closeExistingClientBottomSheet(true);
     }
   });
+
+  // Swipe táctil para cerrar Bottom Sheet "Cliente existente"
+  const searchHandle = document.getElementById("pos-search-sheet-handle");
+  if (searchHandle && searchSection) {
+    let searchStartY = 0;
+    let searchDeltaY = 0;
+    searchHandle.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1) return;
+      searchStartY = e.touches[0].clientY;
+      searchDeltaY = 0;
+    }, { passive: true });
+    searchHandle.addEventListener("touchmove", (e) => {
+      if (e.touches.length !== 1) return;
+      const dy = e.touches[0].clientY - searchStartY;
+      if (dy > 0) {
+        searchDeltaY = dy;
+        searchSection.style.transform = `translateY(${dy}px)`;
+      }
+    }, { passive: true });
+    searchHandle.addEventListener("touchend", () => {
+      if (searchDeltaY > 80) {
+        closeExistingClientBottomSheet(true);
+      } else {
+        searchSection.style.transform = "";
+      }
+      searchDeltaY = 0;
+    }, { passive: true });
+  }
 
   // Soporte de arrastre táctil para el bottom sheet
   let startY = 0;
@@ -470,9 +560,12 @@ function initAdminPOS() {
 
   window.addEventListener("resize", () => {
     if (!isMobile()) {
-      document.body.style.overflow = "";
-      const backdrop = document.getElementById("pos-sheet-backdrop");
-      if (backdrop) backdrop.classList.remove("active");
+      const existingOpen = searchSection?.classList.contains("sheet-open");
+      if (!existingOpen) {
+        document.body.style.overflow = "";
+        const backdrop = document.getElementById("pos-sheet-backdrop");
+        if (backdrop) backdrop.classList.remove("active");
+      }
       newForm.classList.remove("sheet-open");
       newForm.style.transform = "";
       if (btnNuevo.classList.contains("active")) {
@@ -528,46 +621,52 @@ function initAdminPOS() {
     }
   });
 
+  let latestSearchSeq = 0;
+
   searchInput.addEventListener("input", () => {
     clearTimeout(searchTimer);
     const q = searchInput.value.trim();
-    if (!q) {
-      resultsEl.classList.add("hidden");
-      return;
-    }
-    searchTimer = setTimeout(() => buscarClientes(q), 250);
+    searchTimer = setTimeout(() => buscarClientes(q), 220);
   });
 
-  searchInput.addEventListener("focus", () => {
-    const q = searchInput.value.trim();
-    if (q) {
-      buscarClientes(q);
-    }
-  });
+  function isSyntheticPosEmail(email) {
+    const e = String(email || "").trim().toLowerCase();
+    return !e || e.startsWith("pos_") || e.includes("@pos.cafecortero.com");
+  }
 
-  document.addEventListener("click", (e) => {
-    if (!e.target.closest(".pos-search-box") && !e.target.closest("#pos-btn-existente")) {
-      resultsEl.classList.add("hidden");
-      if (selectedClient && !selectedClient.name?.includes("Venta")) {
-        searchSection.classList.add("hidden");
-      }
-    }
-  });
+  function escapeClientHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
 
   async function buscarClientes(query) {
     const sb = window.supabaseClient;
-    const q = (query || "").toLowerCase().trim();
-    if (!q) {
-      resultsEl.classList.add("hidden");
-      return;
+    const q = (query || "").trim();
+    const seq = ++latestSearchSeq;
+
+    if (resultsEl) {
+      resultsEl.innerHTML = `<div class="pos-no-results">Cargando clientes...</div>`;
+      resultsEl.classList.remove("hidden");
     }
 
     try {
-      const { data, error } = await sb
+      let req = sb
         .from("users")
         .select("id, name, email, phone, rol")
-        .or(`name.ilike.%${q}%,phone.ilike.%${q}%`)
         .neq("rol", "admin");
+
+      if (q) {
+        const cleanQ = q.replace(/,/g, " ");
+        req = req.or(`name.ilike.%${cleanQ}%,phone.ilike.%${cleanQ}%`).limit(40);
+      } else {
+        req = req.order("created_at", { ascending: false }).limit(40);
+      }
+
+      const { data, error } = await req;
+      if (seq !== latestSearchSeq) return;
 
       if (!error && Array.isArray(data)) {
         renderResults(data);
@@ -575,6 +674,7 @@ function initAdminPOS() {
         renderResults([]);
       }
     } catch (err) {
+      if (seq !== latestSearchSeq) return;
       console.warn("Aviso al consultar clientes en BD:", err);
       renderResults([]);
     }
@@ -593,11 +693,17 @@ function initAdminPOS() {
     users.forEach(u => {
       const div = document.createElement("div");
       div.className = "pos-search-result-item";
+      const safeName = escapeClientHtml(u.name || "Sin nombre");
+      const initial = (u.name || "C").trim().charAt(0).toUpperCase().replace(/[^A-Z0-9ÁÉÍÓÚÑ]/g, "") || "C";
+      const isPos = isSyntheticPosEmail(u.email);
+      const subtitle = u.phone || (!isPos ? u.email : "Sin teléfono");
       div.innerHTML = `
-        <span class="material-symbols-outlined result-icon">person</span>
-        <div>
-          <div class="result-name">${u.name || "Sin nombre"}</div>
+        <div class="pos-result-avatar">${escapeClientHtml(initial)}</div>
+        <div class="pos-result-texts">
+          <div class="result-name">${safeName}</div>
+          <div class="result-detail">${escapeClientHtml(subtitle)}</div>
         </div>
+        <span class="pos-result-badge ${isPos ? "badge-mostrador" : "badge-web"}">${isPos ? "MOSTRADOR" : "WEB"}</span>
       `;
       div.onclick = () => seleccionarCliente(u);
       resultsEl.appendChild(div);
@@ -615,8 +721,7 @@ function initAdminPOS() {
         email: user.email
       }));
     } catch (_) {}
-    resultsEl.classList.add("hidden");
-    searchSection.classList.add("hidden");
+    closeExistingClientBottomSheet(false);
     newForm.classList.add("hidden");
     searchInput.value = "";
     createBtn.classList.add("hidden");

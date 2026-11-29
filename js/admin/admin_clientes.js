@@ -8,41 +8,41 @@ const initAdminClientes = () => {
     const tplCard = document.getElementById("tpl-customer-card");
 
     const badgeTodos = document.getElementById("nav-badge-todos");
+    const badgeWeb = document.getElementById("nav-badge-web");
+    const badgeMostrador = document.getElementById("nav-badge-mostrador");
     const badgeStaff = document.getElementById("nav-badge-staff");
 
     // Selectores de Detalle
     const cPhotoWrapper = document.getElementById("c-photo-wrapper");
     const cName = document.getElementById("c-name");
     const cDetailBadge = document.getElementById("c-detail-badge");
-    const cPhoneSub = document.getElementById("c-phone-sub");
     const cTotalSpent = document.getElementById("c-total-spent");
     const cTotalOrders = document.getElementById("c-total-orders");
     const cAvgTicket = document.getElementById("c-avg-ticket");
     const cRegDate = document.getElementById("c-reg-date");
     const btnPersonMore = document.getElementById("btnPersonMore");
     const btnCloseDetailSheet = document.getElementById("btnCloseDetailSheet");
+    const tabBtnActivity = document.getElementById("tab-btn-activity");
+    const tabBtnPermissions = document.getElementById("tab-btn-permissions");
+    const tabPanelActivity = document.getElementById("tab-panel-activity");
+    const tabPanelPermissions = document.getElementById("tab-panel-permissions");
     const historyList = document.getElementById("history-list");
     const btnVerTodoHistory = document.getElementById("btn-ver-todo-history");
     const btnNewSaleForClient = document.getElementById("btnNewSaleForClient");
     const btnNewSaleText = document.getElementById("btn-new-sale-text");
 
-    // Bottom Sheets: Acciones y Acceso de la cuenta
+    // Bottom Sheet Acciones + Tab Datos y permisos
     const modalActions = document.getElementById("modal-actions");
     const optWhatsApp = document.getElementById("opt-whatsapp");
     const optCall = document.getElementById("opt-call");
     const optEmail = document.getElementById("opt-email");
     const optPush = document.getElementById("opt-push");
-    const optAccountAccess = document.getElementById("opt-account-access");
     const actWhatsappSub = document.getElementById("act-whatsapp-sub");
     const actCallSub = document.getElementById("act-call-sub");
     const actEmailSub = document.getElementById("act-email-sub");
-    const actAccountSub = document.getElementById("act-account-sub");
 
-    const modalAccountAccess = document.getElementById("modal-account-access");
-    const closeAccountAccess = document.getElementById("close-account-access");
-    const accAvatar = document.getElementById("acc-avatar");
-    const accName = document.getElementById("acc-name");
     const accEmail = document.getElementById("acc-email");
+    const uRoleText = document.getElementById("u-role-text");
     const uRoleSelect = document.getElementById("u-role-select");
     const uRoleDropdown = document.getElementById("u-role-dropdown");
     const uRoleTrigger = document.getElementById("u-role-trigger");
@@ -51,10 +51,22 @@ const initAdminClientes = () => {
     const uPhoneText = document.getElementById("u-phone-text");
     const uAddressText = document.getElementById("u-address-text");
     const uCreatedAt = document.getElementById("u-created-at");
+    const uAccessPosBox = document.getElementById("u-access-pos-box");
+    const uAccessWebBox = document.getElementById("u-access-web-box");
+    const btnCreateAccess = document.getElementById("btnCreateAccess");
+    const btnEditClientData = document.getElementById("btnEditClientData");
     const uStatusToggle = document.getElementById("u-status-toggle");
     const uStatusLabel = document.getElementById("u-status-label");
     const btnResetPass = document.getElementById("btnResetPass");
     const btnSaveChanges = document.getElementById("btnSaveChanges");
+
+    const modalEditClient = document.getElementById("modal-edit-client");
+    const closeEditClient = document.getElementById("close-edit-client");
+    const editClientModalTitle = document.getElementById("edit-client-modal-title");
+    const editCName = document.getElementById("edit-c-name");
+    const editCEmail = document.getElementById("edit-c-email");
+    const editCPhone = document.getElementById("edit-c-phone");
+    const editCCountry = document.getElementById("edit-c-country");
 
     // Filtro período Admin
     const adminPeriodoFilter = document.getElementById("admin-periodo-filter");
@@ -168,7 +180,10 @@ const initAdminClientes = () => {
         if (!dateStr) return "—";
         const d = new Date(dateStr);
         if (Number.isNaN(d.getTime())) return "—";
-        return d.toLocaleDateString("es-HN", { day: "2-digit", month: "short", year: "numeric" }).replace(".", "");
+        return d
+            .toLocaleDateString("es-HN", { day: "2-digit", month: "short", year: "numeric" })
+            .replace(/\s+de\s+/gi, " ")
+            .replace(/\./g, "");
     }
 
     function getOrderStatusMeta(status) {
@@ -436,9 +451,13 @@ const initAdminClientes = () => {
 
     function refreshNavCounters() {
         const totalTodos = allCustomers.length;
+        const totalWeb = allCustomers.filter(c => (c.personKind || getPersonKind(c)) === "web").length;
+        const totalMostrador = allCustomers.filter(c => (c.personKind || getPersonKind(c)) === "mostrador").length;
         const totalStaff = allCustomers.filter(c => isStaffPerson(c)).length;
 
         updateNavBadge(badgeTodos, totalTodos);
+        updateNavBadge(badgeWeb, totalWeb);
+        updateNavBadge(badgeMostrador, totalMostrador);
         updateNavBadge(badgeStaff, totalStaff);
     }
 
@@ -577,7 +596,7 @@ const initAdminClientes = () => {
     const setRoleDropdownValue = (val) => {
         const normalized = val === "admin" ? "admin" : "cliente";
         if (uRoleSelect) uRoleSelect.value = normalized;
-        if (uRoleDisplay) uRoleDisplay.textContent = normalized === "admin" ? "Administrador" : "Usuario";
+        if (uRoleDisplay) uRoleDisplay.textContent = normalized === "admin" ? "Administrador" : "Cliente";
         uRoleMenu?.querySelectorAll(".m3-dropdown-option").forEach(opt => {
             const isSel = opt.dataset.value === normalized;
             opt.classList.toggle("selected", isSel);
@@ -587,21 +606,41 @@ const initAdminClientes = () => {
 
     const closeModalSheet = (overlay) => {
         if (!overlay) return;
-        if (overlay === modalAccountAccess) closeRoleDropdown();
+        if (overlay === modalEditClient) closeRoleDropdown();
         overlay.classList.remove("active");
         setTimeout(() => overlay.classList.add("hidden"), 280);
     };
 
+    const setActiveDetailTab = (tabName = "activity") => {
+        const isPerms = tabName === "permissions";
+
+        tabBtnActivity?.classList.toggle("active", !isPerms);
+        tabBtnActivity?.setAttribute("aria-selected", String(!isPerms));
+        tabBtnPermissions?.classList.toggle("active", isPerms);
+        tabBtnPermissions?.setAttribute("aria-selected", String(isPerms));
+
+        tabPanelActivity?.classList.toggle("hidden", isPerms);
+        tabPanelPermissions?.classList.toggle("hidden", !isPerms);
+
+        btnNewSaleForClient?.classList.toggle("hidden", isPerms);
+        btnEditClientData?.classList.toggle("hidden", !isPerms);
+
+        if (!isPerms) closeRoleDropdown();
+        const scrollEl = customerDetail?.querySelector(".person-sheet-scroll");
+        if (scrollEl) scrollEl.scrollTop = 0;
+    };
+
     const populateSecurityPane = (customer) => {
-        const initial = (customer.name || "C").trim().charAt(0).toUpperCase() || "C";
-        if (accAvatar) accAvatar.textContent = initial;
-        if (accName) accName.textContent = customer.name || "Sin nombre";
+        const isAdminRole = isStaffPerson(customer);
+        if (uRoleText) {
+            uRoleText.textContent = isAdminRole ? "Administrador" : "Cliente";
+        }
         if (accEmail) {
             accEmail.textContent = isSyntheticPosEmail(customer.email)
                 ? "Sin correo (mostrador)"
                 : customer.email;
         }
-        setRoleDropdownValue(customer.rol === "admin" ? "admin" : "cliente");
+        setRoleDropdownValue(isAdminRole ? "admin" : "cliente");
         closeRoleDropdown();
         if (uPhoneText) {
             uPhoneText.textContent = getPersonPhone(customer) || "No registrado";
@@ -611,24 +650,53 @@ const initAdminClientes = () => {
         }
         if (uCreatedAt) {
             uCreatedAt.textContent = customer.created_at
-                ? new Date(customer.created_at).toLocaleDateString("es-HN", { day: "numeric", month: "numeric", year: "numeric" })
+                ? new Date(customer.created_at)
+                    .toLocaleDateString("es-HN", { day: "2-digit", month: "short", year: "numeric" })
+                    .replace(/\./g, "")
                 : "—";
         }
         const isActive = customer.status !== "inactivo";
         if (uStatusToggle) uStatusToggle.checked = isActive;
         if (uStatusLabel) uStatusLabel.textContent = isActive ? "ACTIVO" : "INACTIVO";
 
+        const noRealEmail = isSyntheticPosEmail(customer.email);
+        uAccessPosBox?.classList.toggle("hidden", !noRealEmail);
+        uAccessWebBox?.classList.toggle("hidden", noRealEmail);
         if (btnResetPass) {
-            const noRealEmail = isSyntheticPosEmail(customer.email);
             btnResetPass.disabled = noRealEmail;
         }
     };
 
-    const selectCustomer = async (customer) => {
+    const openEditClientModal = ({ focusEmail = false } = {}) => {
+        const customer = allCustomers.find(c => c.id === selectedCustomerId);
+        if (!customer) return;
+
+        if (editClientModalTitle) {
+            editClientModalTitle.textContent = focusEmail ? "Agregar correo y crear acceso" : "Editar datos";
+        }
+        if (editCName) editCName.value = customer.name || "";
+        if (editCEmail) {
+            editCEmail.value = isSyntheticPosEmail(customer.email) ? "" : (customer.email || "");
+        }
+        if (editCPhone) editCPhone.value = getPersonPhone(customer) || "";
+        if (editCCountry) editCCountry.value = customer.country || "Honduras";
+        setRoleDropdownValue(isStaffPerson(customer) ? "admin" : "cliente");
+        closeRoleDropdown();
+
+        openModalSheet(modalEditClient);
+        if (focusEmail && editCEmail) {
+            setTimeout(() => editCEmail.focus(), 220);
+        }
+    };
+
+    const selectCustomer = async (customer, { keepTab = false } = {}) => {
         window.__selectCustomer = selectCustomer;
         window.__selectUser = selectCustomer;
         selectedCustomerId = customer.id;
         showAllHistory = false;
+        if (!keepTab) {
+            setActiveDetailTab("activity");
+        }
 
         try {
             const url = new URL(window.location);
@@ -647,8 +715,9 @@ const initAdminClientes = () => {
         if (detailScrollEl) detailScrollEl.style.opacity = "0.65";
 
         const initial = (customer.name || "C").trim().charAt(0).toUpperCase().replace(/[^A-Z0-9ÁÉÍÓÚÑ]/g, "") || "C";
+        const hasRealPhoto = customer.photo_url && !String(customer.photo_url).includes("avatar-default");
         if (cPhotoWrapper) {
-            cPhotoWrapper.innerHTML = customer.photo_url
+            cPhotoWrapper.innerHTML = hasRealPhoto
                 ? `<img src="${customer.photo_url}" class="profile-img" alt="${customer.name || ""}" onerror="this.outerHTML='<span>${initial}</span>'">`
                 : `<span>${initial}</span>`;
         }
@@ -662,16 +731,13 @@ const initAdminClientes = () => {
             cDetailBadge.textContent = badge.label;
             cDetailBadge.className = `persona-badge ${badge.cls}`;
         }
-        if (cPhoneSub) {
-            cPhoneSub.textContent = getPersonPhone(customer) || (!isSyntheticPosEmail(customer.email) ? customer.email : "Sin teléfono");
-        }
         if (cRegDate) {
             cRegDate.textContent = formatShortMonthYear(customer.created_at);
         }
 
         const firstName = (customer.name || "cliente").trim().split(/\s+/)[0];
         if (btnNewSaleText) {
-            btnNewSaleText.textContent = `Nueva venta para ${firstName}`;
+            btnNewSaleText.textContent = `Vender a ${firstName}`;
         }
 
         if (adminPeriodoFilter) adminPeriodoFilter.classList.toggle("hidden", !isAdmin);
@@ -727,16 +793,18 @@ const initAdminClientes = () => {
         if (!historyList) return;
         historyList.innerHTML = "";
 
-        if (btnVerTodoHistory) {
-            btnVerTodoHistory.classList.add("hidden");
-        }
-
         if (items.length === 0) {
+            if (btnVerTodoHistory) btnVerTodoHistory.classList.add("hidden");
             historyList.innerHTML = `<div style="text-align:center; padding: 28px 12px; color: #6B6B6B; font-size: 13px;">Sin historial registrado</div>`;
             return;
         }
 
-        const visibleItems = items;
+        if (btnVerTodoHistory) {
+            btnVerTodoHistory.classList.remove("hidden");
+            btnVerTodoHistory.textContent = (items.length > 3 && showAllHistory) ? "Ver menos" : "Ver todo";
+        }
+
+        const visibleItems = (items.length > 3 && !showAllHistory) ? items.slice(0, 3) : items;
         visibleItems.forEach(item => {
             const row = document.createElement("div");
             row.className = "person-order-row";
@@ -830,7 +898,16 @@ const initAdminClientes = () => {
     btnCloseDetailSheet?.addEventListener("click", backToList);
     attachSwipeClose(customerDetail, backToList);
     attachSwipeClose(modalActions, () => closeModalSheet(modalActions));
-    attachSwipeClose(modalAccountAccess, () => closeModalSheet(modalAccountAccess));
+    attachSwipeClose(modalEditClient, () => closeModalSheet(modalEditClient));
+
+    tabBtnActivity?.addEventListener("click", () => setActiveDetailTab("activity"));
+    tabBtnPermissions?.addEventListener("click", () => setActiveDetailTab("permissions"));
+    btnEditClientData?.addEventListener("click", () => openEditClientModal({ focusEmail: false }));
+    btnCreateAccess?.addEventListener("click", () => openEditClientModal({ focusEmail: true }));
+    closeEditClient?.addEventListener("click", () => closeModalSheet(modalEditClient));
+    modalEditClient?.addEventListener("click", (e) => {
+        if (e.target === modalEditClient) closeModalSheet(modalEditClient);
+    });
 
     uRoleTrigger?.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -855,10 +932,14 @@ const initAdminClientes = () => {
     });
 
     btnVerTodoHistory?.addEventListener("click", () => {
-        showAllHistory = !showAllHistory;
         const customer = allCustomers.find(c => c.id === selectedCustomerId);
-        if (customer) {
-            renderHistory(customer.fetchedOrders || [], isStaffPerson(customer));
+        if (!customer) return;
+        const ordersArr = customer.fetchedOrders || [];
+        if (ordersArr.length > 3) {
+            showAllHistory = !showAllHistory;
+            renderHistory(ordersArr, isStaffPerson(customer));
+        } else if (customer.name) {
+            window.location.href = `/pages/admin/admin-pedidos.html?q=${encodeURIComponent(customer.name)}`;
         }
     });
 
@@ -1027,7 +1108,6 @@ const initAdminClientes = () => {
 
         const phone = getPersonPhone(customer);
         const hasRealEmail = !isSyntheticPosEmail(customer.email);
-        const isInactive = customer.status === "inactivo";
 
         if (actWhatsappSub) actWhatsappSub.textContent = phone || "Sin teléfono registrado";
         if (actCallSub) actCallSub.textContent = phone || "Sin teléfono registrado";
@@ -1036,16 +1116,6 @@ const initAdminClientes = () => {
         optPush?.classList.toggle("hidden", !hasRealEmail);
         if (hasRealEmail && actEmailSub) {
             actEmailSub.textContent = customer.email;
-        }
-
-        if (actAccountSub) {
-            if (!hasRealEmail) {
-                actAccountSub.textContent = "Sin cuenta · crear acceso";
-            } else {
-                const roleLabel = isStaffPerson(customer) ? "Administrador" : "Usuario";
-                const statusTxt = isInactive ? "Inactivo" : "Activo";
-                actAccountSub.textContent = `${roleLabel} · ${statusTxt}`;
-            }
         }
 
         openModalSheet(modalActions);
@@ -1067,23 +1137,39 @@ const initAdminClientes = () => {
         window.location.href = `tel:${phone.replace(/\s+/g, "")}`;
     });
 
-    optAccountAccess?.addEventListener("click", () => {
+    // 9. SEGURIDAD Y PERMISOS
+    uStatusToggle?.addEventListener("change", async (e) => {
         const customer = allCustomers.find(c => c.id === selectedCustomerId);
         if (!customer) return;
-        populateSecurityPane(customer);
-        closeModalSheet(modalActions);
-        setTimeout(() => openModalSheet(modalAccountAccess), 120);
-    });
 
-    closeAccountAccess?.addEventListener("click", () => closeModalSheet(modalAccountAccess));
-    modalAccountAccess?.addEventListener("click", (e) => {
-        if (e.target === modalAccountAccess) closeModalSheet(modalAccountAccess);
-    });
+        const nextChecked = Boolean(e.target.checked);
+        const newStatus = nextChecked ? "activo" : "inactivo";
+        const ok = await showActionConfirm(
+            `¿Deseas ${nextChecked ? "activar" : "desactivar"} la cuenta de <b>${customer.name || "esta persona"}</b>?`
+        );
 
-    // 9. SEGURIDAD Y PERMISOS
-    uStatusToggle?.addEventListener("change", (e) => {
-        if (uStatusLabel) {
-            uStatusLabel.textContent = e.target.checked ? "ACTIVO" : "INACTIVO";
+        if (!ok) {
+            uStatusToggle.checked = !nextChecked;
+            if (uStatusLabel) uStatusLabel.textContent = !nextChecked ? "ACTIVO" : "INACTIVO";
+            return;
+        }
+
+        try {
+            const { error } = await window.supabase
+                .from("users")
+                .update({ status: newStatus })
+                .eq("id", customer.id);
+
+            if (error) throw error;
+
+            customer.status = newStatus;
+            if (uStatusLabel) uStatusLabel.textContent = nextChecked ? "ACTIVO" : "INACTIVO";
+            showSnack(`Estado de la cuenta actualizado a ${newStatus}`, "success");
+        } catch (err) {
+            console.error("Error actualizando estado:", err);
+            uStatusToggle.checked = !nextChecked;
+            if (uStatusLabel) uStatusLabel.textContent = !nextChecked ? "ACTIVO" : "INACTIVO";
+            showSnack("No se pudo actualizar el estado", "error");
         }
     });
 
@@ -1091,32 +1177,62 @@ const initAdminClientes = () => {
         const customer = allCustomers.find(c => c.id === selectedCustomerId);
         if (!customer) return;
 
+        const nameVal = editCName?.value.trim() || "";
+        const emailVal = editCEmail?.value.trim() || "";
+        const phoneVal = editCPhone?.value.trim() || "";
+        const countryVal = editCCountry?.value.trim() || "Honduras";
+
+        if (!nameVal) {
+            showSnack("El nombre es obligatorio", "error");
+            editCName?.focus();
+            return;
+        }
+        if (emailVal && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+            showSnack("Ingresa un correo electrónico válido", "error");
+            editCEmail?.focus();
+            return;
+        }
+
         const chosen = uRoleSelect?.value || "cliente";
         const newRol = chosen === "admin"
             ? "admin"
             : (customer.rol === "admin" ? "cliente" : (customer.rol || "cliente"));
-        const newStatus = uStatusToggle?.checked ? "activo" : "inactivo";
 
-        const ok = await showActionConfirm(`¿Deseas actualizar la configuración de <b>${customer.name || "esta persona"}</b>?`);
+        const ok = await showActionConfirm(`¿Deseas actualizar los datos de <b>${nameVal}</b>?`);
         if (!ok) return;
+
+        const payload = {
+            name: nameVal,
+            phone: phoneVal || null,
+            country: countryVal,
+            rol: newRol
+        };
+        const currentEmail = String(customer.email || "").trim().toLowerCase();
+        if (emailVal && emailVal.toLowerCase() !== currentEmail) {
+            payload.email = emailVal;
+        }
 
         try {
             const { error } = await window.supabase
                 .from("users")
-                .update({ rol: newRol, status: newStatus })
+                .update(payload)
                 .eq("id", customer.id);
 
             if (error) throw error;
 
+            customer.name = nameVal;
+            customer.phone = phoneVal;
+            customer.displayPhone = phoneVal || getPersonPhone(customer);
+            customer.country = countryVal;
             customer.rol = newRol;
-            customer.status = newStatus;
+            if (payload.email) customer.email = payload.email;
             customer.personKind = getPersonKind(customer);
 
+            closeModalSheet(modalEditClient);
             refreshNavCounters();
             applyFiltersAndRender();
-            selectCustomer(customer);
-            closeModalSheet(modalAccountAccess);
-            showSnack(`Configuración de ${customer.name || "la cuenta"} actualizada`, "success");
+            selectCustomer(customer, { keepTab: true });
+            showSnack(`Datos de ${customer.name || "la cuenta"} actualizados`, "success");
         } catch (err) {
             console.error("Error guardando cambios:", err);
             showSnack("Error al actualizar usuario", "error");
@@ -1314,8 +1430,8 @@ const initAdminClientes = () => {
             closeModalSheet(modalPush);
             return;
         }
-        if (modalAccountAccess?.classList.contains("active")) {
-            closeModalSheet(modalAccountAccess);
+        if (modalEditClient?.classList.contains("active")) {
+            closeModalSheet(modalEditClient);
             return;
         }
         if (modalActions?.classList.contains("active")) {

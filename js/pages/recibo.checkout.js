@@ -625,6 +625,18 @@ async function enviarPedido() {
     if (order?.id) {
       sessionStorage.setItem("order_channel_" + order.id, isVentaRapida ? "venta_rapida" : (isPOS ? "pos" : "web"));
       sessionStorage.setItem("last_completed_order", order.id);
+      if (window.CorteroOrderBadges?.markOrderUnseenLocal) {
+        window.CorteroOrderBadges.markOrderUnseenLocal(order.id);
+      } else {
+        try {
+          const pending = JSON.parse(localStorage.getItem("cortero_pending_unseen_orders") || "[]");
+          const list = Array.isArray(pending) ? pending.map(String) : [];
+          if (!list.includes(String(order.id))) {
+            list.push(String(order.id));
+            localStorage.setItem("cortero_pending_unseen_orders", JSON.stringify(list.slice(-100)));
+          }
+        } catch (_) {}
+      }
     }
 
     if (error || !order) {

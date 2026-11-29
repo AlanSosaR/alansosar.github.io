@@ -7,34 +7,24 @@
 (function () {
   'use strict';
 
-  // PRECIOS POR LIBRA (Lempiras)
-  const PRICING = {
-    trillado: 3.00,
-    tostado: 7.00,
-    molido: 3.00
-  };
-
   // CATÁLOGO OFICIAL DE SERVICIOS EN SUPABASE (UUIDs de la tabla products)
   const SERVICE_CATALOG = {
     trillado: {
       id: '00000000-0000-4000-8000-000000000001',
       baseName: 'Servicio de Trillado',
       img: '/imagenes/clasificacion.png',
-      price: 3.00,
       grind: 'En grano'
     },
     tostado: {
       id: '00000000-0000-4000-8000-000000000002',
       baseName: 'Servicio de Tostado',
       img: '/imagenes/machine.png',
-      price: 7.00,
       grind: 'En grano'
     },
     molido: {
       id: '00000000-0000-4000-8000-000000000003',
       baseName: 'Servicio de Molido',
       img: '/imagenes/smart-factory.png',
-      price: 3.00,
       grind: 'Molido'
     }
   };
@@ -43,7 +33,7 @@
   const state = {
     services: {
       trillado: false,
-      tostado: true,   // Activo por defecto
+      tostado: false,
       molido: false
     },
     suboptions: {
@@ -59,6 +49,45 @@
      ========================================================================== */
   const $ = (id) => document.getElementById(id);
   const $$ = (sel) => document.querySelectorAll(sel);
+
+  async function loadServiceCatalog() {
+    const stages = Object.entries(SERVICE_CATALOG);
+    const status = $('maquila-catalog-status');
+    try {
+      const { data, error } = await window.supabaseClient
+        .from('products')
+        .select('id, name, description, price, image_url, status')
+        .in('id', stages.map(([, service]) => service.id));
+      if (error) throw error;
+
+      stages.forEach(([key, service]) => {
+        const row = data.find(product => product.id === service.id);
+        if (!row || row.status === 'inactivo' || row.price == null || !Number.isFinite(Number(row.price))) return;
+
+        service.available = true;
+        service.price = Number(row.price);
+        service.baseName = row.name || service.baseName;
+        service.img = row.image_url || service.img;
+
+        const card = $(`card-${key}`);
+        card.querySelector('.maquila-card-title').textContent = service.baseName;
+        card.querySelector('.maquila-price-chip').textContent = `${formatMoney(service.price)} / lb`;
+        if (row.description) card.querySelector('.maquila-card-desc').textContent = row.description;
+        card.hidden = false;
+      });
+
+      const defaultStage = SERVICE_CATALOG.tostado.available
+        ? 'tostado'
+        : stages.find(([, service]) => service.available)?.[0];
+      if (defaultStage) state.services[defaultStage] = true;
+      status.hidden = Boolean(defaultStage);
+      status.textContent = 'No hay servicios de maquila disponibles.';
+    } catch (error) {
+      console.error('Error al cargar los servicios de maquila', error);
+      status.textContent = 'No pudimos cargar los servicios de maquila.';
+    }
+    updateUI();
+  }
 
   function formatMoney(amount) {
     return `L ${Number(amount || 0).toFixed(2)}`;
@@ -93,19 +122,19 @@
     let ratePerLb = 0;
     const stages = [];
 
-    if (state.services.trillado) {
-      ratePerLb += PRICING.trillado;
-      stages.push('Trillado');
+    if (state.services.trillado && SERVICE_CATALOG.trillado.available) {
+      ratePerLb += SERVICE_CATALOG.trillado.price;
+      stages.push(SERVICE_CATALOG.trillado.baseName);
     }
 
-    if (state.services.tostado) {
-      ratePerLb += PRICING.tostado;
-      stages.push(`Tostado (${state.suboptions.tueste})`);
+    if (state.services.tostado && SERVICE_CATALOG.tostado.available) {
+      ratePerLb += SERVICE_CATALOG.tostado.price;
+      stages.push(`${SERVICE_CATALOG.tostado.baseName} (${state.suboptions.tueste})`);
     }
 
-    if (state.services.molido) {
-      ratePerLb += PRICING.molido;
-      stages.push(`Molido (${state.suboptions.molienda})`);
+    if (state.services.molido && SERVICE_CATALOG.molido.available) {
+      ratePerLb += SERVICE_CATALOG.molido.price;
+      stages.push(`${SERVICE_CATALOG.molido.baseName} (${state.suboptions.molienda})`);
     }
 
     const total = ratePerLb * state.pounds;
@@ -118,7 +147,11 @@
   }
 
   function updateUI() {
-    const { total, stagesText } = calculateTotal();
+    const { total, stages, stagesText } = calculateTotal();
+    ['bar-maquila-add', 'maquila-desktop-add-btn'].forEach(id => {
+      const button = $(id);
+      if (button) button.disabled = !stages.length;
+    });
 
     // 1. Selector de peso: valor y estado del botón menos
     const weightDisplay = $('weight-display');
@@ -223,7 +256,7 @@
 
       card.addEventListener('click', (e) => {
         // Evitar toggle si se clickea un chip de subopción directamente
-        if (e.target.closest('.maquila-chip')) return;
+        if (!SERVICE_CATALOG[key].available || e.target.closest('.maquila-chip')) return;
 
         const willBeActive = !state.services[key];
 
@@ -407,6 +440,7 @@
   }
 
   function handleMaquilaPrimaryAction() {
+    if (!calculateTotal().stages.length) return;
     if (isCurrentUserAdmin()) {
       addMaquilaToCart();
     } else {
@@ -423,7 +457,7 @@
     }
 
     const activeStagesList = Object.keys(state.services).filter(
-      (k) => state.services[k]
+      (k) => state.services[k] && SERVICE_CATALOG[k].available
     );
 
     // 1. Obtener carrito actual y limpiar IDs antiguos no-UUID si existieran
@@ -458,6 +492,8 @@
       if (existing) {
         existing.qty = Number(existing.qty || 0) + state.pounds;
         existing.presentation = `${existing.qty} lb`;
+        existing.price = meta.price;
+        existing.price_original = meta.price;
       } else {
         cart.push({
           product_id: meta.id,
@@ -565,6 +601,7 @@
     initCartButtons();
     initStickyBarObserver();
     updateUI();
+    loadServiceCatalog();
   }
 
   if (document.readyState === 'loading') {

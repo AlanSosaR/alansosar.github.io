@@ -2,6 +2,8 @@
    ADMIN — DETALLE DE PEDIDO (MIS PEDIDOS STYLE) | CAFÉ CORTERO
    ============================================================ */
 
+import { getActiveAdminId, markOrderSeen } from "/js/core/order-review-badges.js";
+
 console.log("🛠️ admin_pedido_detalle.js — INIT");
 
 (() => {
@@ -238,6 +240,7 @@ console.log("🛠️ admin_pedido_detalle.js — INIT");
             }
 
             renderOrderData(orderData);
+            markOrderSeen(sb, getActiveAdminId(), orderId);
         } catch (err) {
             console.error("❌ Error cargando el detalle del pedido:", err);
             openSnackbar("Error", "Ocurrió un error cargando los detalles del pedido.", () => history.back(), false);

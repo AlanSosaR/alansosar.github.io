@@ -3,6 +3,7 @@
 // =====================================================
 
 import { registerPushToken } from "./push.js";
+import { getUnseenOrderIds, syncUnseenOrders } from "./order-review-badges.js";
 
 let initialized = false;
 let ordersChannel = null;
@@ -165,6 +166,40 @@ function initWhatsAppBadge() {
     NOTIFICACIÓN ACTIVA (SOLO 1)
 ===================================================== */
 async function syncNotificationsUI(sb, authUser, role) {
+  if (role === "admin") {
+    const adminUnseenCount = getUnseenOrderIds(authUser.id).size;
+    const waCount = parseInt(localStorage.getItem("wa_notif_count") || "0", 10);
+    const { data: unreadPersonal } = await sb
+      .from("notifications")
+      .select("*")
+      .eq("user_id", authUser.id)
+      .eq("is_read", false)
+      .order("created_at", { ascending: false })
+      .limit(1);
+
+    const hasUnread = adminUnseenCount > 0 || waCount > 0 || Boolean(unreadPersonal?.length);
+    setGlobalBadge(hasUnread);
+
+    if (adminUnseenCount > 0) {
+      showNotificationUI({
+        title: unreadPersonal?.[0]?.title || "Pedidos por revisar",
+        message: `Tienes ${adminUnseenCount} ${adminUnseenCount === 1 ? "pedido o venta" : "pedidos y ventas"} por revisar.`,
+        created_at: unreadPersonal?.[0]?.created_at || new Date().toISOString(),
+        role
+      });
+    } else if (unreadPersonal?.length) {
+      showNotificationUI({
+        title: unreadPersonal[0].title || "Nueva notificación",
+        message: "Tienes pedidos pendientes de revisión.",
+        created_at: unreadPersonal[0].created_at,
+        role
+      });
+    } else {
+      hideAllNotificationUI();
+    }
+    return;
+  }
+
   let query = sb
     .from("notifications")
     .select("*")
@@ -172,13 +207,9 @@ async function syncNotificationsUI(sb, authUser, role) {
     .order("created_at", { ascending: false })
     .limit(1);
 
-  if (role === "admin") {
-    query = query.or(`user_id.eq.${authUser.id},user_id.is.null`);
-  } else {
-    query = query
-      .eq("user_id", authUser.id)
-      .in("type", ["order_status", "admin_alert"]);
-  }
+  query = query
+    .eq("user_id", authUser.id)
+    .in("type", ["order_status", "admin_alert"]);
 
   const { data } = await query;
 
@@ -192,10 +223,7 @@ async function syncNotificationsUI(sb, authUser, role) {
 
   showNotificationUI({
     title: data[0].title || "Nueva notificación",
-    message:
-      role === "admin"
-        ? "Tienes pedidos pendientes de revisión."
-        : "Tienes pedidos activos.",
+    message: "Tienes pedidos activos.",
     created_at: data[0].created_at,
     role
   });
@@ -221,10 +249,18 @@ async function markNotificationsAsRead(sb, userId, role) {
     }
 
     // UI inmediata
-    hideAllNotificationUI();
-    setGlobalBadge(false);
-    localStorage.setItem("wa_notif_count", "0");
-    window.setWaNotifCount?.(0);
+    if (role === "admin") {
+      const remainingUnseen = getUnseenOrderIds(userId).size;
+      if (remainingUnseen <= 0) hideAllNotificationUI();
+      localStorage.setItem("wa_notif_count", "0");
+      window.setWaNotifCount?.(0);
+      setGlobalBadge(remainingUnseen > 0);
+    } else {
+      hideAllNotificationUI();
+      setGlobalBadge(false);
+      localStorage.setItem("wa_notif_count", "0");
+      window.setWaNotifCount?.(0);
+    }
 
     console.log("✅ Notificaciones marcadas como leídas");
   } catch (err) {
@@ -238,7 +274,7 @@ async function markNotificationsAsRead(sb, userId, role) {
 async function syncAll(sb, authUser, role) {
   try {
     if (role === "admin") {
-      await syncAdminOrdersCount(sb);
+      await syncUnseenOrders(sb, authUser.id);
       setMyCount(0);
     } else {
       await syncMyOrdersCount(sb, authUser.id);
@@ -262,7 +298,12 @@ async function initRealtime(sb, authUser, role) {
     .on(
       "postgres_changes",
       { event: "*", schema: "public", table: "orders" },
-      () => syncAll(sb, authUser, role)
+      async () => {
+        await syncAll(sb, authUser, role);
+        if (role === "admin") {
+          document.dispatchEvent(new CustomEvent("orders:realtime-change"));
+        }
+      }
     )
     .subscribe();
 
@@ -276,11 +317,12 @@ async function initRealtime(sb, authUser, role) {
         table: "notifications",
         filter: role === "admin" ? undefined : `user_id=eq.${authUser.id}`
       },
-      (payload) => {
+      async (payload) => {
         if (role === "admin") {
           const newNotif = payload.new;
           if (newNotif && (!newNotif.user_id || newNotif.user_id === authUser.id)) {
-            syncNotificationsUI(sb, authUser, role);
+            await syncAll(sb, authUser, role);
+            document.dispatchEvent(new CustomEvent("orders:realtime-change"));
           }
         } else {
           syncNotificationsUI(sb, authUser, role);
@@ -356,10 +398,17 @@ export async function initNotifications() {
     initWhatsAppBadge();
   }
 
-  // Auto-marcar como leídas si ya estamos en la página de pedidos o WhatsApp
+  // Auto-marcar como leídas si ya estamos en Mis Pedidos o WhatsApp (Pedidos Admin se marca al abrir cada orden)
   const path = window.location.pathname;
-  if (path.includes("admin-pedidos") || path.includes("mis-pedidos") || path.includes("admin-whatsapp")) {
+  if (path.includes("mis-pedidos") || path.includes("admin-whatsapp")) {
     console.log("📖 Auto-marcando notificaciones como leídas por ubicación");
     await markNotificationsAsRead(sb, authUser.id, role);
   }
 }
+
+document.addEventListener("orders:unseen-updated", (e) => {
+  const count = e?.detail?.count || 0;
+  if (count === 0) {
+    hideAllNotificationUI();
+  }
+});

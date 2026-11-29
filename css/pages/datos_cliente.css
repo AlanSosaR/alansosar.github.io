@@ -38,7 +38,24 @@ body {
   line-height: 1.6;
 }
 
-/* Offset Header */
+/* Offset Header + ocultar barra de scroll derecha */
+html:has(body.page-datos-cliente),
+body.page-datos-cliente,
+body.page-datos-cliente .pos-sheet-body,
+body.page-datos-cliente .pos-search-results {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+html:has(body.page-datos-cliente)::-webkit-scrollbar,
+body.page-datos-cliente::-webkit-scrollbar,
+body.page-datos-cliente .pos-sheet-body::-webkit-scrollbar,
+body.page-datos-cliente .pos-search-results::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
 body.page-datos-cliente {
   padding-top: 100px;
   display: flex;
@@ -84,13 +101,13 @@ body.page-datos-cliente main {
   font-weight: 500;
 }
 
-/* UNIPRO CARD (SOLO UNA) */
+/* CONTENEDOR PRINCIPAL PLANO ADAPTADO A PANTALLA */
 .unipro-card {
-  background: var(--blanco);
-  border-radius: 32px;
-  padding: 3.5rem 3rem 3rem 3rem;
-  /* Aumentamos padding superior */
-  box-shadow: var(--shadow-premium);
+  background: transparent;
+  border-radius: 0;
+  padding: 0.5rem 0 1.5rem;
+  box-shadow: none;
+  border: none;
   position: relative;
 }
 
@@ -922,36 +939,164 @@ body.page-datos-cliente main {
   margin-top: 2px;
 }
 
-#pos-search-section {
-  margin-top: 22px;
-  width: 100%;
+/* Panel pantalla completa: Cliente existente (móvil, tablet y escritorio) */
+#pos-search-section.pos-existing-client-sheet {
+  position: fixed !important;
+  inset: 0 !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  margin: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  background: #FFFFFF !important;
+  border-radius: 0 !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 20px calc(20px + env(safe-area-inset-bottom, 0px)) !important;
+  z-index: 9999 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  transform: translateY(105%) !important;
+  visibility: hidden !important;
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.28s ease !important;
+  box-sizing: border-box !important;
 }
 
-#pos-search-section.hidden {
+#pos-search-section.pos-existing-client-sheet.hidden {
   display: none !important;
-  margin-top: 0 !important;
+}
+
+#pos-search-section.pos-existing-client-sheet.sheet-open {
+  transform: translateY(0) !important;
+  visibility: visible !important;
+}
+
+.pos-existing-client-sheet .pos-sheet-handle-bar {
+  display: none !important;
+}
+
+.pos-existing-client-sheet .pos-sheet-handle {
+  width: 36px;
+  height: 4px;
+  background: rgba(107, 107, 107, 0.28);
+  border-radius: 999px;
+}
+
+.pos-existing-client-sheet .pos-sheet-header {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 12px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid #F5F7F6;
+  flex-shrink: 0;
+}
+
+.pos-existing-client-sheet .pos-sheet-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: #512615;
+}
+
+.pos-existing-client-sheet .pos-sheet-title .material-symbols-outlined {
+  font-size: 1.4rem;
+  color: #377b4c;
+}
+
+.pos-existing-client-sheet .pos-sheet-close-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: #F5F7F6;
+  color: #377b4c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease;
+}
+
+.pos-existing-client-sheet .pos-sheet-close-btn:hover {
+  background: rgba(55, 123, 76, 0.12);
+}
+
+.pos-existing-client-sheet .pos-search-sheet-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 8px;
+  overflow: hidden;
 }
 
 .pos-search-box {
   position: relative;
   width: 100%;
+  flex-shrink: 0;
+}
+
+.pos-existing-client-sheet .pos-search-box .m3-input-wrapper {
+  height: 52px;
+  padding: 0 14px;
+  border-radius: 16px;
+  border: 1.5px solid #D5DFD8;
+  background: #FFFFFF;
+}
+
+.pos-existing-client-sheet .pos-search-box .m3-input-wrapper:focus-within {
+  border-color: #377b4c;
+  border-width: 1.5px;
+  box-shadow: 0 0 0 1px #377b4c;
+}
+
+.pos-existing-client-sheet .pos-search-box .m3-input-wrapper input {
+  border: none !important;
+  height: 100%;
+  padding: 0;
+  font-size: 14.5px;
+  background: transparent;
+}
+
+.pos-existing-client-sheet .pos-search-box .field-label {
+  left: 44px;
+  right: 14px;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pos-existing-client-sheet .pos-search-box .m3-input-wrapper:focus-within .field-label,
+.pos-existing-client-sheet .pos-search-box .m3-input-wrapper input:not(:placeholder-shown) + .field-label {
+  left: 14px;
+  right: auto;
+  font-size: 12px;
+  padding: 0 4px;
 }
 
 .pos-search-results {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  right: 0;
-  background: #fff;
-  border: 1.5px solid #d8ead9;
-  border-radius: 12px;
-  box-shadow: 0 8px 28px rgba(46, 125, 50, 0.14);
+  position: static !important;
+  flex: 1 !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  background: #FFFFFF;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
   list-style: none;
   margin: 0;
-  padding: 6px 0;
-  z-index: 9999;
-  max-height: 220px;
-  overflow-y: auto;
+  padding: 4px 0 !important;
+  overflow-y: auto !important;
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
@@ -965,14 +1110,15 @@ body.page-datos-cliente main {
 .pos-search-result-item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
+  gap: 12px;
+  padding: 12px 6px;
   cursor: pointer;
-  font-size: 0.84rem;
-  color: #2b2b2b;
-  line-height: 1.4;
-  transition: background 0.15s;
-  border-bottom: 1px solid #f0f5f0;
+  font-size: 0.9rem;
+  color: #2B2B2B;
+  line-height: 1.35;
+  transition: background-color 0.15s ease;
+  border-bottom: 1px solid #F5F7F6;
+  border-radius: 12px;
 }
 
 .pos-search-result-item:last-child {
@@ -980,22 +1126,76 @@ body.page-datos-cliente main {
 }
 
 .pos-search-result-item:hover {
-  background: #f1f8f3;
+  background: #F5F7F6;
 }
 
-.pos-search-result-item .result-icon {
-  font-size: 1.3rem;
-  color: var(--verde);
+.pos-result-avatar {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  border-radius: 50%;
+  background: rgba(55, 123, 76, 0.12);
+  color: #377b4c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.pos-result-texts {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .pos-search-result-item .result-name {
+  font-size: 14.5px;
   font-weight: 700;
-  color: #1a3d1e;
+  color: #2B2B2B;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .pos-search-result-item .result-detail {
-  font-size: 0.78rem;
-  color: #6b6b6b;
+  font-size: 12.5px;
+  color: #6B6B6B;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pos-result-badge {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 4px 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.pos-result-badge.badge-mostrador {
+  background: rgba(141, 110, 99, 0.12);
+  color: #512615;
+}
+
+.pos-result-badge.badge-web {
+  background: rgba(55, 123, 76, 0.12);
+  color: #377b4c;
+}
+
+@media (max-width: 1024px) {
+  #pos-search-section.pos-existing-client-sheet {
+    max-width: 100% !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    border-radius: 0 !important;
+  }
 }
 
 .pos-no-results {
@@ -1078,10 +1278,24 @@ body.page-datos-cliente main {
 }
 
 /* =====================================================
-   POS NUEVO CLIENTE (DESKTOP DEFAULT)
+   POS CLIENTE SHEET BACKDROP & NUEVO CLIENTE
 ===================================================== */
 .pos-sheet-backdrop {
-  display: none;
+  display: block;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 9998;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+
+.pos-sheet-backdrop.active {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .pos-sheet-handle-bar,
@@ -1668,14 +1882,14 @@ body.page-datos-cliente main {
     box-sizing: border-box !important;
   }
 
-  /* Tarjeta principal (Paso 2 / Formulario) */
+  /* Contenedor principal plano (Paso 2 / Formulario) */
   .unipro-card,
   body.page-datos-cliente #admin-pos-section .unipro-card {
-    background: #ffffff !important;
-    border-radius: 20px !important;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05) !important;
-    border: 1px solid rgba(0, 0, 0, 0.05) !important;
-    padding: 1.25rem 1.15rem !important;
+    background: transparent !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0.5rem 0.25rem 1rem !important;
     margin: 0 !important;
     min-height: auto !important;
     width: 100% !important;
@@ -1865,7 +2079,7 @@ body.page-datos-cliente main {
     box-sizing: border-box !important;
   }
 
-  #pos-search-section {
+  #pos-search-section:not(.pos-existing-client-sheet) {
     margin-top: 22px !important;
     width: 100% !important;
   }
@@ -1878,15 +2092,15 @@ body.page-datos-cliente main {
 
 @media (max-width: 480px) {
   .checkout-container {
-    padding: 0 10px 1.75rem !important;
+    padding: 0 12px 1.5rem !important;
   }
 
   .unipro-card,
   body.page-datos-cliente #admin-pos-section .unipro-card,
   .summary-card,
   body.page-datos-cliente .summary-card {
-    padding: 1.1rem 0.95rem !important;
-    border-radius: 16px !important;
+    padding: 0.4rem 0.25rem 0.75rem !important;
+    border-radius: 0 !important;
   }
 }
 
@@ -1956,7 +2170,7 @@ body.page-datos-cliente footer {
   display: none;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1050px) {
   body.page-datos-cliente {
     min-height: 100dvh;
     display: flex;
@@ -1977,7 +2191,46 @@ body.page-datos-cliente footer {
     flex: 1 !important;
     display: flex !important;
     flex-direction: column !important;
+    align-items: stretch !important;
     width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  body.page-datos-cliente .checkout-grid {
+    gap: 12px !important;
+  }
+
+  body.page-datos-cliente .form-section,
+  body.page-datos-cliente #admin-pos-section,
+  body.page-datos-cliente #customer-form-section {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Eliminar tarjeta contenedora principal (Paso 2 / Formulario) en vista de 1 columna */
+  .unipro-card,
+  body.page-datos-cliente .unipro-card,
+  body.page-datos-cliente #admin-pos-section .unipro-card,
+  body.page-datos-cliente #customer-form-section .unipro-card {
+    background: transparent !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-bottom: 1px solid rgba(55, 123, 76, 0.16) !important;
+    padding: 0.5rem 0.25rem 1rem !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  body.page-datos-cliente .pos-client-type-select {
+    width: 100% !important;
+    margin-bottom: 0 !important;
   }
 
   /* Eliminar tarjeta contenedora del resumen en móvil (vista plana) */

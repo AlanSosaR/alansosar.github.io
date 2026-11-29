@@ -191,6 +191,18 @@ async function ejecutarCancelacion(pedido) {
 
   /* ✅ UI ACTUALIZADA */
   pedido.status = "cancelled";
+  if (window.CorteroOrderBadges?.markOrderUnseenLocal) {
+    window.CorteroOrderBadges.markOrderUnseenLocal(pedido.id);
+  } else {
+    try {
+      const pending = JSON.parse(localStorage.getItem("cortero_pending_unseen_orders") || "[]");
+      const list = Array.isArray(pending) ? pending.map(String) : [];
+      if (!list.includes(String(pedido.id))) {
+        list.push(String(pedido.id));
+        localStorage.setItem("cortero_pending_unseen_orders", JSON.stringify(list.slice(-100)));
+      }
+    } catch (_) {}
+  }
   window.aplicarProgresoPedido("cancelled");
   window.showSnack("Pedido cancelado correctamente");
 

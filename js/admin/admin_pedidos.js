@@ -3,6 +3,13 @@
    STITCH LOGIC (MAESTRO-DETALLE)
 ============================================================ */
 
+import {
+    getActiveAdminId,
+    getUnseenOrderIds,
+    syncUnseenOrders,
+    markOrderSeen
+} from "/js/core/order-review-badges.js";
+
 console.log("🛠️ admin_pedidos.js — INIT STITCH");
 
 (() => {
@@ -73,21 +80,54 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
         });
     }
 
-    function updateOrdersNavBadges() {
-        const pendingCount = orders.filter(o => o.status === "pending" || o.status === "confirmed").length;
-        const prepCount = orders.filter(o => o.status === "preparing").length;
-        const shipCount = orders.filter(o => o.status === "shipped").length;
+    function matchesStatusBucket(o, bucket) {
+        if (bucket === "pending") return o.status === "pending" || o.status === "confirmed";
+        return o.status === bucket;
+    }
 
-        const pairs = [
-            ["badge-status-pending", pendingCount],
-            ["badge-status-preparing", prepCount],
-            ["badge-status-shipped", shipCount]
-        ];
-        pairs.forEach(([id, count]) => {
-            const el = document.getElementById(id);
+    function updateOrdersNavBadges() {
+        const unseenSet = getUnseenOrderIds(getActiveAdminId());
+        const statuses = ["pending", "preparing", "shipped", "delivered", "cancelled"];
+        const activeTotalBadges = new Set(["pending", "preparing", "shipped"]);
+        const unseenCountsByStatus = {};
+
+        statuses.forEach((st) => {
+            const tabOrders = orders.filter(o => matchesStatusBucket(o, st));
+            const unseenCount = tabOrders.filter(o => unseenSet.has(String(o.id))).length;
+            unseenCountsByStatus[st] = unseenCount;
+
+            const el = document.getElementById(`badge-status-${st}`);
             if (!el) return;
-            el.textContent = count > 99 ? "99+" : String(count);
-            el.classList.toggle("hidden", count <= 0);
+
+            if (unseenCount > 0) {
+                el.textContent = unseenCount > 99 ? "99+" : String(unseenCount);
+                el.classList.add("is-unseen");
+                el.classList.remove("hidden");
+            } else if (activeTotalBadges.has(st) && tabOrders.length > 0) {
+                el.textContent = tabOrders.length > 99 ? "99+" : String(tabOrders.length);
+                el.classList.remove("is-unseen");
+                el.classList.remove("hidden");
+            } else {
+                el.textContent = "0";
+                el.classList.remove("is-unseen");
+                el.classList.add("hidden");
+            }
+        });
+
+        document.querySelectorAll("#status-filter-pill .status-chip").forEach((chip) => {
+            const st = chip.dataset.status;
+            const unseenCount = unseenCountsByStatus[st] || 0;
+            let chipBadge = chip.querySelector(".chip-unseen-badge");
+            if (unseenCount > 0) {
+                if (!chipBadge) {
+                    chipBadge = document.createElement("span");
+                    chipBadge.className = "chip-unseen-badge";
+                    chip.appendChild(chipBadge);
+                }
+                chipBadge.textContent = unseenCount > 99 ? "99+" : String(unseenCount);
+            } else if (chipBadge) {
+                chipBadge.remove();
+            }
         });
     }
 
@@ -99,6 +139,13 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
     async function init() {
         const user = JSON.parse(localStorage.getItem("cortero_user") || "null");
         if (!user || user.rol !== "admin") return;
+
+        const qParam = new URLSearchParams(window.location.search).get("q");
+        if (qParam) {
+            searchFilter = qParam.trim().toLowerCase();
+            const searchInput = document.getElementById("header-search-input");
+            if (searchInput) searchInput.value = qParam.trim();
+        }
 
         bindGlobalEvents();
         bindDetailActions();
@@ -128,6 +175,23 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
                 syncOrdersBottomNav(currentStatus);
                 renderList();
             });
+        });
+
+        document.addEventListener("header:ready", () => {
+            if (searchFilter) {
+                const searchInput = document.getElementById("header-search-input");
+                if (searchInput && !searchInput.value) searchInput.value = searchFilter;
+            }
+            updateOrdersNavBadges();
+        });
+
+        document.addEventListener("orders:unseen-updated", () => {
+            updateOrdersNavBadges();
+            renderList(false);
+        });
+
+        document.addEventListener("orders:realtime-change", () => {
+            loadOrders({ silent: true });
         });
 
         // Paginación (Funcional si existe)
@@ -380,9 +444,9 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
     /* =========================
        LOAD DATA
     ========================= */
-    async function loadOrders() {
+    async function loadOrders({ silent = false } = {}) {
         const container = document.getElementById("orders-list");
-        if (container) container.innerHTML = '<div class="loading-state">Cargando...</div>';
+        if (container && !silent) container.innerHTML = '<div class="loading-state">Cargando...</div>';
 
         try {
             const { data, error } = await sb
@@ -401,12 +465,16 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
             orders = data || [];
             window.__adminOrders = orders;
             window.__selectAdminOrder = selectOrder;
+            await syncUnseenOrders(sb, getActiveAdminId());
             updateOrdersNavBadges();
-            renderList();
+            renderList(!silent);
 
-            // Auto-seleccionar el primero si no hay selección (SOLO EN DESKTOP)
-            if (filtered.length > 0 && !selectedOrder && window.innerWidth > 1024) {
-                selectOrder(filtered[0]);
+            if (silent && selectedOrder) {
+                const updatedSel = orders.find(o => o.id === selectedOrder.id);
+                if (updatedSel) selectedOrder = updatedSel;
+            } else if (filtered.length > 0 && !selectedOrder && window.innerWidth > 1024) {
+                // Auto-seleccionar el primero en desktop sin borrar badge de revisión
+                selectOrder(filtered[0], { markSeen: false });
             }
 
         } catch (err) {
@@ -449,22 +517,31 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
             return;
         }
 
+        const unseenSet = getUnseenOrderIds(getActiveAdminId());
+
         filtered.forEach(o => {
             const clone = tpl.content.cloneNode(true);
             const card = clone.querySelector(".order-card-item-stitch");
+            const thumbnail = card.querySelector(".order-row-icon");
             const coffee = o.items?.find(({ products }) => products?.image_url
                 && (products.category || "").trim().toLowerCase() !== "servicios"
                 && Number(products.stock ?? 0) < 900000)?.products;
-            if (coffee) {
-                const thumbnail = card.querySelector(".order-row-icon");
+            if (coffee && thumbnail) {
                 const photo = document.createElement("img");
                 photo.className = "order-row-photo";
                 photo.alt = "";
                 photo.loading = "lazy";
-                photo.addEventListener("load", () => thumbnail.querySelector(".material-symbols-outlined").remove(), { once: true });
+                photo.addEventListener("load", () => thumbnail.querySelector(".material-symbols-outlined")?.remove(), { once: true });
                 photo.addEventListener("error", () => photo.remove(), { once: true });
                 photo.src = resolveImgUrl(coffee.image_url);
                 thumbnail.appendChild(photo);
+            }
+
+            if (thumbnail && unseenSet.has(String(o.id))) {
+                const unseenDot = document.createElement("span");
+                unseenDot.className = "order-unseen-dot";
+                unseenDot.setAttribute("aria-label", "Sin revisar");
+                thumbnail.appendChild(unseenDot);
             }
             
             card.querySelector(".card-order-number").textContent = `Pedido #${o.order_number}`;
@@ -497,7 +574,7 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
             }
 
             card.onclick = () => {
-                selectOrder(o);
+                selectOrder(o, { markSeen: true });
             };
             container.appendChild(clone);
         });
@@ -506,8 +583,11 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
     /* =========================
        SELECT & RENDER DETAIL
     ========================= */
-    function selectOrder(order) {
+    function selectOrder(order, { markSeen = true } = {}) {
         selectedOrder = order;
+        if (markSeen && order?.id) {
+            markOrderSeen(sb, getActiveAdminId(), order.id);
+        }
 
         const detailEl = document.getElementById("order-detail");
         const contentEl = document.getElementById("order-detail-content");

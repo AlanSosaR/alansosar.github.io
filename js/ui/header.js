@@ -66,8 +66,9 @@ if (!window.__HEADER_CORE_LOADED__) {
     const badge = $("admin-orders-count");
     if (!badge) return;
 
-    badge.textContent = count;
-    badge.classList.toggle("hidden", count === 0);
+    const total = Number(count) || 0;
+    badge.textContent = total > 99 ? "99+" : String(total);
+    badge.classList.toggle("hidden", total <= 0);
   }
 
   function setMyOrdersCount(count) {
@@ -191,6 +192,7 @@ if (!window.__HEADER_CORE_LOADED__) {
         : "/pages/profile/mis-pedidos.html";
 
       notif.onclick = () => {
+        if (isAdmin) return;
         document.dispatchEvent(
           new CustomEvent("notification:opened", {
             detail: { role: user.rol }
@@ -484,9 +486,11 @@ if (!window.__HEADER_CORE_LOADED__) {
         if (href) {
           syncActiveDrawerItem(href);
         }
-        if (href.includes("admin-whatsapp") || href.includes("admin-pedidos") || href.includes("mis-pedidos")) {
+        if (href.includes("admin-whatsapp")) {
           localStorage.setItem("wa_notif_count", "0");
           setWaNotifCount(0);
+          document.dispatchEvent(new CustomEvent("notification:opened"));
+        } else if (href.includes("mis-pedidos")) {
           document.dispatchEvent(new CustomEvent("notification:opened"));
         }
         setTimeout(closeDrawer, 150);
@@ -519,11 +523,18 @@ if (!window.__HEADER_CORE_LOADED__) {
       window.__WA_BADGE_POLL__ = true;
       setInterval(() => {
         const v = parseInt(localStorage.getItem("wa_notif_count") || "0", 10);
+        const ordersBadge = $("admin-orders-count");
+        const adminUnseen = ordersBadge && !ordersBadge.classList.contains("hidden")
+          ? (parseInt(ordersBadge.textContent || "0", 10) || 1)
+          : 0;
         if (v > 0) {
           setWaNotifCount(v);
           toggleGlobalNotificationDot(true);
         } else {
           setWaNotifCount(0);
+          if (getUserCache()?.rol === "admin") {
+            toggleGlobalNotificationDot(adminUnseen > 0);
+          }
         }
       }, 5000);
     }

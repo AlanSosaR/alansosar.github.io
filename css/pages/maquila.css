@@ -241,6 +241,8 @@
   transition: border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
 }
 
+.maquila-card[hidden] { display: none; }
+
 .maquila-card:hover {
   border-color: rgba(55, 123, 76, 0.45);
   box-shadow: var(--m3-shadow-elevated);

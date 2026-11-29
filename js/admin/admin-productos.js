@@ -22,6 +22,59 @@ const productsList = document.getElementById("products-list");
 const detailPanel = document.getElementById("product-detail-panel");
 const detailEmpty = document.getElementById("detailEmpty");
 const productDetailScrim = document.getElementById("product-detail-scrim");
+const editorSheet = document.getElementById("product-editor-sheet");
+const editorFrame = editorSheet.querySelector("iframe");
+let editorOverflow;
+
+function openProductEditor(product) {
+  const params = new URLSearchParams({ sheet: "1" });
+  if (product) params.set("id", product.id);
+  if (product ? isServiceProduct(product) : activeFilter === "services") params.set("service", "1");
+  editorSheet.querySelector("h2").textContent = product
+    ? "Editar producto"
+    : params.has("service") ? "Nuevo servicio" : "Nuevo producto";
+  editorFrame.src = '/pages/admin/admin-agregar-producto.html?' + params;
+  editorOverflow = document.body.style.overflow;
+  document.body.style.overflow = "hidden";
+  editorSheet.showModal();
+}
+
+function closeProductEditor() {
+  editorSheet.close();
+  editorFrame.removeAttribute("src");
+  document.body.style.overflow = editorOverflow;
+}
+
+function requestEditorClose() {
+  const editor = editorFrame.contentWindow;
+  if (editor?.__isProductFormSaving?.()) return;
+  if (editor?.__isProductFormDirty?.()) {
+    editor.__showUnsavedDialog(closeProductEditor);
+    return;
+  }
+  closeProductEditor();
+}
+
+editorSheet.querySelector(".product-sheet-close").addEventListener("click", requestEditorClose);
+editorSheet.addEventListener("cancel", event => {
+  event.preventDefault();
+  requestEditorClose();
+});
+editorFrame.addEventListener("load", () => {
+  if (!editorSheet.open || editorFrame.contentDocument?.location.href === "about:blank") return;
+  editorFrame.contentDocument?.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || event.defaultPrevented) return;
+    event.preventDefault();
+    requestEditorClose();
+  });
+});
+
+window.onProductEditorSaved = async id => {
+  closeProductEditor();
+  await cargarProductos(id);
+  safeSnackbar("Cambios guardados", "success");
+};
+
 const detailColumn = document.querySelector(".detail-panel-column");
 
 /* SNACKBAR ELIMINAR */
@@ -76,6 +129,9 @@ function getImageUrl(product) {
    ESTADO VACÍO
 ============================================================ */
 function mostrarEstadoVacio() {
+  closeDetailSheet();
+  selectedProductId = null;
+  window.__currentDetailProduct = null;
   productsList.innerHTML = "";
   detailPanel.innerHTML = `
     <div class="detail-empty">
@@ -91,17 +147,20 @@ function mostrarEstadoVacio() {
   const img = emptyState.querySelector(".empty-illustration");
 
   const isSearch = searchActive && filteredProducts.length === 0;
+  const serviceView = activeFilter === "services";
 
   if (isSearch) {
     title.textContent = "Sin resultados";
-    text.textContent = `No encontramos ningún café que coincida con "${searchActive}".`;
+    text.textContent = "No encontramos coincidencias para «" + searchActive + "».";
     if (img) {
       img.src = EMPTY_BASE + "pending.svg";
       img.classList.remove("hidden");
     }
   } else {
-    title.textContent = "No hay cafés registrados";
-    text.textContent = "Agrega un café para que los clientes puedan verlo y comprarlo en la tienda.";
+    title.textContent = serviceView ? "No hay servicios registrados" : "No hay cafés para mostrar";
+    text.textContent = serviceView
+      ? "Usa el botón + para agregar un servicio."
+      : "Los cafés aparecerán aquí cuando coincidan con el filtro.";
     if (img) {
       img.src = EMPTY_BASE + "processing.svg";
       img.classList.remove("hidden");
@@ -355,7 +414,7 @@ function renderDetail(product) {
     }, { passive: true });
   }
   document.getElementById("btnEditProductDetail")?.addEventListener("click", () => {
-    location.href = `/pages/admin/admin-agregar-producto.html?id=${product.id}`;
+    openProductEditor(product);
   });
   document.getElementById("btnDeleteProductDetail")?.addEventListener("click", () => {
     showDeleteConfirm(product);
@@ -453,9 +512,9 @@ function syncFilterNav(filterVal) {
 document.addEventListener("product:search-select", event => {
   const product = products.find(item => item.id === event.detail);
   if (!product) return;
-  activeFilter = "all";
-  syncFilterNav("all");
-  aplicarFiltro(product.name || "");
+  activeFilter = isServiceProduct(product) ? "services" : "all";
+  syncFilterNav(activeFilter);
+  aplicarFiltro(normalizarBusquedaProducto(product.name));
   selectProduct(product.id, { fromUserClick: true });
 });
 // Delegación: funciona aunque el header vuelva a crear el campo de búsqueda.
@@ -478,6 +537,10 @@ function aplicarFiltro(query = searchActive) {
         const grindMatch = normalizarBusquedaProducto(p.grind_type).includes(searchActive);
         return nameMatch || descMatch || catMatch || grindMatch;
       });
+
+  if (activeFilter !== "all") {
+    base = base.filter(product => isServiceProduct(product) === (activeFilter === "services"));
+  }
 
   switch (activeFilter) {
     case "active":
@@ -561,17 +624,16 @@ async function eliminarProducto(product) {
 /* ============================================================
    CARGA
 ============================================================ */
-async function cargarProductos() {
+async function cargarProductos(detailId) {
   const { data } = await window.supabaseClient
     .from("products")
     .select("*")
     .order("created_at", { ascending: false });
 
   products = data || [];
+  const requestedProduct = products.find(product => String(product.id) === String(detailId));
   aplicarFiltro(document.getElementById("header-search-input")?.value || searchActive);
-  const detailId = new URLSearchParams(location.search).get("id");
-  const requestedProduct = products.find(product => String(product.id) === detailId);
-  if (requestedProduct) {
+  if (requestedProduct && filteredProducts.includes(requestedProduct)) {
     selectProduct(requestedProduct.id, { fromUserClick: true });
   }
 }
@@ -613,7 +675,7 @@ async function cargarProductos() {
        BOTÓN NUEVO PRODUCTO
     ===================== */
     document.getElementById("btnAddProduct").addEventListener("click", () => {
-      location.href = "/pages/admin/admin-agregar-producto.html";
+      openProductEditor();
     });
 
     /* =====================
@@ -627,7 +689,7 @@ async function cargarProductos() {
        BOTÓN NUEVO DESDE HEADER (add-btn)
     ===================== */
     document.addEventListener("header:add-click", () => {
-      location.href = "/pages/admin/admin-agregar-producto.html";
+      openProductEditor();
     });
 
     document.addEventListener("product:action-delete", () => {
@@ -638,7 +700,7 @@ async function cargarProductos() {
 
     document.addEventListener("product:action-edit", () => {
       if (window.__currentDetailProduct) {
-        location.href = `/pages/admin/admin-agregar-producto.html?id=${window.__currentDetailProduct.id}`;
+        openProductEditor(window.__currentDetailProduct);
       }
     });
 
@@ -648,7 +710,7 @@ async function cargarProductos() {
       });
     });
 
-    cargarProductos();
+    cargarProductos(new URLSearchParams(location.search).get("id"));
   });
 })();
 

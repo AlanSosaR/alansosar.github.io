@@ -1126,9 +1126,14 @@ body.page-admin-config {
 #configForm > .config-card > .card-header-stitch {
   display: flex !important;
   align-items: center !important;
-  gap: 14px !important;
-  padding: 14px 20px !important;
+  gap: 12px !important;
+  width: 100%;
+  padding: 16px 20px !important;
   margin: 0 !important;
+  border: 0;
+  background: #FFFFFF;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
@@ -1164,7 +1169,7 @@ body.page-admin-config {
   gap: 2px;
 }
 
-.config-row-texts h2 {
+.config-row-title {
   margin: 0 !important;
   font-size: 15px !important;
   font-weight: 700 !important;
@@ -1244,7 +1249,7 @@ body.page-admin-config {
 
 @media (min-width: 1025px) {
   .side-sheet-root .side-sheet {
-    height: auto !important;
+    height: 92dvh !important;
     max-height: 92dvh !important;
   }
 }
@@ -1574,4 +1579,14 @@ body.page-admin-config {
 
 .side-sheet-root .side-sheet-done:hover {
   background: #2E7D32 !important;
+}
+
+.config-empty {
+  margin: 0 0 12px;
+  color: #6B6B6B;
+}
+
+#configForm .card-header-stitch:focus-visible {
+  outline: 2px solid #377b4c;
+  outline-offset: -2px;
 }

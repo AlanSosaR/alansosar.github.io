@@ -16,11 +16,11 @@
 
     <!-- Estilos Core -->
     <link rel="stylesheet" href="/css/core/tipografia.css">
-    <link rel="stylesheet" href="/css/ui/header.css?v=1795825500">
+    <link rel="stylesheet" href="/css/ui/header.css?v=1795909000">
     <link rel="stylesheet" href="/css/ui/footer.css">
     <link rel="stylesheet" href="/css/ui/header.search.css?v=1795825500">
     <link rel="stylesheet" href="/css/pages/recibo.css?v=1795827300">
-    <link rel="stylesheet" href="/css/admin/admin-pedidos.css?v=1795827301">
+    <link rel="stylesheet" href="/css/admin/admin-pedidos.css?v=1795910400">
 </head>
 
 <body class="page-admin-orders">
@@ -260,12 +260,14 @@
         <button type="button" class="orders-nav-item" data-status="delivered">
             <div class="orders-nav-pill">
                 <span class="orders-nav-custom-icon" style="--icon-url: url('/imagenes/contra-reembolso.png')" aria-hidden="true"></span>
+                <span class="orders-nav-badge hidden" id="badge-status-delivered">0</span>
             </div>
             <span class="orders-nav-label">Entregados</span>
         </button>
         <button type="button" class="orders-nav-item" data-status="cancelled">
             <div class="orders-nav-pill">
                 <span class="material-symbols-outlined">cancel</span>
+                <span class="orders-nav-badge hidden" id="badge-status-cancelled">0</span>
             </div>
             <span class="orders-nav-label">Cancelados</span>
         </button>
@@ -495,6 +497,6 @@
             }
         });
     </script>
-    <script src="/js/admin/admin_pedidos.js?v=1795827301" type="module"></script>
+    <script src="/js/admin/admin_pedidos.js?v=1795909000" type="module"></script>
 </body>
 </html>

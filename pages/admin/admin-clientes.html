@@ -13,10 +13,10 @@
   <!-- Estilos -->
   <link rel="stylesheet" href="/css/core/tipografia.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
-  <link rel="stylesheet" href="/css/ui/header.css?v=1795825500" />
+  <link rel="stylesheet" href="/css/ui/header.css?v=1795909000" />
   <link rel="stylesheet" href="/css/ui/footer.css" />
   <link rel="stylesheet" href="/css/ui/header.search.css?v=1795825500" />
-  <link rel="stylesheet" href="/css/admin/admin-clientes.css?v=1795826800" />
+  <link rel="stylesheet" href="/css/admin/admin-clientes.css?v=1795910400" />
   <link rel="stylesheet" href="/css/admin/admin-usuarios.css?v=1795825500" />
   <link rel="icon" type="image/png" href="/imagenes/logo.png" />
 </head>
@@ -37,91 +37,181 @@
         </div>
       </aside>
 
-      <!-- SECCIÓN DERECHA (DESKTOP) / BOTTOM SHEET (MÓVIL): DETALLE DEL CLIENTE -->
+      <!-- SECCIÓN DERECHA (DESKTOP) / PANTALLA COMPLETA (MÓVIL): DETALLE DEL CLIENTE -->
       <section id="customer-detail" class="customer-detail-section hidden" aria-label="Detalle del cliente">
-        <div class="sheet-drag-handle" aria-hidden="true"></div>
+        <div class="person-topbar-wrap">
+          <div class="person-topbar">
+            <button type="button" id="btnCloseDetailSheet" class="person-topbar-icon-btn" aria-label="Volver a la lista" title="Volver">
+              <span class="material-symbols-outlined">arrow_back</span>
+            </button>
+            <h2 class="person-topbar-title">Detalle del cliente</h2>
+            <button type="button" id="btnPersonMore" class="person-topbar-icon-btn" aria-label="Acciones" title="Acciones">
+              <span class="material-symbols-outlined">more_vert</span>
+            </button>
+          </div>
+        </div>
 
-        <!-- Cabecera limpia de perfil + botón 3 puntos -->
+        <!-- Cabecera limpia de perfil -->
         <header class="person-sheet-header">
           <div id="c-photo-wrapper" class="person-sheet-avatar"></div>
           <div class="person-sheet-identity">
             <h2 id="c-name" class="person-sheet-name">—</h2>
             <div class="person-sheet-meta">
               <span id="c-detail-badge" class="persona-badge hidden">—</span>
-              <span id="c-phone-sub" class="person-sheet-phone">—</span>
             </div>
-          </div>
-          <div class="person-sheet-actions">
-            <button type="button" id="btnPersonMore" class="person-more-btn" aria-label="Acciones" title="Acciones">
-              <span class="material-symbols-outlined">more_vert</span>
-            </button>
-            <button type="button" id="btnCloseDetailSheet" class="person-more-btn person-close-mobile-btn" aria-label="Cerrar detalle" title="Cerrar">
-              <span class="material-symbols-outlined">close</span>
-            </button>
           </div>
         </header>
 
+        <!-- Pestañas Material 3 Primary Tabs -->
+        <nav class="person-detail-tabs" role="tablist" aria-label="Secciones del detalle">
+          <button type="button" id="tab-btn-activity" class="person-tab-btn active" data-tab="activity" role="tab" aria-selected="true" aria-controls="tab-panel-activity">Actividad y pedidos</button>
+          <button type="button" id="tab-btn-permissions" class="person-tab-btn" data-tab="permissions" role="tab" aria-selected="false" aria-controls="tab-panel-permissions">Datos y permisos</button>
+        </nav>
+
         <!-- Cuerpo desplazable del Bottom Sheet / Panel -->
         <div class="person-sheet-scroll">
-          <!-- KPI Hero + Sub-métricas -->
-          <section class="person-kpi-section">
-            <div class="person-hero-kpi">
-              <span class="stat-label" id="c-stat-label-spent">GASTO TOTAL</span>
-              <strong id="c-total-spent" class="person-hero-amount">L 0.00</strong>
-            </div>
-
-            <div class="person-substats-row">
-              <div class="person-substat">
-                <span class="stat-label" id="c-stat-label-orders">PEDIDOS</span>
-                <strong id="c-total-orders" class="person-substat-val">0</strong>
+          <!-- TAB 1: ACTIVIDAD Y PEDIDOS -->
+          <div id="tab-panel-activity" class="person-tab-panel" role="tabpanel" aria-labelledby="tab-btn-activity">
+            <!-- KPI Hero + Sub-métricas -->
+            <section class="person-kpi-section">
+              <div class="person-hero-kpi">
+                <span class="stat-label" id="c-stat-label-spent">GASTO TOTAL</span>
+                <strong id="c-total-spent" class="person-hero-amount">L 0.00</strong>
               </div>
-              <div class="person-substat">
-                <span class="stat-label">PROMEDIO</span>
-                <strong id="c-avg-ticket" class="person-substat-val">L 0</strong>
-              </div>
-              <div class="person-substat" id="admin-stat-reg">
-                <span class="stat-label" id="c-stat-label-reg">DESDE</span>
-                <strong id="c-reg-date" class="person-substat-val">—</strong>
-              </div>
-            </div>
 
-            <!-- Filtro período y producto estrella (solo Admin/Staff) -->
-            <div id="admin-periodo-filter" class="admin-periodo-filter hidden">
-              <button type="button" class="periodo-btn active" data-periodo="dia">Día</button>
-              <button type="button" class="periodo-btn" data-periodo="semana">Semana</button>
-              <button type="button" class="periodo-btn" data-periodo="mes">Mes</button>
-              <button type="button" class="periodo-nav" id="admin-periodo-prev"><span class="material-symbols-outlined">chevron_left</span></button>
-              <span id="admin-periodo-label" class="periodo-label"></span>
-              <button type="button" class="periodo-nav" id="admin-periodo-next"><span class="material-symbols-outlined">chevron_right</span></button>
-            </div>
+              <div class="person-substats-row">
+                <div class="person-substat">
+                  <span class="stat-label" id="c-stat-label-orders">PEDIDOS</span>
+                  <strong id="c-total-orders" class="person-substat-val">0</strong>
+                </div>
+                <div class="person-substat">
+                  <span class="stat-label">PROMEDIO</span>
+                  <strong id="c-avg-ticket" class="person-substat-val">L 0</strong>
+                </div>
+                <div class="person-substat" id="admin-stat-reg">
+                  <span class="stat-label" id="c-stat-label-reg">DESDE</span>
+                  <strong id="c-reg-date" class="person-substat-val">—</strong>
+                </div>
+              </div>
 
-            <div class="stat-card hidden" id="admin-stat-top-product">
-              <span class="stat-label">PRODUCTO MÁS VENDIDO</span>
-              <div class="top-product-content">
-                <img id="c-top-product-img" class="top-product-thumb" src="" alt="" />
-                <div class="top-product-info">
-                  <strong id="c-top-product-name" class="stat-value">—</strong>
-                  <span id="c-top-product-count" class="stat-subtext"></span>
+              <!-- Filtro período y producto estrella (solo Admin/Staff) -->
+              <div id="admin-periodo-filter" class="admin-periodo-filter hidden">
+                <button type="button" class="periodo-btn active" data-periodo="dia">Día</button>
+                <button type="button" class="periodo-btn" data-periodo="semana">Semana</button>
+                <button type="button" class="periodo-btn" data-periodo="mes">Mes</button>
+                <button type="button" class="periodo-nav" id="admin-periodo-prev"><span class="material-symbols-outlined">chevron_left</span></button>
+                <span id="admin-periodo-label" class="periodo-label"></span>
+                <button type="button" class="periodo-nav" id="admin-periodo-next"><span class="material-symbols-outlined">chevron_right</span></button>
+              </div>
+
+              <div class="stat-card hidden" id="admin-stat-top-product">
+                <span class="stat-label">PRODUCTO MÁS VENDIDO</span>
+                <div class="top-product-content">
+                  <img id="c-top-product-img" class="top-product-thumb" src="" alt="" />
+                  <div class="top-product-info">
+                    <strong id="c-top-product-name" class="stat-value">—</strong>
+                    <span id="c-top-product-count" class="stat-subtext"></span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Historial de compras / ventas -->
+            <section class="person-history-section">
+              <div class="person-history-header">
+                <h3 id="c-history-title">Historial de compras</h3>
+                <button type="button" id="btn-ver-todo-history" class="btn-ver-todo hidden">Ver todo</button>
+              </div>
+              <div id="history-list" class="person-orders-list"></div>
+            </section>
+          </div>
+
+          <!-- TAB 2: DATOS Y PERMISOS -->
+          <div id="tab-panel-permissions" class="person-tab-panel hidden" role="tabpanel" aria-labelledby="tab-btn-permissions">
+            <div class="acc-info-list">
+              <div class="acc-info-row">
+                <div class="actions-row-icon"><span class="material-symbols-outlined">badge</span></div>
+                <div class="acc-info-content">
+                  <label>ROL</label>
+                  <p id="u-role-text">Cliente</p>
+                </div>
+              </div>
+
+              <div class="acc-info-row">
+                <div class="actions-row-icon"><span class="material-symbols-outlined">alternate_email</span></div>
+                <div class="acc-info-content">
+                  <label>CORREO ELECTRÓNICO</label>
+                  <p id="acc-email">—</p>
+                </div>
+              </div>
+
+              <div class="acc-info-row">
+                <div class="actions-row-icon"><span class="material-symbols-outlined">call</span></div>
+                <div class="acc-info-content">
+                  <label>TELÉFONO</label>
+                  <p id="u-phone-text">—</p>
+                </div>
+              </div>
+
+              <div class="acc-info-row">
+                <div class="actions-row-icon"><span class="material-symbols-outlined">location_on</span></div>
+                <div class="acc-info-content">
+                  <label>DIRECCIÓN / PAÍS</label>
+                  <p id="u-address-text">—</p>
+                </div>
+              </div>
+
+              <div class="acc-info-row">
+                <div class="actions-row-icon"><span class="material-symbols-outlined">calendar_today</span></div>
+                <div class="acc-info-content">
+                  <label>FECHA DE REGISTRO</label>
+                  <p id="u-created-at">—</p>
                 </div>
               </div>
             </div>
-          </section>
 
-          <!-- Historial de compras / ventas -->
-          <section class="person-history-section">
-            <div class="person-history-header">
-              <h3 id="c-history-title">Historial de compras</h3>
-              <button type="button" id="btn-ver-todo-history" class="btn-ver-todo hidden">Ver todo</button>
+            <div class="u-access-block">
+              <span class="control-label">ACCESO</span>
+
+              <div id="u-access-pos-box">
+                <p class="u-access-desc">Sin cuenta: este cliente compra en el mostrador y no puede entrar al sistema.</p>
+                <button type="button" class="acc-reset-btn" id="btnCreateAccess">
+                  <span class="material-symbols-outlined">lock_open</span>
+                  <span>Agregar correo y crear acceso</span>
+                </button>
+              </div>
+
+              <div id="u-access-web-box" class="hidden">
+                <div class="acc-status-row">
+                  <div class="status-info">
+                    <strong>Estado de la cuenta</strong>
+                    <p>Puede entrar al sistema</p>
+                  </div>
+                  <span class="status-label-stitch" id="u-status-label">ACTIVO</span>
+                  <label class="switch-stitch">
+                    <input type="checkbox" id="u-status-toggle" checked />
+                    <span class="slider-stitch"></span>
+                  </label>
+                </div>
+
+                <button type="button" class="acc-reset-btn" id="btnResetPass">
+                  <span class="material-symbols-outlined">lock</span>
+                  <span>Enviar enlace de restablecimiento</span>
+                </button>
+              </div>
             </div>
-            <div id="history-list" class="person-orders-list"></div>
-          </section>
+          </div>
         </div>
 
-        <!-- Footer fijo del Bottom Sheet / Panel -->
+        <!-- Footer fijo del Detalle / Panel -->
         <footer class="person-sheet-footer">
           <button type="button" id="btnNewSaleForClient" class="person-new-sale-btn">
             <span class="material-symbols-outlined">add</span>
-            <span id="btn-new-sale-text">Nueva venta</span>
+            <span id="btn-new-sale-text">Vender</span>
+          </button>
+          <button type="button" class="person-new-sale-btn hidden" id="btnEditClientData">
+            <span class="material-symbols-outlined">edit</span>
+            <span>Editar datos</span>
           </button>
         </footer>
       </section>
@@ -151,12 +241,14 @@
     <button type="button" class="personas-nav-item" data-role="web" aria-current="false">
       <div class="personas-nav-pill">
         <span class="material-symbols-outlined">language</span>
+        <span class="personas-nav-badge hidden" id="nav-badge-web">0</span>
       </div>
       <span class="personas-nav-label">Web</span>
     </button>
     <button type="button" class="personas-nav-item" data-role="mostrador" aria-current="false">
       <div class="personas-nav-pill">
         <span class="material-symbols-outlined">storefront</span>
+        <span class="personas-nav-badge hidden" id="nav-badge-mostrador">0</span>
       </div>
       <span class="personas-nav-label">Mostrador</span>
     </button>
@@ -223,7 +315,7 @@
     }
   </script>
 
-  <script src="/js/admin/admin_clientes.js?v=1795826800" type="module"></script>
+  <script src="/js/admin/admin_clientes.js?v=1795910800" type="module"></script>
 
   <!-- BOTTOM SHEET 1: ACCIONES (3 PUNTOS) -->
   <div id="modal-actions" class="modal-overlay hidden">
@@ -264,109 +356,64 @@
             <span>App en tiempo real</span>
           </div>
         </button>
-
-        <button type="button" class="actions-sheet-row" id="opt-account-access">
-          <div class="actions-row-icon"><span class="material-symbols-outlined">lock</span></div>
-          <div class="actions-row-text">
-            <strong>Acceso de la cuenta</strong>
-            <span id="act-account-sub">—</span>
-          </div>
-          <span class="material-symbols-outlined actions-row-chevron">chevron_right</span>
-        </button>
       </div>
     </div>
   </div>
 
-  <!-- BOTTOM SHEET 2: ACCESO DE LA CUENTA (DATOS Y PERMISOS) -->
-  <div id="modal-account-access" class="modal-overlay hidden">
+  <!-- BOTTOM SHEET 2: EDITAR DATOS DEL CLIENTE -->
+  <div id="modal-edit-client" class="modal-overlay hidden">
     <div class="modal-content acc-sheet-content">
       <div class="bottom-sheet-drag-handle sheet-drag-handle-always" aria-hidden="true"></div>
       <header class="modal-header acc-sheet-header">
-        <h3>Acceso de la cuenta</h3>
-        <button type="button" class="btn-close-modal acc-close-btn" id="close-account-access" aria-label="Cerrar">
+        <h3 id="edit-client-modal-title">Editar datos</h3>
+        <button type="button" class="btn-close-modal acc-close-btn" id="close-edit-client" aria-label="Cerrar">
           <span class="material-symbols-outlined">close</span>
         </button>
       </header>
 
       <div class="acc-sheet-body">
-        <div class="acc-profile-row">
-          <div id="acc-avatar" class="persona-avatar">A</div>
-          <div class="acc-profile-texts">
-            <strong id="acc-name">—</strong>
-            <span id="acc-email">—</span>
-          </div>
+        <div class="m3-outlined-field">
+          <span class="material-symbols-outlined m3-field-icon">person</span>
+          <input type="text" id="edit-c-name" placeholder=" " autocomplete="name" />
+          <label for="edit-c-name" class="m3-field-label">Nombre completo</label>
         </div>
 
-        <div class="acc-info-list">
-          <div class="acc-info-row acc-role-row">
-            <div class="actions-row-icon"><span class="material-symbols-outlined">badge</span></div>
-            <div class="acc-info-content">
-              <div class="m3-exposed-dropdown" id="u-role-dropdown">
-                <input type="hidden" id="u-role-select" value="cliente" />
-                <button type="button" class="m3-dropdown-trigger" id="u-role-trigger" aria-haspopup="listbox" aria-expanded="false">
-                  <span class="m3-dropdown-value" id="u-role-display">Usuario</span>
-                  <span class="material-symbols-outlined m3-dropdown-caret">arrow_drop_down</span>
-                </button>
-                <span class="m3-dropdown-floating-label">Rol asignado</span>
-                <div class="m3-dropdown-menu" id="u-role-menu" role="listbox" aria-label="Rol asignado">
-                  <button type="button" class="m3-dropdown-option selected" role="option" data-value="cliente" aria-selected="true">
-                    <span class="material-symbols-outlined m3-opt-icon">person</span>
-                    <span class="m3-opt-label">Usuario</span>
-                    <span class="material-symbols-outlined m3-opt-check">check</span>
-                  </button>
-                  <button type="button" class="m3-dropdown-option" role="option" data-value="admin" aria-selected="false">
-                    <span class="material-symbols-outlined m3-opt-icon">shield_person</span>
-                    <span class="m3-opt-label">Administrador</span>
-                    <span class="material-symbols-outlined m3-opt-check">check</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="acc-info-row">
-            <div class="actions-row-icon"><span class="material-symbols-outlined">call</span></div>
-            <div class="acc-info-content">
-              <label>TELÉFONO</label>
-              <p id="u-phone-text">—</p>
-            </div>
-          </div>
-
-          <div class="acc-info-row">
-            <div class="actions-row-icon"><span class="material-symbols-outlined">location_on</span></div>
-            <div class="acc-info-content">
-              <label>DIRECCIÓN</label>
-              <p id="u-address-text">—</p>
-            </div>
-          </div>
-
-          <div class="acc-info-row">
-            <div class="actions-row-icon"><span class="material-symbols-outlined">calendar_today</span></div>
-            <div class="acc-info-content">
-              <label>FECHA DE REGISTRO</label>
-              <p id="u-created-at">—</p>
-            </div>
-          </div>
+        <div class="m3-outlined-field">
+          <span class="material-symbols-outlined m3-field-icon">alternate_email</span>
+          <input type="email" id="edit-c-email" placeholder=" " autocomplete="email" />
+          <label for="edit-c-email" class="m3-field-label">Correo electrónico</label>
         </div>
 
-        <div class="acc-control-card">
-          <span class="control-label">CENTRO DE CONTROL</span>
+        <div class="m3-outlined-field">
+          <span class="material-symbols-outlined m3-field-icon">call</span>
+          <input type="tel" id="edit-c-phone" placeholder=" " autocomplete="tel" />
+          <label for="edit-c-phone" class="m3-field-label">Teléfono</label>
+        </div>
 
-          <button type="button" class="acc-reset-btn" id="btnResetPass">
-            <span class="material-symbols-outlined">lock</span>
-            <span>Enviar enlace de restablecimiento</span>
+        <div class="m3-outlined-field">
+          <span class="material-symbols-outlined m3-field-icon">location_on</span>
+          <input type="text" id="edit-c-country" placeholder=" " autocomplete="country-name" />
+          <label for="edit-c-country" class="m3-field-label">País / Ubicación</label>
+        </div>
+
+        <div class="m3-exposed-dropdown" id="u-role-dropdown">
+          <input type="hidden" id="u-role-select" value="cliente" />
+          <button type="button" class="m3-dropdown-trigger" id="u-role-trigger" aria-haspopup="listbox" aria-expanded="false">
+            <span class="m3-dropdown-value" id="u-role-display">Cliente</span>
+            <span class="material-symbols-outlined m3-dropdown-caret">arrow_drop_down</span>
           </button>
-
-          <div class="acc-status-row">
-            <div class="status-info">
-              <strong>Estado de la cuenta</strong>
-              <p>Puede entrar al sistema</p>
-            </div>
-            <span class="status-label-stitch" id="u-status-label">ACTIVO</span>
-            <label class="switch-stitch">
-              <input type="checkbox" id="u-status-toggle" checked />
-              <span class="slider-stitch"></span>
-            </label>
+          <span class="m3-dropdown-floating-label">Rol asignado</span>
+          <div class="m3-dropdown-menu" id="u-role-menu" role="listbox" aria-label="Rol asignado">
+            <button type="button" class="m3-dropdown-option selected" role="option" data-value="cliente" aria-selected="true">
+              <span class="material-symbols-outlined m3-opt-icon">person</span>
+              <span class="m3-opt-label">Cliente</span>
+              <span class="material-symbols-outlined m3-opt-check">check</span>
+            </button>
+            <button type="button" class="m3-dropdown-option" role="option" data-value="admin" aria-selected="false">
+              <span class="material-symbols-outlined m3-opt-icon">shield_person</span>
+              <span class="m3-opt-label">Administrador</span>
+              <span class="material-symbols-outlined m3-opt-check">check</span>
+            </button>
           </div>
         </div>
       </div>

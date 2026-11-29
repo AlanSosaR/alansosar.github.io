@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>Producto | Café Cortero</title>
 
   <!-- TIPOGRAFÍA -->
@@ -21,12 +21,17 @@
   <link rel="stylesheet" href="/css/ui/footer.css">
 
   <!-- CSS PROPIO ADMIN (YA MOVIDO) -->
-  <link rel="stylesheet" href="/css/admin/admin-agregar-producto.css?v=14">
+  <link rel="stylesheet" href="/css/admin/admin-agregar-producto.css?v=15">
   <link rel="stylesheet" href="/css/admin/product-date-picker.css?v=1">
   <link rel="icon" type="image/png" href="/imagenes/logo.png">
 </head>
 
 <body class="page-admin-agregar-cafe header-checkout">
+  <script>
+    if (window.parent !== window && new URLSearchParams(location.search).get('sheet') === '1') {
+      document.body.classList.add('product-editor-embedded');
+    }
+  </script>
 
   <main class="profile-container">
     <section class="profile-card">
@@ -90,13 +95,19 @@
                   <div class="m3-field">
                     <div class="m3-input">
                       <span class="material-symbols-outlined">category</span>
-                      <select id="categoria" required>
-                        <option value="" disabled selected></option>
-                        <option value="Tradicional">Tradicional</option>
-                        <option value="Premium">Premium</option>
-                        <option value="Especial">Edición especial</option>
-                      </select>
-                      <label class="floating-label">Categoría *</label>
+                      <input type="hidden" id="categoria">
+                      <button type="button" class="editor-dropdown-trigger" aria-expanded="false"
+                        aria-controls="categoria-options" aria-labelledby="categoria-label categoria-value">
+                        <span id="categoria-value"></span>
+                        <span class="material-symbols-outlined" aria-hidden="true">arrow_drop_down</span>
+                      </button>
+                      <span id="categoria-label" class="floating-label">Categoría *</span>
+                      <div class="editor-dropdown-menu" id="categoria-options" hidden>
+                        <button type="button" data-value="Tradicional">Tradicional</button>
+                        <button type="button" data-value="Premium">Premium</button>
+                        <button type="button" data-value="Especial">Edición especial</button>
+                        <button type="button" data-value="Servicios">Servicios</button>
+                      </div>
                     </div>
                     <small class="field-error"></small>
                   </div>
@@ -105,14 +116,19 @@
                   <div class="m3-field">
                     <div class="m3-input">
                       <span class="material-symbols-outlined">scale</span>
-                      <select id="presentacion" required>
-                        <option value="" disabled selected></option>
-                        <option value="250g">250 g</option>
-                        <option value="500g">500 g</option>
-                        <option value="1lb">1 lb</option>
-                        <option value="pack">Pack regalo</option>
-                      </select>
-                      <label class="floating-label">Presentación / Tamaño *</label>
+                      <input type="hidden" id="presentacion">
+                      <button type="button" class="editor-dropdown-trigger" aria-expanded="false"
+                        aria-controls="presentacion-options" aria-labelledby="presentacion-label presentacion-value">
+                        <span id="presentacion-value"></span>
+                        <span class="material-symbols-outlined" aria-hidden="true">arrow_drop_down</span>
+                      </button>
+                      <span id="presentacion-label" class="floating-label">Presentación / Tamaño *</span>
+                      <div class="editor-dropdown-menu" id="presentacion-options" hidden>
+                        <button type="button" data-value="250g">250 g</button>
+                        <button type="button" data-value="500g">500 g</button>
+                        <button type="button" data-value="1lb">1 lb</button>
+                        <button type="button" data-value="pack">Pack regalo</button>
+                      </div>
                     </div>
                     <small class="field-error"></small>
                   </div>
@@ -122,7 +138,7 @@
                     <div class="m3-input">
                       <span class="currency-symbol">L</span>
                       <input id="precio" type="number" step="0.01" placeholder=" " required>
-                      <label class="floating-label">Precio *</label>
+                      <label class="floating-label" id="precioLabel" for="precio">Precio *</label>
                     </div>
                     <small class="field-error"></small>
                   </div>
@@ -277,12 +293,17 @@
                   <div class="m3-field">
                     <div class="m3-input">
                       <span class="material-symbols-outlined">grain</span>
-                      <select id="tipoCafe" required>
-                        <option value="" disabled selected></option>
-                        <option value="Molido">Molido</option>
-                        <option value="En grano">En grano</option>
-                      </select>
-                      <label class="floating-label">Tipo de café *</label>
+                      <input type="hidden" id="tipoCafe">
+                      <button type="button" class="editor-dropdown-trigger" aria-expanded="false"
+                        aria-controls="tipoCafe-options" aria-labelledby="tipoCafe-label tipoCafe-value">
+                        <span id="tipoCafe-value"></span>
+                        <span class="material-symbols-outlined" aria-hidden="true">arrow_drop_down</span>
+                      </button>
+                      <span id="tipoCafe-label" class="floating-label">Tipo de café *</span>
+                      <div class="editor-dropdown-menu" id="tipoCafe-options" hidden>
+                        <button type="button" data-value="Molido">Molido</button>
+                        <button type="button" data-value="En grano">En grano</button>
+                      </div>
                     </div>
                     <small class="field-error"></small>
                   </div>
@@ -291,7 +312,7 @@
               </div>
 
               <!-- BOTÓN DE ACCIÓN (MOVIDO AL HEADER) -->
-              <div class="form-actions" style="display: none;">
+              <div class="form-actions">
                 <button type="submit" id="btn-submit" class="m3-btn">
                   <span class="loader"></span>
                   <span class="btn-text">Guardar producto</span>
@@ -340,6 +361,7 @@
   <script type="module" src="/js/ui/header.js"></script>
   <script>
     function mountProductEditorBack() {
+      if (document.body.classList.contains('product-editor-embedded')) return;
       const slot = document.querySelector('#main-header .header-left-stitch');
       if (slot && !slot.querySelector('.product-editor-back')) {
         const back = document.createElement('a');
@@ -383,7 +405,7 @@
     mountProductEditorBack();
   </script>
   <!-- ADMIN -->
-  <script src="/js/admin/admin-agregar-producto.js?v=5"></script>
+  <script src="/js/admin/admin-agregar-producto.js?v=6"></script>
   <script type="module" src="/js/admin/product-date-picker.js?v=1"></script>
 
 </body>

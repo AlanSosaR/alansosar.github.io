@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
   <!-- ================= CSS PANTALLA ================= -->
-  <link rel="stylesheet" href="/css/pages/datos_cliente.css?v=42">
+  <link rel="stylesheet" href="/css/pages/datos_cliente.css?v=1795914200">
 </head>
 
 <body class="page-datos-cliente">
@@ -259,15 +259,29 @@
                   </div>
                 </div>
 
-                <!-- Buscador (oculto hasta que se elija "existente") -->
-                <div id="pos-search-section" class="hidden">
-                  <div class="pos-search-box">
-                    <div class="m3-input-wrapper">
-                      <span class="material-symbols-outlined input-icon">search</span>
-                      <input type="text" id="pos-search-input" placeholder=" " autocomplete="off">
-                      <label class="field-label">Buscar cliente por nombre o teléfono</label>
+                <!-- Bottom Sheet M3: Cliente existente -->
+                <div id="pos-search-section" class="pos-existing-client-sheet hidden" role="dialog" aria-modal="true" aria-label="Seleccionar cliente existente">
+                  <div class="pos-sheet-handle-bar" id="pos-search-sheet-handle">
+                    <div class="pos-sheet-handle"></div>
+                  </div>
+                  <div class="pos-sheet-header">
+                    <div class="pos-sheet-title">
+                      <span class="material-symbols-outlined">person_search</span>
+                      <span>Cliente existente</span>
                     </div>
-                    <div id="pos-search-results" class="pos-search-results hidden"></div>
+                    <button type="button" id="pos-search-sheet-close-btn" class="pos-sheet-close-btn" aria-label="Cerrar selector de cliente">
+                      <span class="material-symbols-outlined">close</span>
+                    </button>
+                  </div>
+                  <div class="pos-sheet-body pos-search-sheet-body">
+                    <div class="pos-search-box">
+                      <div class="m3-input-wrapper">
+                        <span class="material-symbols-outlined input-icon">search</span>
+                        <input type="text" id="pos-search-input" placeholder=" " autocomplete="off">
+                        <label class="field-label">Buscar cliente por nombre o teléfono</label>
+                      </div>
+                    </div>
+                    <div id="pos-search-results" class="pos-search-results"></div>
                   </div>
                 </div>
 

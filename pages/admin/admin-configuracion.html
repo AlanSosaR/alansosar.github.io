@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="/css/core/tipografia.css" />
   <link rel="stylesheet" href="/css/ui/header.css?v=1795825500">
   <link rel="stylesheet" href="/css/ui/footer.css">
-  <link rel="stylesheet" href="/css/admin/admin-configuracion.css?v=1795825500" />
+  <link rel="stylesheet" href="/css/admin/admin-configuracion.css?v=1795911401" />
   <link rel="icon" type="image/png" href="/imagenes/logo.png" />
 </head>
 
@@ -32,18 +32,19 @@
 
       <!-- ==================== BLOQUE: CARRUSEL ==================== -->
       <section class="config-card collapsed" data-scope="slides" data-sheet-desc="Arrastra para reordenar. Se muestran en el inicio de la tienda.">
-        <div class="card-header-stitch" role="button" tabindex="0">
-          <div class="config-row-icon" aria-hidden="true">
+        <button type="button" class="card-header-stitch" aria-haspopup="dialog">
+          <span class="config-row-icon" aria-hidden="true">
             <span class="material-symbols-outlined">view_carousel</span>
-          </div>
-          <div class="config-row-texts">
-            <h2>Carrusel principal</h2>
+          </span>
+          <span class="config-row-texts">
+            <span class="config-row-title">Carrusel principal</span>
             <span class="config-row-sub">Imágenes del carrusel del inicio</span>
-          </div>
+          </span>
           <span class="config-chevron material-symbols-outlined">chevron_right</span>
-        </div>
+        </button>
         <p class="card-desc-stitch">Agrega, reordena y edita las imágenes del carrusel del inicio.</p>
         <div class="config-card-body">
+          <p id="slides-empty" class="config-empty" role="status" hidden>No hay imágenes en el carrusel.</p>
           <div id="slides-container" class="slides-list">
           </div>
           <button type="button" id="btnAddSlide" class="btn-add-slide">
@@ -56,16 +57,16 @@
 
       <!-- ==================== BLOQUE: NUESTRA HISTORIA ==================== -->
       <section class="config-card collapsed" data-scope="history" data-sheet-desc="Edita el texto y la imagen de la sección Nuestra historia.">
-        <div class="card-header-stitch" role="button" tabindex="0">
-          <div class="config-row-icon" aria-hidden="true">
+        <button type="button" class="card-header-stitch" aria-haspopup="dialog">
+          <span class="config-row-icon" aria-hidden="true">
             <span class="material-symbols-outlined">auto_stories</span>
-          </div>
-          <div class="config-row-texts">
-            <h2>Nuestra historia</h2>
+          </span>
+          <span class="config-row-texts">
+            <span class="config-row-title">Nuestra historia</span>
             <span class="config-row-sub">Texto e imagen de la sección</span>
-          </div>
+          </span>
           <span class="config-chevron material-symbols-outlined">chevron_right</span>
-        </div>
+        </button>
         <p class="card-desc-stitch">Edita el texto y la imagen de la sección "Nuestra historia".</p>
         <div class="config-card-body">
           <div class="field-group">
@@ -102,16 +103,16 @@
 
       <!-- ==================== BLOQUE: RESEÑAS ==================== -->
       <section class="config-card collapsed" data-scope="reviews" data-sheet-desc="Activa o desactiva reseñas individualmente. Solo las activas aparecerán en el inicio.">
-        <div class="card-header-stitch" role="button" tabindex="0">
-          <div class="config-row-icon" aria-hidden="true">
+        <button type="button" class="card-header-stitch" aria-haspopup="dialog">
+          <span class="config-row-icon" aria-hidden="true">
             <span class="material-symbols-outlined">stars</span>
-          </div>
-          <div class="config-row-texts">
-            <h2>Reseñas de clientes</h2>
+          </span>
+          <span class="config-row-texts">
+            <span class="config-row-title">Reseñas de clientes</span>
             <span class="config-row-sub">Elige cuáles aparecen en el inicio</span>
-          </div>
+          </span>
           <span class="config-chevron material-symbols-outlined">chevron_right</span>
-        </div>
+        </button>
         <p class="card-desc-stitch">Activa o desactiva reseñas individualmente. Solo las que tengan el check marcado aparecerán en el inicio.</p>
         <div class="config-card-body">
           <div class="field-group">
@@ -126,16 +127,16 @@
 
       <!-- ==================== BLOQUE: CONTACTO ==================== -->
       <section class="config-card collapsed" data-scope="contact" data-sheet-desc="Aparecen en el botón flotante de contacto de la tienda.">
-        <div class="card-header-stitch" role="button" tabindex="0">
-          <div class="config-row-icon" aria-hidden="true">
+        <button type="button" class="card-header-stitch" aria-haspopup="dialog">
+          <span class="config-row-icon" aria-hidden="true">
             <span class="material-symbols-outlined">contact_page</span>
-          </div>
-          <div class="config-row-texts">
-            <h2>Contacto</h2>
+          </span>
+          <span class="config-row-texts">
+            <span class="config-row-title">Contacto</span>
             <span class="config-row-sub">Números y redes del botón de contacto</span>
-          </div>
+          </span>
           <span class="config-chevron material-symbols-outlined">chevron_right</span>
-        </div>
+        </button>
         <p class="card-desc-stitch">Números y redes sociales que aparecen en el botón flotante de contacto.</p>
         <div class="config-card-body">
           <div class="form-grid-2col">
@@ -161,16 +162,16 @@
 
       <!-- ==================== BLOQUE: LOGO Y PIE DE PÁGINA ==================== -->
       <section class="config-card collapsed" data-scope="branding" data-sheet-desc="Imágenes del logo y texto del pie de página en todo el sitio.">
-        <div class="card-header-stitch" role="button" tabindex="0">
-          <div class="config-row-icon" aria-hidden="true">
+        <button type="button" class="card-header-stitch" aria-haspopup="dialog">
+          <span class="config-row-icon" aria-hidden="true">
             <span class="material-symbols-outlined">image</span>
-          </div>
-          <div class="config-row-texts">
-            <h2>Logo y pie de página</h2>
+          </span>
+          <span class="config-row-texts">
+            <span class="config-row-title">Logo y pie de página</span>
             <span class="config-row-sub">Logo y texto del footer</span>
-          </div>
+          </span>
           <span class="config-chevron material-symbols-outlined">chevron_right</span>
-        </div>
+        </button>
         <p class="card-desc-stitch">Imágenes del logo y texto de footer que aparecen en todo el sitio.</p>
         <div class="config-card-body">
           <div class="form-grid-2col">
@@ -214,16 +215,16 @@
 
       <!-- ==================== BLOQUE: PÁGINAS LEGALES ==================== -->
       <section class="config-card collapsed" id="legal" data-scope="legal" data-sheet-desc="Contenido de las páginas de Política de Privacidad y Términos del Servicio.">
-        <div class="card-header-stitch" role="button" tabindex="0">
-          <div class="config-row-icon" aria-hidden="true">
+        <button type="button" class="card-header-stitch" aria-haspopup="dialog">
+          <span class="config-row-icon" aria-hidden="true">
             <span class="material-symbols-outlined">balance</span>
-          </div>
-          <div class="config-row-texts">
-            <h2>Páginas legales</h2>
+          </span>
+          <span class="config-row-texts">
+            <span class="config-row-title">Páginas legales</span>
             <span class="config-row-sub">Privacidad y términos del servicio</span>
-          </div>
+          </span>
           <span class="config-chevron material-symbols-outlined">chevron_right</span>
-        </div>
+        </button>
         <p class="card-desc-stitch">Contenido de las páginas de Política de Privacidad y Términos del Servicio.</p>
         <div class="config-card-body">
           <div class="field-group">
@@ -253,7 +254,7 @@
   <script src="/js/ui/layout.js?v=config-no-footer"></script>
   <script type="module" src="/js/ui/header.js?v=1795825500"></script>
   <script src="/js/core/auth-ui.js"></script>
-  <script src="/js/admin/admin-configuracion.js?v=1795825500"></script>
+  <script src="/js/admin/admin-configuracion.js?v=1795911401"></script>
 </body>
 
 </html>

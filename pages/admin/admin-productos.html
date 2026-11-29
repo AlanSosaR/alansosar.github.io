@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="/css/ui/header.css?v=1795825500" />
   <link rel="stylesheet" href="/css/ui/footer.css" />
   <link rel="stylesheet" href="/css/ui/header.search.css?v=1795825500">
-  <link rel="stylesheet" href="/css/admin/admin-productos.css?v=1795826500" />
+  <link rel="stylesheet" href="/css/admin/admin-productos.css?v=1795911401" />
   <link rel="icon" type="image/png" href="/imagenes/logo.png" />
 </head>
 
@@ -35,6 +35,7 @@
             <button class="pill active" data-filter="all">Todos</button>
             <button class="pill" data-filter="active">Activos</button>
             <button class="pill" data-filter="carousel">En carrusel</button>
+            <button class="pill" data-filter="services">Servicios</button>
           </div>
         </div>
       </div>
@@ -104,7 +105,24 @@
       </div>
       <span class="m3-nav-label">En carrusel</span>
     </button>
+    <button type="button" class="m3-nav-item" data-filter="services">
+      <div class="m3-nav-pill">
+        <span class="material-symbols-outlined" aria-hidden="true">miscellaneous_services</span>
+      </div>
+      <span class="m3-nav-label">Servicios</span>
+    </button>
   </nav>
+
+  <dialog id="product-editor-sheet" aria-labelledby="product-editor-title">
+    <div class="product-editor-handle" aria-hidden="true"></div>
+    <header class="product-sheet-header">
+      <h2 id="product-editor-title">Editar producto</h2>
+      <button type="button" class="product-sheet-close" aria-label="Cerrar editor" autofocus>
+        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+      </button>
+    </header>
+    <iframe title="Formulario de producto"></iframe>
+  </dialog>
 
   <div id="snackbar" class="snackbar"></div>
 
@@ -171,7 +189,7 @@
     });
   </script>
 
-  <script src="/js/admin/admin-productos.js?v=1795826500"></script>
+  <script src="/js/admin/admin-productos.js?v=1795911401"></script>
 
 </body>
 
