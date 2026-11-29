@@ -1127,6 +1127,22 @@ body.page-datos-cliente #login-desktop {
   pointer-events: auto;
 }
 
+/* PC (>= 769px) — En Pantalla de Inicio (Home), el botón de perfil está a la derecha, por lo que abre a la derecha */
+@media (min-width: 769px) {
+  body.home-page .user-drawer,
+  body.home .user-drawer {
+    left: auto;
+    right: 0;
+    border-radius: 16px 0 0 16px;
+    transform: translateX(104%);
+  }
+
+  body.home-page .user-drawer.open,
+  body.home .user-drawer.open {
+    transform: translateX(0);
+  }
+}
+
 .drawer-top-fixed {
   flex-shrink: 0;
   background: #FFFFFF;
@@ -1751,16 +1767,20 @@ body {
    MÓVIL (<= 768px) — ANCLAJE IZQUIERDO NAVIGATION DRAWER
 ===================================================== */
 @media (max-width: 768px) {
-  .user-drawer {
-    left: 0;
-    right: auto;
+  .user-drawer,
+  body.home-page .user-drawer,
+  body.home .user-drawer {
+    left: 0 !important;
+    right: auto !important;
     width: min(320px, 84vw);
-    border-radius: 0 16px 16px 0;
-    transform: translateX(-104%);
+    border-radius: 0 16px 16px 0 !important;
+    transform: translateX(-104%) !important;
   }
 
-  .user-drawer.open {
-    transform: translateX(0);
+  .user-drawer.open,
+  body.home-page .user-drawer.open,
+  body.home .user-drawer.open {
+    transform: translateX(0) !important;
   }
 }
 

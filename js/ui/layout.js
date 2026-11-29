@@ -30,7 +30,11 @@ if (window.__LAYOUT_LOADED__) {
           document.body.insertAdjacentHTML("afterbegin", await headerRes.text());
 
           // Navbar transparente solo en home
-          const isHomePage = window.location.pathname === '/pages/home/index.html' || window.location.pathname === '/pages/home/';
+          const isHomePage = window.location.pathname === '/pages/home/index.html' || 
+                             window.location.pathname === '/pages/home/' ||
+                             window.location.pathname === '/' ||
+                             window.location.pathname === '/index.html' ||
+                             document.body.classList.contains("home-page");
           if (isHomePage) {
             const header = document.getElementById("main-header");
             if (header) header.classList.add("navbar-transparent");
