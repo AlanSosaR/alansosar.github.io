@@ -228,9 +228,10 @@ if (!window.__HEADER_CORE_LOADED__) {
       return;
     }
 
-    const isAdmin = u && (u.rol === "admin" || u.role === "admin");
-    const adminPhoto = (isAdmin && u.photo_url) ? u.photo_url : "/imagenes/barista.png";
-    const rawName = (isAdmin && u.name) ? u.name : "Barista";
+    const isAdmin = u && (String(u.rol || u.role || "").toLowerCase() === "admin");
+    const avatarUrl = u.photo_url ? u.photo_url : "/imagenes/barista.png";
+    const pillLabel = isAdmin ? "Atendido por" : "Cliente";
+    const rawName = u.name ? u.name : (isAdmin ? "Barista" : "Cliente");
     const parts = rawName.trim().split(/\s+/);
     const shortName = parts.length <= 2 
       ? rawName.trim() 
@@ -240,9 +241,9 @@ if (!window.__HEADER_CORE_LOADED__) {
     clientSlot.innerHTML = `
       <div class="pos-selected-client">
         <div class="selected-client-header">
-          <img src="${adminPhoto}" alt="${shortName}" class="pos-attendant-avatar" onerror="this.src='/imagenes/barista.png'">
+          <img src="${avatarUrl}" alt="${shortName}" class="pos-attendant-avatar" onerror="this.src='/imagenes/barista.png'">
           <div class="pos-attendant-info">
-            <span class="pos-attendant-label">Atendido por</span>
+            <span class="pos-attendant-label">${pillLabel}</span>
             <span class="pos-attendant-name">${shortName}</span>
           </div>
         </div>
@@ -362,6 +363,8 @@ if (!window.__HEADER_CORE_LOADED__) {
       title = "Configuración del sitio";
     } else if (path.includes("finanzas") || mode.startsWith("finanzas")) {
       title = "Finanzas";
+    } else if (path.includes("mis-pedidos") || mode === "mis-pedidos") {
+      title = "Mis pedidos";
     }
 
     if (title) {

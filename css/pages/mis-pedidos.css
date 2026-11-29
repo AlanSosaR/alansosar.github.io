@@ -858,3 +858,658 @@ body.page-mis-pedidos {
         font-size: 13px;
     }
 }
+
+/* =========================================================
+   UNIFICACIÓN MIS PEDIDOS + HISTORIAL (M3)
+   ========================================================= */
+body.page-mis-pedidos {
+    background-color: #FFFFFF !important;
+}
+
+.customer-orders-container {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+/* Tarjeta / Fila de Pedido M3 */
+.order-card-item-stitch {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    cursor: pointer;
+    border: none;
+    border-bottom: 1px solid #F5F7F6;
+    border-left: 4px solid transparent;
+    margin-bottom: 0;
+    transition: background-color 0.16s ease;
+}
+
+.order-card-item-stitch:hover {
+    background-color: #F5F7F6;
+}
+
+.order-card-item-stitch.active {
+    background-color: rgba(55, 123, 76, 0.08) !important;
+    border-left: 4px solid #377b4c !important;
+    border-radius: 0 14px 14px 0;
+}
+
+.order-row-icon-box {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    border-radius: 12px;
+    background: rgba(55, 123, 76, 0.10);
+    color: #377b4c;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.order-row-icon-box .material-symbols-outlined {
+    font-size: 22px;
+}
+
+.card-info-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.card-order-number {
+    font-size: 15px;
+    font-weight: 700;
+    color: #2B2B2B;
+    margin: 0;
+    line-height: 1.25;
+}
+
+.card-date {
+    font-size: 12.5px;
+    color: #6B6B6B;
+    font-weight: 400;
+}
+
+.card-info-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+    flex-shrink: 0;
+}
+
+.card-total {
+    font-size: 15px;
+    font-weight: 700;
+    color: #2B2B2B;
+    line-height: 1.2;
+}
+
+.card-status-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+}
+
+.card-status-pill.pending { background: rgba(249, 168, 37, 0.16); color: #512615; }
+.card-status-pill.preparing { background: rgba(25, 118, 210, 0.12); color: #1976D2; }
+.card-status-pill.shipped { background: rgba(25, 118, 210, 0.18); color: #1565C0; }
+.card-status-pill.delivered { background: rgba(46, 125, 50, 0.14); color: #2E7D32; }
+.card-status-pill.cancelled { background: rgba(198, 40, 40, 0.12); color: #C62828; }
+
+/* Estado Vacío Material 3 */
+.orders-empty-m3 {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 72px 24px 96px;
+    margin: 0 auto;
+    width: 100%;
+    max-width: 360px;
+    min-height: calc(100dvh - 180px);
+}
+
+.orders-empty-icon-circle {
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    background: rgba(55, 123, 76, 0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 22px;
+}
+
+.orders-empty-history-icon {
+    font-size: 42px;
+    color: #377b4c;
+}
+
+.orders-empty-m3 .empty-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #2B2B2B;
+    margin: 0 0 8px 0;
+}
+
+.orders-empty-m3 .empty-text {
+    font-size: 14px;
+    line-height: 1.5;
+    color: #6B6B6B;
+    margin: 0 0 24px 0;
+    max-width: 280px;
+}
+
+.btn-empty-cta-m3 {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 44px;
+    padding: 0 24px;
+    border-radius: 12px;
+    background: #377b4c;
+    color: #FFFFFF;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.btn-empty-cta-m3:hover {
+    background: #2E7D32;
+}
+
+.btn-empty-cta-m3:active {
+    transform: scale(0.97);
+}
+
+/* Barra Inferior Material 3 (Navigation Bar) */
+.m3-bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(68px + env(safe-area-inset-bottom, 0px));
+    padding: 6px 16px env(safe-area-inset-bottom, 0px);
+    background: #FFFFFF;
+    border-top: 1px solid #F5F7F6;
+    box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.04);
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    z-index: 980;
+}
+
+.m3-nav-item {
+    flex: 1;
+    max-width: 160px;
+    border: none;
+    background: transparent;
+    padding: 2px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    color: #6B6B6B;
+    font-family: inherit;
+}
+
+.m3-nav-pill {
+    position: relative;
+    width: 60px;
+    height: 30px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.m3-nav-pill .material-symbols-outlined {
+    font-size: 22px;
+    font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+}
+
+.m3-nav-item.active .m3-nav-pill {
+    background: rgba(55, 123, 76, 0.14);
+    color: #377b4c;
+}
+
+.m3-nav-item.active .m3-nav-pill .material-symbols-outlined {
+    font-variation-settings: 'FILL' 1, 'wght' 600, 'GRAD' 0, 'opsz' 24;
+}
+
+.m3-nav-label {
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.1;
+}
+
+.m3-nav-item.active .m3-nav-label {
+    font-weight: 700;
+    color: #377b4c;
+}
+
+.m3-nav-badge {
+    position: absolute;
+    top: 1px;
+    right: 8px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #377b4c;
+    color: #FFFFFF;
+    font-size: 10px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Sección de Reseñas M3 integrada al detalle */
+.rating-section-stitch {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid #F5F7F6;
+}
+
+.rating-subtitle {
+    font-size: 13px;
+    color: #6B6B6B;
+    margin: 4px 0 12px 0;
+}
+
+.rating-card-m3 {
+    background: #FFFFFF;
+    border: 1px solid #E2E8E4;
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 12px;
+}
+
+.rating-chips-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.rating-chips-label {
+    width: 100%;
+    font-size: 11px;
+    font-weight: 700;
+    color: #6B6B6B;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.rating-chip-m3 {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #F5F7F6;
+    border-radius: 999px;
+    padding: 5px 12px 5px 8px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #2B2B2B;
+}
+
+.rating-chip-m3 img {
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+    border-radius: 4px;
+}
+
+.rating-comment-box-m3 {
+    background: #F5F7F6;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin: 0 0 10px 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: #2B2B2B;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.rating-textarea-m3 {
+    width: 100%;
+    min-height: 84px;
+    padding: 12px 14px;
+    border: 1.5px solid #D5DFD8;
+    border-radius: 14px;
+    font-family: inherit;
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: #2B2B2B;
+    background: #FFFFFF;
+    resize: none;
+    box-sizing: border-box;
+    outline: none;
+    transition: border-color 0.2s ease;
+}
+
+.rating-textarea-m3:focus {
+    border-color: #377b4c;
+}
+
+.rating-stars-m3 {
+    display: flex;
+    gap: 4px;
+    font-size: 28px;
+    line-height: 1;
+    margin-top: 6px;
+    user-select: none;
+}
+
+.rating-stars-m3.interactive {
+    cursor: pointer;
+}
+
+.rating-stars-m3.interactive .star {
+    transition: color 0.15s ease, transform 0.1s ease;
+}
+
+.rating-stars-m3.interactive .star:hover {
+    transform: scale(1.12);
+}
+
+.rating-saved-badge-m3 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #2E7D32;
+    margin-top: 10px;
+}
+
+.rating-saved-badge-m3 .material-symbols-outlined {
+    font-size: 16px;
+}
+
+.rating-error-m3 {
+    display: none;
+    font-size: 12px;
+    color: #C62828;
+    margin-top: 8px;
+}
+
+.btn-send-review {
+    margin-top: 14px;
+    width: 100%;
+    height: 44px;
+    padding: 0 20px;
+    border: none;
+    border-radius: 12px;
+    background: #377b4c;
+    color: #FFFFFF;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.btn-send-review:hover {
+    background: #2E7D32;
+}
+
+/* Ocultar barra de scroll visualmente manteniendo desplazamiento fluido */
+html:has(body.page-mis-pedidos),
+body.page-mis-pedidos,
+body.page-mis-pedidos .detail-scroll-area,
+body.page-mis-pedidos .orders-list-stitch {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+html:has(body.page-mis-pedidos)::-webkit-scrollbar,
+body.page-mis-pedidos::-webkit-scrollbar,
+body.page-mis-pedidos .detail-scroll-area::-webkit-scrollbar,
+body.page-mis-pedidos .orders-list-stitch::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+}
+
+/* En Mis pedidos: mostrar carrito en header, ocultar lupa y ocultar footer */
+body.page-mis-pedidos #header-fin-search-btn {
+    display: none !important;
+}
+
+body.page-mis-pedidos #cart-btn {
+    display: inline-flex !important;
+    width: 42px !important;
+    height: 42px !important;
+    min-width: 42px !important;
+    border-radius: 50% !important;
+    background: #FFFFFF !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06) !important;
+    color: #377b4c !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+body.page-mis-pedidos #site-footer,
+body.page-mis-pedidos .site-footer,
+body.page-mis-pedidos .footer-simple,
+body.page-mis-pedidos #main-footer,
+body.page-mis-pedidos footer.footer-stitch,
+body.page-mis-pedidos .footer-stitch {
+    display: none !important;
+}
+
+.order-sheet-close-btn {
+    display: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: none;
+    background: #F5F7F6;
+    color: #377b4c;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.order-sheet-close-btn:hover {
+    background: rgba(55, 123, 76, 0.12);
+}
+
+.btn-reorder-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1.5px solid #377b4c;
+    background: #FFFFFF;
+    color: #377b4c;
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    align-self: flex-start;
+    transition: background-color 0.16s ease, transform 0.12s ease;
+}
+
+.btn-reorder-inline .material-symbols-outlined {
+    font-size: 16px;
+}
+
+.btn-reorder-inline:hover {
+    background: rgba(55, 123, 76, 0.08);
+}
+
+.btn-reorder-inline:active {
+    transform: scale(0.97);
+}
+
+@media (max-width: 768px) {
+    .customer-orders-container {
+        margin-top: 0 !important;
+        padding: 0 0 calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+
+    .orders-list-section-stitch {
+        border: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+    }
+
+    .orders-list-stitch {
+        padding: 0 !important;
+        max-height: none !important;
+    }
+
+    .list-header-stitch {
+        display: none;
+    }
+
+    /* Detalle de pedido estilo Admin: Bottom Sheet 100% pantalla completa */
+    body.page-mis-pedidos .order-detail-section-stitch,
+    body.page-mis-pedidos:not(.detail-view-active) .order-detail-section-stitch {
+        display: flex !important;
+        flex-direction: column !important;
+        position: fixed !important;
+        inset: 0 !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 100vh !important;
+        height: 100dvh !important;
+        max-height: none !important;
+        border-radius: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: #FFFFFF !important;
+        padding-top: env(safe-area-inset-top, 0px) !important;
+        z-index: 5250 !important;
+        margin: 0 !important;
+        transform: translateY(105%);
+        transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    body.page-mis-pedidos.detail-view-active .order-detail-section-stitch {
+        transform: translateY(0) !important;
+    }
+
+    body.page-mis-pedidos .order-detail-section-stitch.hidden {
+        display: flex !important;
+    }
+
+    body.page-mis-pedidos .detail-container-alt {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    body.page-mis-pedidos .detail-header-stitch-alt {
+        background: #FFFFFF !important;
+        border-bottom: 1px solid #F5F7F6 !important;
+        padding: 14px 20px !important;
+        border-radius: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 12px !important;
+        flex-shrink: 0 !important;
+    }
+
+    body.page-mis-pedidos .order-sheet-close-btn {
+        display: inline-flex !important;
+    }
+
+    body.page-mis-pedidos .detail-scroll-area {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 16px 16px calc(32px + env(safe-area-inset-bottom, 0px)) !important;
+        background: #FFFFFF !important;
+    }
+}
+
+.order-detail-section-stitch .invoice-container.recibo-card {
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    box-sizing: border-box !important;
+}
+
+/* Badge de estado superior con ícono */
+body.page-mis-pedidos #order-status-badge.status-badge-stitch {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+}
+
+body.page-mis-pedidos .status-badge-icon {
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+body.page-mis-pedidos .status-badge-mat-icon {
+    font-size: 16px;
+    line-height: 1;
+}
+
+/* Evitar superposición en cabecera de recibo en móvil */
+@media (max-width: 768px) {
+    .order-detail-section-stitch .header-section {
+        gap: 8px !important;
+        flex-wrap: nowrap !important;
+    }
+    .order-detail-section-stitch .invoice-logo {
+        width: 50px !important;
+        height: 50px !important;
+    }
+    .order-detail-section-stitch .company-details h1 {
+        font-size: 16px !important;
+    }
+    .order-detail-section-stitch .company-details p {
+        font-size: 10.5px !important;
+    }
+    .order-detail-section-stitch .document-info {
+        flex-shrink: 0 !important;
+        text-align: right !important;
+    }
+    .order-detail-section-stitch .document-info h2 {
+        font-size: 18px !important;
+    }
+    .order-detail-section-stitch .document-info .number {
+        font-size: 20px !important;
+    }
+}

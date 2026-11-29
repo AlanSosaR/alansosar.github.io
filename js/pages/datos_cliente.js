@@ -254,8 +254,9 @@ function movePosElementsToHeader() {
     posClientSlot.style.display = "flex";
     const u = (typeof userCache !== "undefined" && userCache) ? userCache : JSON.parse(localStorage.getItem("cortero_user") || "null");
     const isAdmin = u && (String(u.rol || u.role || "").toLowerCase() === "admin");
-    const adminPhoto = (isAdmin && u.photo_url) ? u.photo_url : "/imagenes/barista.png";
-    const rawName = (isAdmin && u.name) ? u.name : "Barista";
+    const avatarUrl = (u && u.photo_url) ? u.photo_url : "/imagenes/barista.png";
+    const pillLabel = isAdmin ? "Atendido por" : "Cliente";
+    const rawName = (u && u.name) ? u.name : (isAdmin ? "Barista" : "Cliente");
     const parts = rawName.trim().split(/\s+/);
     const shortName = parts.length <= 2 
       ? rawName.trim() 
@@ -264,9 +265,9 @@ function movePosElementsToHeader() {
     posClientSlot.innerHTML = `
       <div class="pos-selected-client">
         <div class="selected-client-header">
-          <img src="${adminPhoto}" alt="${shortName}" class="pos-attendant-avatar" onerror="this.src='/imagenes/barista.png'">
+          <img src="${avatarUrl}" alt="${shortName}" class="pos-attendant-avatar" onerror="this.src='/imagenes/barista.png'">
           <div class="pos-attendant-info">
-            <span class="pos-attendant-label">Atendido por</span>
+            <span class="pos-attendant-label">${pillLabel}</span>
             <span class="pos-attendant-name">${shortName}</span>
           </div>
         </div>

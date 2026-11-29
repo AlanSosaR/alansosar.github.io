@@ -13,9 +13,12 @@ let orders = [];
 let filteredOrders = [];
 let activeIndex = -1;
 let currentSearch = "";
-let currentFilter = "pending";
+let currentTab = "active"; // "active" (En curso) | "history" (Historial)
 let currentPage = 1;
-const itemsPerPage = 5;
+const itemsPerPage = 8;
+
+const ACTIVE_STATUSES = new Set(["pending", "payment_review", "confirmed", "processing", "preparing", "shipped"]);
+const HISTORY_STATUSES = new Set(["delivered", "cancelled"]);
 
 const $id = (id) => document.getElementById(id);
 
@@ -28,7 +31,7 @@ function formatDateTime(dateStr) {
   return {
     fecha: d.toLocaleDateString("es-HN", {
       day: "2-digit", month: "short", year: "numeric"
-    }),
+    }).replace(/\s+de\s+/gi, " ").replace(/\./g, ""),
     hora: d.toLocaleTimeString("es-HN", {
       hour: "2-digit", minute: "2-digit"
     })
@@ -93,43 +96,49 @@ const STATUS_DOT = {
 ========================= */
 document.addEventListener("DOMContentLoaded", init);
 
+let currentCustomerInfo = { name: "Cliente", email: "—", phone: "—" };
+
 async function init() {
   await esperarSupabase();
   const { data } = await sb().auth.getSession();
   if (!data?.session) return;
 
-  await loadOrders(data.session.user.id);
+  const authUser = data.session.user;
+  currentCustomerInfo = {
+    name: authUser.user_metadata?.name || authUser.user_metadata?.full_name || "Cliente",
+    email: authUser.email || "—",
+    phone: authUser.phone || "—"
+  };
+  try {
+    const { data: uRow } = await sb()
+      .from("users")
+      .select("name, email, phone")
+      .eq("id", authUser.id)
+      .maybeSingle();
+    if (uRow) {
+      currentCustomerInfo = {
+        name: uRow.name || currentCustomerInfo.name,
+        email: uRow.email || currentCustomerInfo.email,
+        phone: uRow.phone || currentCustomerInfo.phone
+      };
+    }
+  } catch (_) {}
+
+  await loadOrders(authUser.id);
+  bindTabNavEvents();
   bindHeaderEvents();
 
-  if (!orders.length) {
-    renderEmpty("pending");
-    return;
+  const tabParam = new URLSearchParams(location.search).get("tab");
+  if (tabParam === "history") {
+    currentTab = "history";
+  } else if (tabParam === "active") {
+    currentTab = "active";
+  } else {
+    currentTab = "active";
   }
 
-  // Auto-detect first status that has orders
-  const statusPriority = ["pending", "payment_review", "processing", "preparing", "shipped", "delivered", "cancelled"];
-  const map = {
-    pending: ["pending"],
-    payment_review: ["payment_review"],
-    processing: ["processing", "preparing"],
-    preparing: ["processing", "preparing"],
-    shipped: ["shipped"],
-    delivered: ["delivered"],
-    cancelled: ["cancelled"]
-  };
-  let detected = "pending";
-  for (const s of statusPriority) {
-    if (orders.some(o => (map[s] || [s]).includes(o.status))) {
-      detected = s;
-      break;
-    }
-  }
-  currentFilter = detected;
-
-  // Sync header filter dropdown
-  const filterEl = document.getElementById("header-status-filter");
-  if (filterEl) filterEl.value = detected;
-
+  syncTabNavUI();
+  updateTabBadges();
   applyLocalFilters();
 
   // Restaurar pedido seleccionado antes de recargar
@@ -158,16 +167,45 @@ async function init() {
 }
 
 /* =========================
+   BOTTOM NAV TABS
+========================= */
+function bindTabNavEvents() {
+  document.querySelectorAll("#customer-orders-bottom-nav .m3-nav-item").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const nextTab = btn.dataset.tab || "active";
+      if (currentTab === nextTab && !document.body.classList.contains("detail-view-active")) return;
+      currentTab = nextTab;
+      document.body.classList.remove("detail-view-active");
+      $id("order-detail")?.classList.add("hidden");
+      syncTabNavUI();
+      applyLocalFilters();
+    });
+  });
+}
+
+function syncTabNavUI() {
+  document.querySelectorAll("#customer-orders-bottom-nav .m3-nav-item").forEach((btn) => {
+    const isActive = btn.dataset.tab === currentTab;
+    btn.classList.toggle("active", isActive);
+    btn.setAttribute("aria-current", isActive ? "page" : "false");
+  });
+}
+
+function updateTabBadges() {
+  const activeCount = orders.filter((o) => ACTIVE_STATUSES.has(o.status)).length;
+  const badgeActive = $id("badge-tab-active");
+  if (badgeActive) {
+    badgeActive.textContent = String(activeCount);
+    badgeActive.classList.toggle("hidden", activeCount === 0);
+  }
+}
+
+/* =========================
    HEADER EVENTS
 ========================= */
 function bindHeaderEvents() {
   document.addEventListener("header:search", (e) => {
     currentSearch = String(e.detail || "").toLowerCase().trim();
-    applyLocalFilters();
-  });
-
-  document.addEventListener("header:filter", (e) => {
-    currentFilter = e.detail || "all";
     applyLocalFilters();
   });
 }
@@ -176,19 +214,10 @@ function bindHeaderEvents() {
    FILTERS
 ========================= */
 function applyLocalFilters() {
+  const targetSet = currentTab === "history" ? HISTORY_STATUSES : ACTIVE_STATUSES;
+
   filteredOrders = orders.filter((o) => {
-    let matchStatus = true;
-    if (currentFilter !== "all") {
-      const map = {
-        pending: ["pending"],
-        payment_review: ["payment_review"],
-        processing: ["processing", "preparing"],
-        shipped: ["shipped"],
-        delivered: ["delivered"],
-        cancelled: ["cancelled"]
-      };
-      matchStatus = (map[currentFilter] || []).includes(o.status);
-    }
+    const matchStatus = targetSet.has(o.status);
 
     let matchSearch = true;
     if (currentSearch) {
@@ -209,13 +238,13 @@ function applyLocalFilters() {
   currentPage = 1;
 
   if (!filteredOrders.length) {
-    showEmptyFilter();
+    renderEmpty(currentTab);
     return;
   }
 
   showListAndDetail();
   renderOrderList(true);
-  
+
   if (window.innerWidth > 768) {
     selectOrder(0);
   } else {
@@ -228,37 +257,29 @@ function applyLocalFilters() {
 /* =========================
    EMPTY / VISIBILITY
 ========================= */
-function renderEmpty(filter) {
+function renderEmpty(tab) {
   const empty = $id("empty-state");
   if (!empty) return;
   $id("main-layout-stitch")?.classList.add("hidden");
 
-  const title = empty.querySelector(".empty-title");
-  const text = empty.querySelector(".empty-text");
-  const img = empty.querySelector(".empty-illustration");
+  const title = $id("empty-title");
+  const text = $id("empty-text");
+  const cubeSvg = $id("empty-cube-svg");
+  const historyIcon = $id("empty-history-icon");
 
-  const config = {
-    pending:    ["Todo está al día por aquí", "No tienes pedidos pendientes.", "pending.svg"],
-    new:        ["Todo está al día por aquí", "No tienes pedidos nuevos.", "pending.svg"],
-    processing: ["Nada en preparación", "Cuando empecemos a trabajar en un pedido, aparecerá aquí.", "processing.svg"],
-    shipped:    ["Sin envíos en camino", "Te avisaremos cuando un pedido salga.", "shipped.svg"],
-    delivered:  ["Sin entregas aún", "Aquí verás tu historial de pedidos.", "delivered.svg"],
-    cancelled:  ["Sin pedidos cancelados", "¡Excelente! No tienes compras canceladas.", "cancelled.svg"]
-  };
+  if (tab === "history") {
+    if (title) title.textContent = "Sin historial aún";
+    if (text) text.textContent = "Cuando recibas o canceles un pedido, aparecerá aquí.";
+    cubeSvg?.classList.add("hidden");
+    historyIcon?.classList.remove("hidden");
+  } else {
+    if (title) title.textContent = "Sin pedidos en curso";
+    if (text) text.textContent = "Cuando hagas un pedido, podrás seguirlo aquí hasta que llegue.";
+    cubeSvg?.classList.remove("hidden");
+    historyIcon?.classList.add("hidden");
+  }
 
-  const [t, d, imgName] = config[filter] || config.pending;
-  title.textContent = t;
-  text.textContent = d;
-  img.src = EMPTY_BASE + imgName;
-  img.alt = t;
   empty.classList.remove("hidden");
-}
-
-function showEmptyFilter() {
-  $id("main-layout-stitch")?.classList.remove("hidden");
-  $id("orders-list").innerHTML = '<div class="loading-state">Sin pedidos para este filtro</div>';
-  $id("order-detail")?.classList.add("hidden");
-  $id("no-selection")?.classList.remove("hidden");
 }
 
 function showListAndDetail() {
@@ -274,9 +295,9 @@ async function loadOrders(userId) {
     .from("orders")
     .select(`
       id, order_number, total, status, payment_method, created_at, order_notes,
-      address:addresses ( street, city ),
+      address:addresses ( full_name, phone, street, city, state, country ),
       receipt:payment_receipts ( file_url ),
-      items:order_items ( quantity, price, products ( name, image_url ) )
+      items:order_items ( product_id, quantity, price, products ( id, name, price, image_url, category, grind_type, presentation ) )
     `)
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
@@ -287,42 +308,93 @@ async function loadOrders(userId) {
 /* =========================
    RENDER ORDER LIST
 ========================= */
-function renderOrderList(resetSelection = true) {
+function renderOrderList() {
   const wrap = $id("orders-list");
   const tpl = $id("tpl-order-card");
   if (!wrap || !tpl) return;
 
-  // Calcular paginación
-  const totalPages = Math.ceil(filteredOrders.length / itemsPerPage);
-  const start = (currentPage - 1) * itemsPerPage;
-  const pageItems = filteredOrders.slice(start, start + itemsPerPage);
-
-  renderPageButtons();
-
   wrap.innerHTML = "";
 
-  pageItems.forEach((o, pageIndex) => {
-    const globalIndex = start + pageIndex;
+  filteredOrders.forEach((o, globalIndex) => {
     const node = tpl.content.cloneNode(true);
     const card = node.querySelector(".order-card-item-stitch");
     const { fecha } = formatDateTime(o.created_at);
 
-    node.querySelector(".card-order-number").textContent = `#${normalizeOrderNumber(o.order_number)}`;
+    node.querySelector(".card-order-number").textContent = `Pedido #${normalizeOrderNumber(o.order_number)}`;
     node.querySelector(".card-date").textContent = fecha;
-    node.querySelector(".card-total").textContent = `L ${o.total.toFixed(2)}`;
-    node.querySelector(".card-status-label").textContent = STATUS_LABELS[o.status] || o.status;
+    node.querySelector(".card-total").textContent = `L ${Number(o.total || 0).toLocaleString("es-HN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-    const dot = node.querySelector(".card-status-dot");
-    const dotColor = STATUS_DOT[o.status] || "pending";
-    dot.classList.add(dotColor);
+    const pill = node.querySelector(".card-status-pill");
+    if (pill) {
+      const label = STATUS_LABELS[o.status] || o.status;
+      pill.textContent = label.toUpperCase();
+      pill.classList.add(STATUS_DOT[o.status] || "pending");
+    }
 
-    if (globalIndex === activeIndex) card.classList.add("active");
+    if (globalIndex === activeIndex && window.innerWidth > 768) card.classList.add("active");
+
+    const reorderBtn = node.querySelector(".btn-reorder-inline");
+    if (reorderBtn && o.items?.length && HISTORY_STATUSES.has(o.status)) {
+      reorderBtn.classList.remove("hidden");
+      reorderBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        reorderOrderItems(o);
+      });
+    }
 
     card.dataset.index = globalIndex;
     wrap.appendChild(node);
   });
 
   $id("orders-count-stitch").textContent = filteredOrders.length;
+}
+
+function reorderOrderItems(order) {
+  if (!order?.items?.length) return;
+  let cart = [];
+  try {
+    cart = JSON.parse(localStorage.getItem("cafecortero_cart") || "[]");
+    if (!Array.isArray(cart)) cart = [];
+  } catch {
+    cart = [];
+  }
+
+  order.items.forEach((it) => {
+    const prod = it.products || {};
+    const productId = it.product_id || prod.id;
+    if (!productId) return;
+    const isService = (prod.category || "").toLowerCase() === "servicios";
+    const unitPrice = Number(prod.price ?? it.price ?? 0);
+    const qty = Number(it.quantity || 1);
+    const imgUrl = resolveProductImage(prod.image_url);
+
+    const existing = cart.find((c) => String(c.product_id) === String(productId));
+    if (existing) {
+      existing.qty = Number(existing.qty || 1) + qty;
+    } else {
+      cart.push({
+        product_id: productId,
+        type: isService ? "service" : "product",
+        name: prod.name || "Café",
+        price: unitPrice,
+        price_original: unitPrice,
+        discount_percent: 0,
+        img: imgUrl,
+        image_url: imgUrl,
+        qty,
+        category: prod.category || "Café",
+        presentation: prod.presentation || "1 lb",
+        grind: prod.grind_type || "Molido"
+      });
+    }
+  });
+
+  localStorage.setItem("cafecortero_cart", JSON.stringify(cart));
+  window.dispatchEvent(new Event("cartUpdated"));
+  if (typeof window.updateHeaderCartCount === "function") {
+    window.updateHeaderCartCount();
+  }
+  window.location.href = "/pages/shop/carrito.html";
 }
 
 /* =========================
@@ -337,12 +409,9 @@ function selectOrder(index) {
   
   // Buscar la tarjeta correspondiente en el DOM actual
   const cards = document.querySelectorAll(".order-card-item-stitch");
-  const start = (currentPage - 1) * itemsPerPage;
-  const pageIndex = index - start;
-  if (cards[pageIndex]) {
-    cards[pageIndex].classList.add("active");
-    // Asegurar que la tarjeta activa sea visible (scroll)
-    cards[pageIndex].scrollIntoView({ block: "nearest", behavior: "smooth" });
+  if (window.innerWidth > 768 && cards[index]) {
+    cards[index].classList.add("active");
+    cards[index].scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
 
   // Marcar activo en mobile
@@ -366,9 +435,14 @@ function changePage(delta) {
 
 function renderPageButtons() {
   const numbersDiv = $id("list-page-numbers");
-  if (!numbersDiv) return;
+  const footer = document.querySelector(".list-pagination-footer");
   const totalPages = Math.ceil(filteredOrders.length / itemsPerPage);
+  if (footer) {
+    footer.classList.toggle("hidden", totalPages <= 1);
+  }
+  if (!numbersDiv) return;
   numbersDiv.innerHTML = "";
+  if (totalPages <= 1) return;
   for (let i = 1; i <= totalPages; i++) {
     const btn = document.createElement("button");
     btn.className = `page-btn ${i === currentPage ? 'active' : ''}`;
@@ -383,7 +457,23 @@ function renderPageButtons() {
   }
 }
 
-function renderDetail(pedido) {
+const STATUS_ICONS = {
+  pending: "/imagenes/creado.png",
+  payment_review: "/imagenes/creado.png",
+  confirmed: "/imagenes/creado.png",
+  processing: "/imagenes/carretilla.png",
+  preparing: "/imagenes/carretilla.png",
+  shipped: "/imagenes/camion.png",
+  delivered: "/imagenes/contra-reembolso.png"
+};
+
+function resolveProductImage(url) {
+  if (!url) return "/imagenes/no-image.png";
+  if (url.startsWith("http") || url.startsWith("/")) return url;
+  return `https://eaipcuvvddyrqkbmjmvw.supabase.co/storage/v1/object/public/product-images/${url}`;
+}
+
+async function renderDetail(pedido) {
   const detail = $id("order-detail");
   const content = $id("order-detail-content");
   const noSel = $id("no-selection");
@@ -393,57 +483,176 @@ function renderDetail(pedido) {
   noSel?.classList.add("hidden");
   content.classList.remove("hidden");
 
-  const { fecha, hora } = formatDateTime(pedido.created_at);
   const status = getStatusDetails(pedido.status, pedido.payment_method);
+  const orderNum = normalizeOrderNumber(pedido.order_number);
 
-  $id("order-id-display").textContent = `Pedido #${normalizeOrderNumber(pedido.order_number)}`;
+  $id("order-id-display").textContent = `Pedido #${orderNum}`;
+  if ($id("numeroPedido")) $id("numeroPedido").textContent = orderNum;
 
   const badge = $id("order-status-badge");
-  badge.textContent = status.label.toUpperCase();
+  const statusText = (STATUS_LABELS[pedido.status] || status.label).toUpperCase();
+  const iconSrc = STATUS_ICONS[pedido.status];
   badge.className = `status-badge-stitch ${pedido.status}`;
+  badge.innerHTML = iconSrc
+    ? `<img src="${iconSrc}" class="status-badge-icon" alt="" /><span>${statusText}</span>`
+    : `<span class="material-symbols-outlined status-badge-mat-icon">cancel</span><span>${statusText}</span>`;
 
-  // Payment info
-  $id("p-method").textContent =
-    pedido.payment_method === "cash_on_delivery" || pedido.payment_method === "cash"
-      ? "Pago en mano" : "Transferencia";
-  $id("p-date").textContent = `${fecha} · ${hora}`;
-  $id("p-total").textContent = `L ${pedido.total.toFixed(2)}`;
+  // Datos del cliente (solo cliente)
+  const a = pedido.address || {};
+  if ($id("nombreCliente")) $id("nombreCliente").textContent = a.full_name || currentCustomerInfo.name || "Cliente";
+  if ($id("correoCliente")) $id("correoCliente").textContent = currentCustomerInfo.email || "—";
+  if ($id("telefonoCliente")) $id("telefonoCliente").textContent = a.phone || currentCustomerInfo.phone || "—";
+  const addrParts = [a.street, a.city, a.state, a.country].filter(Boolean);
+  if ($id("direccionCliente")) $id("direccionCliente").textContent = addrParts.join(", ") || "Recogida local / Sin dirección";
 
-  // Receipt
-  const receiptContainer = $id("receipt-container");
-  const receiptLink = $id("receipt-link");
-  if (isCashPayment(pedido.payment_method) || !pedido.receipt?.[0]?.file_url) {
-    receiptContainer?.classList.add("hidden");
-  } else {
-    receiptContainer?.classList.remove("hidden");
-    if (receiptLink) receiptLink.href = pedido.receipt[0].file_url;
+  // Emisión
+  if (pedido.created_at) {
+    const d = new Date(pedido.created_at);
+    if ($id("fechaPedido")) {
+      $id("fechaPedido").textContent = d.toLocaleDateString("es-HN", {
+        day: "2-digit", month: "2-digit", year: "numeric"
+      });
+    }
+    if ($id("horaPedido")) {
+      $id("horaPedido").textContent = d.toLocaleTimeString("es-HN", {
+        hour: "2-digit", minute: "2-digit"
+      });
+    }
   }
 
-  // Address
-  $id("o-address").textContent = pedido.address
-    ? `${pedido.address.street}, ${pedido.address.city}`
-    : "—";
-  $id("o-reference").textContent = pedido.order_notes || "Sin referencia";
+  // Bloque tipo de pedido
+  const isCash = isCashPayment(pedido.payment_method);
+  if ($id("f-pay-title")) $id("f-pay-title").textContent = isCash ? "Pago en mano" : "Transferencia";
+  if ($id("f-pay-subtitle")) $id("f-pay-subtitle").textContent = isCash ? "Pago contra entrega" : "Transferencia bancaria";
 
-  // Timeline
-  const steps = document.querySelectorAll(".timeline-steps-stitch .step");
-  const stepNames = status.steps;
-  const currentStep = status.step;
+  // Método de pago y notas
+  if ($id("metodoPagoTexto")) {
+    $id("metodoPagoTexto").textContent = isCash ? "Efectivo contra entrega" : "Transferencia bancaria";
+  }
+  if ($id("notasOrdenTexto")) {
+    $id("notasOrdenTexto").textContent = pedido.order_notes ? `Nota: ${pedido.order_notes}` : "";
+  }
 
-  steps.forEach((step, i) => {
-    const label = stepNames[i] || "";
-    step.querySelector(".step-label").textContent = label;
-    step.classList.remove("active", "completed");
-    if (i + 1 === currentStep) step.classList.add("active");
-    else if (i + 1 < currentStep) step.classList.add("completed");
-  });
+  // Tabla de productos (recibo-card)
+  const listaProdEl = $id("listaProductos");
+  let subtotal = 0;
+  if (listaProdEl) {
+    if (pedido.items && pedido.items.length > 0) {
+      listaProdEl.innerHTML = pedido.items.map((it) => {
+        const prod = it.products || {};
+        const lineTotal = (Number(it.quantity) || 0) * (Number(it.price) || 0);
+        subtotal += lineTotal;
+        const imgSrc = resolveProductImage(prod.image_url);
+        const desc = [
+          prod.category,
+          prod.grind_type,
+          prod.presentation?.replace("1lb", "1 lb (454 g)")
+        ].filter(Boolean).join(" • ") || "Café";
 
-  const pct = ((currentStep - 1) / 3) * 100;
-  document.getElementById("timeline-progress-bar").style.width = `${pct}%`;
+        return `
+          <tr>
+            <td class="left col-prod">
+              <div class="prod-info-cell" style="display:flex;align-items:center;gap:12px;">
+                <img src="${imgSrc}" alt="${prod.name || "Café"}" style="width:52px;height:52px;object-fit:contain;flex-shrink:0;background:transparent;border:none;" onerror="this.onerror=null;this.src='/imagenes/no-image.png'">
+                <div>
+                  <p class="item-name" style="margin:0;font-weight:700;color:var(--espresso,#2A170E);font-size:14px;">${prod.name || "Café"}</p>
+                  <p class="item-desc" style="margin:2px 0 0 0;font-size:12px;color:var(--text-secondary,#715B51);">${desc}</p>
+                </div>
+              </div>
+            </td>
+            <td class="col-qty" style="text-align:center;font-weight:600;"><span class="qty-prefix">Cant: </span>${it.quantity}</td>
+            <td class="right col-price" style="text-align:right;font-weight:700;color:var(--espresso,#2A170E);">L ${Number(it.price || 0).toFixed(2)}</td>
+          </tr>
+        `;
+      }).join("");
+    } else {
+      listaProdEl.innerHTML = '<tr><td colspan="3" style="text-align:center;padding:24px;color:#888;">No hay productos registrados en este pedido.</td></tr>';
+    }
+  }
 
-  // Products
-  const itemsList = $id("order-items-list");
-  itemsList.innerHTML = "";
+  // Totales
+  const finalTotal = parseFloat(pedido.total || subtotal);
+  if ($id("f-gravado")) $id("f-gravado").textContent = `L ${subtotal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  if ($id("f-isv")) $id("f-isv").textContent = `L ${(subtotal * 0.15).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  if ($id("f-envio")) $id("f-envio").textContent = subtotal >= 150 ? "Gratis" : "L 60.00";
+  if ($id("totalPedido")) $id("totalPedido").textContent = finalTotal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  // Comprobante adjunto (si existe)
+  const previewWrap = $id("previewComprobanteRecibo");
+  const imgComp = $id("imgComprobanteRecibo");
+  const linkComp = $id("payment-receipt-link");
+  const receiptUrl = pedido.receipt?.[0]?.file_url;
+  if (!isCash && receiptUrl && previewWrap) {
+    previewWrap.classList.remove("hidden");
+    if (imgComp) imgComp.src = receiptUrl;
+    if (linkComp) linkComp.href = receiptUrl;
+  } else {
+    previewWrap?.classList.add("hidden");
+  }
+
+  // Rating section (solo delivered)
+  const ratingSection = $id("rating-section");
+  if (pedido.status === "delivered" && pedido.items?.length) {
+    ratingSection?.classList.remove("hidden");
+    await renderRatingItems(pedido);
+  } else {
+    ratingSection?.classList.add("hidden");
+  }
+
+  // Scroll to top of detail
+  const scrollArea = content.querySelector(".detail-scroll-area");
+  if (scrollArea) scrollArea.scrollTop = 0;
+  detail.scrollTop = 0;
+}
+
+/* =========================
+   RATING STARS — UNICA POR PEDIDO
+========================= */
+async function renderRatingItems(pedido) {
+  const container = $id("rating-items-container");
+  if (!container) return;
+
+  const { data } = await sb().auth.getSession();
+  const userId = data?.session?.user?.id;
+  if (!userId) return;
+
+  container.innerHTML = "";
+
+  const orderId = pedido?.id;
+  if (!orderId) {
+    container.innerHTML = '<p style="color:#6B6B6B;font-size:13px;text-align:center;padding:16px">Error al cargar la reseña.</p>';
+    return;
+  }
+
+  let existingReview = null;
+  let selectedRating = 0;
+  let currentComment = "";
+  try {
+    const { data: revData } = await sb()
+      .from("reviews")
+      .select("rating, comment")
+      .eq("order_id", orderId)
+      .eq("user_id", userId)
+      .maybeSingle();
+    existingReview = revData;
+    selectedRating = existingReview?.rating || 0;
+    currentComment = existingReview?.comment || "";
+  } catch (e) {
+    console.warn("⚠️ Error al cargar review:", e);
+  }
+
+  const hasReview = !!existingReview;
+  const card = document.createElement("div");
+  card.className = "rating-card-m3";
+
+  const header = document.createElement("div");
+  header.className = "rating-chips-wrap";
+
+  const label = document.createElement("span");
+  label.className = "rating-chips-label";
+  label.textContent = "Tu pedido incluyó";
+  header.appendChild(label);
+
   if (pedido.items) {
     pedido.items.forEach((item) => {
       const imgUrl = item.products?.image_url
@@ -451,22 +660,128 @@ function renderDetail(pedido) {
           ? item.products.image_url
           : `https://${item.products.image_url}`
         : null;
-      const row = document.createElement("div");
-      row.className = "item-mini-row";
-      row.innerHTML = `
-        ${imgUrl ? `<img src="${imgUrl}" alt="${item.products?.name || ''}" class="item-mini-img" onerror="this.style.display='none'">` : ''}
-        <span class="item-name">${item.products?.name || "Café"}</span>
-        <div class="item-meta">
-          <span class="item-qty">×${item.quantity}</span>
-          <span class="item-price">L ${(item.price * item.quantity).toFixed(2)}</span>
-        </div>
+      const chip = document.createElement("span");
+      chip.className = "rating-chip-m3";
+      chip.innerHTML = `
+        ${imgUrl ? `<img src="${imgUrl}" alt="" onerror="this.style.display='none'">` : ''}
+        <span>${item.products?.name || "Café"} ×${item.quantity}</span>
       `;
-      itemsList.appendChild(row);
+      header.appendChild(chip);
+    });
+  }
+  card.appendChild(header);
+
+  if (hasReview) {
+    if (currentComment) {
+      const commentBox = document.createElement("p");
+      commentBox.className = "rating-comment-box-m3";
+      commentBox.textContent = currentComment;
+      card.appendChild(commentBox);
+    }
+
+    const starsWrap = document.createElement("div");
+    starsWrap.className = "rating-stars-m3";
+    for (let i = 1; i <= 5; i++) {
+      const star = document.createElement("span");
+      star.textContent = "★";
+      star.style.color = i <= selectedRating ? "#F9A825" : "#E0E0E0";
+      starsWrap.appendChild(star);
+    }
+    card.appendChild(starsWrap);
+
+    const saved = document.createElement("div");
+    saved.className = "rating-saved-badge-m3";
+    saved.innerHTML = '<span class="material-symbols-outlined">check_circle</span><span>Reseña enviada — gracias por tu opinión</span>';
+    card.appendChild(saved);
+  } else {
+    const ta = document.createElement("textarea");
+    ta.className = "rating-textarea-m3";
+    ta.placeholder = "¿Qué te pareció tu pedido? Cuéntanos tu experiencia...";
+    card.appendChild(ta);
+
+    const starsWrap = document.createElement("div");
+    starsWrap.className = "rating-stars-m3 interactive";
+
+    for (let i = 1; i <= 5; i++) {
+      const star = document.createElement("span");
+      star.textContent = "★";
+      star.className = "star";
+      star.style.color = i <= selectedRating ? "#F9A825" : "#E0E0E0";
+      star.dataset.value = String(i);
+      starsWrap.appendChild(star);
+    }
+    card.appendChild(starsWrap);
+
+    const btnSave = document.createElement("button");
+    btnSave.type = "button";
+    btnSave.className = "btn-send-review";
+    btnSave.textContent = "Enviar reseña";
+
+    const errorMsg = document.createElement("span");
+    errorMsg.className = "rating-error-m3";
+
+    card.appendChild(btnSave);
+    card.appendChild(errorMsg);
+
+    starsWrap.addEventListener("click", (e) => {
+      const span = e.target.closest(".star");
+      if (!span) return;
+      const val = Number(span.dataset.value);
+      if (!val) return;
+      selectedRating = val;
+      starsWrap.querySelectorAll(".star").forEach((s, idx) => {
+        s.style.color = idx < val ? "#F9A825" : "#E0E0E0";
+      });
+      errorMsg.style.display = "none";
+    });
+
+    btnSave.addEventListener("click", async () => {
+      if (!selectedRating || selectedRating < 1) {
+        errorMsg.textContent = "Por favor selecciona al menos 1 estrella.";
+        errorMsg.style.display = "block";
+        return;
+      }
+      btnSave.disabled = true;
+      btnSave.textContent = "Guardando...";
+
+      const comment = ta.value.trim();
+      try {
+        const { error } = await sb().from("reviews").upsert({
+          order_id: orderId,
+          user_id: userId,
+          rating: selectedRating,
+          comment: comment
+        }, { onConflict: "order_id, user_id" });
+
+        if (error) throw error;
+
+        if (comment) {
+          const commentBox = document.createElement("p");
+          commentBox.className = "rating-comment-box-m3";
+          commentBox.textContent = comment;
+          ta.replaceWith(commentBox);
+        } else {
+          ta.remove();
+        }
+        starsWrap.classList.remove("interactive");
+        btnSave.remove();
+        errorMsg.remove();
+
+        const saved = document.createElement("div");
+        saved.className = "rating-saved-badge-m3";
+        saved.innerHTML = '<span class="material-symbols-outlined">check_circle</span><span>Reseña enviada — gracias por tu opinión</span>';
+        card.appendChild(saved);
+      } catch (err) {
+        console.error("⚠️ Error al guardar review:", err);
+        btnSave.disabled = false;
+        btnSave.textContent = "Intentar de nuevo";
+        errorMsg.textContent = "Error al guardar. Revisa tu conexión.";
+        errorMsg.style.display = "block";
+      }
     });
   }
 
-  // Scroll to top of detail on mobile
-  detail.scrollTop = 0;
+  container.appendChild(card);
 }
 
 /* =========================
@@ -482,12 +797,22 @@ function esperarSupabase() {
 }
 
 /* =========================
-   MOBILE BACK
+   MOBILE SHEET CLOSE
 ========================= */
-$id("btn-back-to-list")?.addEventListener("click", () => {
+function closeOrderSheet() {
   document.body.classList.remove("detail-view-active");
-  $id("order-detail")?.classList.add("hidden");
+  if (window.innerWidth > 768) {
+    $id("order-detail")?.classList.add("hidden");
+  }
   $id("no-selection")?.classList.add("hidden");
   sessionStorage.removeItem("selectedOrderId");
+}
+
+$id("btn-back-to-list")?.addEventListener("click", closeOrderSheet);
+$id("btn-close-order-sheet")?.addEventListener("click", closeOrderSheet);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && document.body.classList.contains("detail-view-active")) {
+    closeOrderSheet();
+  }
 });
 
