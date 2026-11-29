@@ -900,6 +900,12 @@ body.page-admin-cafes {
 }
 
 .m3-nav-pill .material-symbols-outlined {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  overflow: hidden;
+  white-space: nowrap;
+  line-height: 1;
   font-size: 21px;
   font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
 }
