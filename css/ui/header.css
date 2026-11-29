@@ -1085,8 +1085,8 @@ body.page-datos-cliente #login-desktop {
   position: fixed;
   top: 0;
   bottom: 0;
-  right: 0;
-  left: auto;
+  left: 0;
+  right: auto;
 
   width: min(340px, 84vw);
   max-width: 360px;
@@ -1096,7 +1096,7 @@ body.page-datos-cliente #login-desktop {
 
   background: #FFFFFF;
   color: #2B2B2B;
-  border-radius: 16px 0 0 16px;
+  border-radius: 0 16px 16px 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1108,7 +1108,7 @@ body.page-datos-cliente #login-desktop {
   contain: layout paint;
   will-change: transform;
 
-  transform: translateX(104%);
+  transform: translateX(-104%);
   opacity: 1;
   visibility: hidden;
   pointer-events: none;
