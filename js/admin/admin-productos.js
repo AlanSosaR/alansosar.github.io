@@ -330,6 +330,65 @@ function renderDetail(product) {
   const isServiceItem = isServiceProduct(product);
   const featuredActive = !isServiceItem && product.featured === true;
 
+  // Ficha técnica & trazabilidad idéntica a la vista de inicio
+  const leftSpecs = [
+    { label: "Finca", value: product.finca, icon: "/imagenes/field.png" },
+    { label: "Variedad", value: product.variedad, icon: "/imagenes/sprouts.png" },
+    { label: "Proceso", value: product.proceso, icon: "/imagenes/smart-factory.png" }
+  ];
+
+  const rightSpecs = [
+    { label: "Productor", value: product.productor, icon: "/imagenes/farmer.png" },
+    { label: "Altitud", value: product.altitud, icon: "/imagenes/mountain.png" },
+    { label: "Fecha de tueste", value: product.fecha_tueste, icon: "/imagenes/calendar.png" }
+  ];
+
+  const bottomSpecs = [
+    { label: "Perfil", value: product.perfil, icon: "palette" },
+    { label: "Origen", value: product.origen, icon: "/imagenes/map.png" }
+  ];
+
+  const prepIcons = {
+    "Filtro": "coffee_maker",
+    "Prensa francesa": "air",
+    "V60": "science",
+    "Espresso": "local_cafe"
+  };
+
+  const renderSpecItem = s => {
+    if (!s.value || !String(s.value).trim()) return "";
+    const isPng = s.icon.includes(".png");
+    return `
+      <div class="spec-item">
+        ${isPng ? `<img src="${s.icon}" class="spec-icon-png" alt="${s.label}">` : `<span class="material-symbols-outlined spec-icon-mat">${s.icon}</span>`}
+        <div class="spec-info">
+          <span class="spec-label">${s.label}</span>
+          <span class="spec-value">${s.value}</span>
+        </div>
+      </div>
+    `;
+  };
+
+  const prepHtml = (() => {
+    if (!product.preparation) return "";
+    const items = product.preparation.split(",").map(v => v.trim()).filter(Boolean);
+    if (!items.length) return "";
+    const chips = items.map(v => `
+      <span class="prep-chip">
+        <span class="material-symbols-outlined">${prepIcons[v] || "local_cafe"}</span>
+        ${v}
+      </span>
+    `).join("");
+    return `
+      <div class="spec-row-full">
+        <div class="spec-info">
+          <span class="spec-label">Recomendado para</span>
+          <div class="prep-chips-wrap">${chips}</div>
+        </div>
+      </div>
+    `;
+  })();
+
   detailPanel.innerHTML = `
     <div class="sheet-drag-handle" aria-hidden="true"></div>
     <header class="product-sheet-header">
@@ -337,9 +396,27 @@ function renderDetail(product) {
         <h3 class="detail-name">${product.name || "—"}</h3>
         <span class="product-sheet-sub">${tags.join(" · ") || "Catálogo"}</span>
       </div>
-      <button type="button" id="btnCloseProductSheet" class="product-sheet-close" aria-label="Cerrar detalle">
-        <span class="material-symbols-outlined">close</span>
-      </button>
+      <div class="product-sheet-header-actions">
+        <!-- BOTÓN 3 PUNTOS M3 (MÁS OPCIONES: EDITAR / ELIMINAR) -->
+        <div class="m3-menu-wrap" id="productMenuWrap">
+          <button type="button" class="btn-icon-m3" id="btnProductMoreActions" aria-label="Más opciones" aria-haspopup="true">
+            <span class="material-symbols-outlined">more_vert</span>
+          </button>
+          <div class="m3-menu-dropdown hidden" id="productMoreMenu" role="menu">
+            <button type="button" class="m3-menu-item" id="menuActionEdit" role="menuitem">
+              <span class="material-symbols-outlined">edit</span>
+              <span>Editar</span>
+            </button>
+            <button type="button" class="m3-menu-item text-danger" id="menuActionDelete" role="menuitem">
+              <span class="material-symbols-outlined">delete</span>
+              <span>Eliminar</span>
+            </button>
+          </div>
+        </div>
+        <button type="button" id="btnCloseProductSheet" class="product-sheet-close" aria-label="Cerrar detalle">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
     </header>
     <div class="detail-content">
       <div class="detail-main">
@@ -365,9 +442,31 @@ function renderDetail(product) {
         </div>
       </div>
       ${isServiceItem ? "" : `
-      <div class="detail-row">
-        <span class="detail-row-label">Fecha de tueste</span>
-        <span class="detail-row-value">${product.fecha_tueste || "No especificada"}</span>
+      <div class="product-specs admin-specs-card">
+        <div class="specs-body">
+          <div class="specs-col">
+            ${leftSpecs.filter(s => s.value).map(renderSpecItem).join("")}
+          </div>
+          <div class="specs-col">
+            ${rightSpecs.filter(s => s.value).map(renderSpecItem).join("")}
+          </div>
+          ${bottomSpecs.filter(s => s.value).map(s => `
+            <div class="spec-row-full">
+              ${renderSpecItem(s)}
+            </div>
+          `).join("")}
+          ${prepHtml}
+          <div class="spec-contact">
+            <div class="contact-info-wrap">
+              <span class="material-symbols-outlined spec-icon-mat">call</span>
+              <div class="spec-info">
+                <span class="spec-label">Contacto:</span>
+                <span class="spec-value">+504 9667-0613 / +504 9867-5101</span>
+              </div>
+            </div>
+            <img src="/imagenes/arabica.svg" class="arabica-seal" alt="100% Arábica" onerror="this.style.display='none'">
+          </div>
+        </div>
       </div>
       <div class="detail-carousel-row">
         <div class="detail-carousel-left">
@@ -419,6 +518,30 @@ function renderDetail(product) {
   document.getElementById("btnDeleteProductDetail")?.addEventListener("click", () => {
     showDeleteConfirm(product);
   });
+
+  // Menú 3 puntos Material 3 (Editar / Eliminar)
+  const btnMore = document.getElementById("btnProductMoreActions");
+  const moreMenu = document.getElementById("productMoreMenu");
+  btnMore?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    moreMenu?.classList.toggle("hidden");
+  });
+  document.getElementById("menuActionEdit")?.addEventListener("click", () => {
+    moreMenu?.classList.add("hidden");
+    openProductEditor(product);
+  });
+  document.getElementById("menuActionDelete")?.addEventListener("click", () => {
+    moreMenu?.classList.add("hidden");
+    showDeleteConfirm(product);
+  });
+  if (!window.__productMenuGlobalBound) {
+    window.__productMenuGlobalBound = true;
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("#productMenuWrap")) {
+        document.getElementById("productMoreMenu")?.classList.add("hidden");
+      }
+    });
+  }
 
   /* =====================
      CARRUSEL TOGGLE
@@ -540,7 +663,7 @@ function aplicarFiltro(query = searchActive) {
 
   if (activeFilter === "services") {
     base = base.filter(product => isServiceProduct(product));
-  } else {
+  } else if (activeFilter !== "all") {
     base = base.filter(product => !isServiceProduct(product));
   }
 
@@ -663,12 +786,16 @@ async function cargarProductos(detailId) {
       });
     });
 
-    document.querySelectorAll("#products-bottom-nav .m3-nav-item").forEach(btn => {
+    document.querySelectorAll("#products-bottom-nav .m3-nav-item[data-filter]").forEach(btn => {
       btn.addEventListener("click", () => {
         activeFilter = btn.dataset.filter || "all";
         syncFilterNav(activeFilter);
         aplicarFiltro();
       });
+    });
+
+    document.getElementById("btnNavNewProduct")?.addEventListener("click", () => {
+      openProductEditor();
     });
 
     productDetailScrim?.addEventListener("click", closeDetailSheet);

@@ -2042,32 +2042,41 @@ body.page-personas {
 }
 
 body.page-personas .admin-customers-container {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 8px 16px 0;
-    box-sizing: border-box;
+    max-width: 1300px !important;
+    margin: 0 auto !important;
+    padding: 14px 24px 0 24px !important;
+    height: calc(100vh - 64px) !important;
+    height: calc(100dvh - 64px) !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
 }
 
 body.page-personas .customers-layout {
-    display: flex;
-    gap: 16px;
-    height: calc(100vh - 152px);
-    height: calc(100dvh - 152px);
-    align-items: stretch;
+    display: flex !important;
+    gap: 24px !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    align-items: stretch !important;
+    overflow: hidden !important;
 }
 
 body.page-personas .customers-list-section {
-    width: 380px;
-    min-width: 320px;
-    height: 100%;
-    min-height: 0;
-    background: #FFFFFF;
-    border-radius: 20px;
-    border: 1px solid rgba(55, 123, 76, 0.12);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
+    width: 380px !important;
+    min-width: 320px !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    min-height: 0 !important;
+    background: #FFFFFF !important;
+    border-radius: 20px 20px 0 0 !important;
+    border: 1px solid rgba(55, 123, 76, 0.12) !important;
+    border-bottom: none !important;
+    border-bottom-left-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+    box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.04) !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    margin-bottom: 0 !important;
 }
 
 body.page-personas .customers-list {
@@ -2195,28 +2204,40 @@ body.page-personas .customers-list::-webkit-scrollbar {
 
 /* Panel derecho Desktop / Bottom Sheet Móvil */
 body.page-personas .customer-detail-section {
-    flex: 1;
-    min-width: 0;
-    height: 100%;
-    border-radius: 20px;
-    border: 1px solid rgba(55, 123, 76, 0.12);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
-    background: #FFFFFF;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
+    flex: 1 !important;
+    min-width: 0 !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    border-radius: 20px 20px 0 0 !important;
+    border: 1px solid rgba(55, 123, 76, 0.12) !important;
+    border-bottom: none !important;
+    border-bottom-left-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+    box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.04) !important;
+    background: #FFFFFF !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    margin-bottom: 0 !important;
+    align-self: stretch !important;
 }
 
 body.page-personas .no-selection-section {
-    flex: 1;
-    min-width: 0;
-    height: 100%;
-    overflow-y: auto;
-    border-radius: 20px;
-    border: 1px solid rgba(55, 123, 76, 0.12);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
-    background: #FFFFFF;
-    scrollbar-width: none;
+    flex: 1 !important;
+    min-width: 0 !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    overflow-y: auto !important;
+    border-radius: 20px 20px 0 0 !important;
+    border: 1px solid rgba(55, 123, 76, 0.12) !important;
+    border-bottom: none !important;
+    border-bottom-left-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+    box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.04) !important;
+    background: #FFFFFF !important;
+    scrollbar-width: none !important;
+    margin-bottom: 0 !important;
+    align-self: stretch !important;
 }
 
 .sheet-drag-handle {
@@ -3387,13 +3408,18 @@ body.page-personas .no-selection-section {
 @media (min-width: 769px) {
     body.page-admin-customers {
         padding-left: 96px !important;
-        padding-bottom: 24px !important;
+        padding-top: 64px !important;
+        padding-bottom: 0 !important;
     }
 
     .admin-customers-container {
         max-width: 1300px !important;
         margin: 0 auto !important;
-        padding: 16px 24px 24px !important;
+        padding: 14px 24px 0 24px !important;
+        height: calc(100vh - 64px) !important;
+        height: calc(100dvh - 64px) !important;
+        box-sizing: border-box !important;
+        overflow: hidden !important;
     }
 
     .personas-bottom-nav {

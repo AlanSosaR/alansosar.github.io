@@ -1053,13 +1053,11 @@ document.addEventListener("DOMContentLoaded", () => {
         } catch (_) {}
       })();
 
-      // Auto-seleccionar primer cliente solo en desktop
-      if (!selectedContact && window.innerWidth > 768) {
-        const firstClient = contacts.find(c => !c.isGroup);
-        if (firstClient) {
-          selectContact(firstClient);
-        }
-      }
+      // Al entrar no se auto-selecciona ningún chat (solicitado expresamente por el usuario)
+      selectedContact = null;
+      noSelection?.classList.remove("hidden");
+      chat?.classList.add("hidden");
+      document.body.classList.remove("wa-chat-open");
     } catch (err) {
       console.error("Error cargando contactos:", err);
       contactsList.innerHTML = '<div class="wa-loading">Error al cargar clientes</div>';

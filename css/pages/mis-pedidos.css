@@ -1056,68 +1056,79 @@ body.page-mis-pedidos {
 ===================================================== */
 @media (min-width: 769px) {
     body.page-mis-pedidos {
-        height: 100vh !important;
-        height: 100dvh !important;
-        overflow: hidden !important;
         padding-left: 96px !important;
-        padding-top: 64px !important;
-        padding-bottom: 0 !important;
+        padding-bottom: 24px !important;
     }
 
     .customer-orders-container {
-        height: calc(100vh - 64px) !important;
-        height: calc(100dvh - 64px) !important;
         max-width: 1300px !important;
         margin: 0 auto !important;
-        padding: 16px 24px !important;
-        overflow: hidden !important;
+        padding: 0 24px 24px !important;
     }
 
     .orders-layout-stitch {
-        height: 100% !important;
-        max-height: 100% !important;
         grid-template-columns: 340px 1fr !important;
         gap: 24px !important;
-        align-items: stretch !important;
-        min-height: 0 !important;
-        overflow: hidden !important;
+        align-items: start !important;
+        min-height: calc(100dvh - 64px) !important;
     }
 
+    /* Lista sin tarjeta contenedora, pegada al header y sin scrollbar visible */
     .orders-list-section-stitch {
-        height: 100% !important;
-        max-height: 100% !important;
-        display: flex !important;
-        flex-direction: column !important;
-        overflow: hidden !important;
         background: transparent !important;
         border: none !important;
         border-radius: 0 !important;
         box-shadow: none !important;
-    }
-
-    .orders-list-stitch {
-        flex: 1 !important;
-        height: 100% !important;
-        max-height: 100% !important;
-        overflow-y: auto !important;
-        padding: 0 0 16px 0 !important;
-        scrollbar-width: thin !important;
-        -webkit-overflow-scrolling: touch !important;
-    }
-
-    .order-detail-section-stitch,
-    .no-selection-section-stitch {
-        height: 100% !important;
-        max-height: 100% !important;
+        position: sticky !important;
+        top: 64px !important;
+        max-height: calc(100vh - 64px) !important;
+        max-height: calc(100dvh - 64px) !important;
         display: flex !important;
         flex-direction: column !important;
         overflow: hidden !important;
     }
 
-    .order-detail-section-stitch .detail-scroll-area {
+    .orders-list-stitch {
         flex: 1 !important;
-        height: 100% !important;
+        max-height: calc(100vh - 64px) !important;
+        max-height: calc(100dvh - 64px) !important;
         overflow-y: auto !important;
+        padding: 0 0 16px 0 !important;
+        scrollbar-width: none !important;
+        -ms-overflow-style: none !important;
+        -webkit-overflow-scrolling: touch !important;
+    }
+
+    .orders-list-stitch::-webkit-scrollbar {
+        display: none !important;
+        width: 0 !important;
+        height: 0 !important;
+    }
+
+    /* Detalle respira estéticamente desde el header */
+    .order-detail-section-stitch,
+    .no-selection-section-stitch {
+        margin-top: 16px !important;
+    }
+
+    /* Respetar estrictamente .hidden */
+    .order-detail-section-stitch.hidden,
+    .no-selection-section-stitch.hidden,
+    #order-detail.hidden,
+    #no-selection.hidden {
+        display: none !important;
+    }
+
+    .order-detail-section-stitch:not(.hidden),
+    #order-detail:not(.hidden) {
+        display: flex !important;
+        flex-direction: column !important;
+    }
+
+    .no-selection-section-stitch:not(.hidden),
+    #no-selection:not(.hidden) {
+        display: flex !important;
+        flex-direction: column !important;
     }
 
     .m3-bottom-nav {

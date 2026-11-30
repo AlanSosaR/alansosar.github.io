@@ -657,7 +657,7 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
             requestAnimationFrame(() => document.body.classList.add("detail-view-active"));
         } else {
             document.body.classList.add("detail-view-active");
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            // window.scrollTo desactivado para evitar saltos
         }
     }
 

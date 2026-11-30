@@ -284,6 +284,64 @@ body.page-recibo .header-recibo-back-btn .material-symbols-outlined,
 }
 
 /* =====================================================
+   HEADER NUEVO MOVIMIENTO — FINANZAS (page-fin-unified-registro)
+   Sin lupa, sin hamburguesa, botón volver y título en header
+===================================================== */
+.header-fin-registrar-back-btn,
+.header-fin-registrar-title,
+.header-fin-mode-slot {
+  display: none !important;
+}
+
+body.page-fin-unified-registro #menu-toggle,
+body.page-fin-unified-registro #header-fin-search-btn,
+body.page-fin-unified-registro .header-logo-link,
+body.page-fin-unified-registro .header-auth-group,
+body.page-fin-unified-registro #cart-btn,
+body.page-fin-unified-registro #header-page-title,
+body.page-fin-unified-registro #header-search-slot {
+  display: none !important;
+}
+
+body.page-fin-unified-registro .header-fin-registrar-back-btn {
+  display: inline-flex !important;
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  border-radius: 50% !important;
+  background: #FFFFFF !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 1px solid rgba(0, 0, 0, 0.06) !important;
+  color: #377b4c !important;
+  cursor: pointer !important;
+  text-decoration: none !important;
+  transition: all 0.2s ease !important;
+}
+
+body.page-fin-unified-registro .header-fin-registrar-back-btn:hover {
+  box-shadow: 0 6px 16px rgba(55, 123, 76, 0.15) !important;
+  transform: translateY(-1px);
+}
+
+body.page-fin-unified-registro .header-fin-registrar-title {
+  display: inline-flex !important;
+  align-items: center !important;
+  font-family: 'Poppins', sans-serif !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  color: #512615 !important;
+  margin-left: 8px !important;
+  white-space: nowrap !important;
+}
+
+body.page-fin-unified-registro .header-fin-mode-slot {
+  display: flex !important;
+  align-items: center !important;
+}
+
+/* =====================================================
    TÍTULO CENTRAL — CARRITO
 ===================================================== */
 
@@ -2265,13 +2323,13 @@ body.page-admin-cafes header.header-fixed,
 body.page-admin-cafes #main-header.header-fixed,
 body.page-admin-whatsapp header.header-fixed,
 body.page-admin-whatsapp #main-header.header-fixed {
-  background: #F5F7F6 !important;
-  border-bottom: none !important;
-  box-shadow: none !important;
+  background: #FFFFFF !important;
+  border-bottom: 1px solid #E4EAE6 !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   height: 64px !important;
-  padding: 0 16px !important;
+  padding: 0 20px !important;
   justify-content: space-between !important;
 }
 
@@ -2589,6 +2647,21 @@ body.page-fin-dashboard.header-search-active #search-surface-content .material-s
 }
 
 body.page-admin-config #header-fin-search-btn,
-body.page-admin-config .header-fin-search-btn {
+body.page-admin-config .header-fin-search-btn,
+body.page-fin-unified-registro #menu-toggle,
+body.page-fin-unified-registro .menu-toggle,
+body.page-fin-unified-registro #header-fin-search-btn,
+body.page-fin-unified-registro .header-fin-search-btn,
+body.page-fin-unified-registro .header-module-search-btn,
+body.header-clean-search.page-fin-unified-registro #menu-toggle,
+body.header-clean-search.page-fin-unified-registro #header-fin-search-btn,
+body.header-clean-search.page-fin-unified-registro .header-fin-search-btn {
   display: none !important;
+  visibility: hidden !important;
+  width: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  pointer-events: none !important;
+  opacity: 0 !important;
 }

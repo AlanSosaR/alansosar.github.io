@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="/css/ui/header.search.css?v=2">
   <link rel="stylesheet" href="/css/ui/footer.css">
   <link rel="stylesheet" href="/css/finanzas.css">
-  <link rel="stylesheet" href="/css/finanzas-dona360.css?v=12">
+  <link rel="stylesheet" href="/css/finanzas-dona360.css?v=13">
   <style>
     .material-symbols-outlined {
       font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
@@ -33,6 +33,56 @@
     .animate-spin {
       display: inline-block;
       animation: spin 1s linear infinite;
+    }
+
+    /* PEGADO INMEDIATAMENTE AL HEADER EN MÓVIL (SIN HUECO BLANCO) */
+    @media (max-width: 768px) {
+      html, body.page-fin-dashboard {
+        margin: 0 !important;
+        padding: 0 !important;
+        padding-top: 0 !important;
+        height: 100vh !important;
+        height: 100dvh !important;
+        overflow: hidden !important;
+        overscroll-behavior: none !important;
+      }
+      body.page-fin-dashboard #main-header.header-fixed,
+      body.page-fin-dashboard header.header-fixed {
+        height: 52px !important;
+        padding: 0 16px !important;
+      }
+      .page-fin-dashboard .fin-page {
+        margin: 52px 0 0 0 !important;
+        height: calc(100vh - 52px - 68px - env(safe-area-inset-bottom, 0px)) !important;
+        height: calc(100dvh - 52px - 68px - env(safe-area-inset-bottom, 0px)) !important;
+        max-height: calc(100dvh - 52px - 68px - env(safe-area-inset-bottom, 0px)) !important;
+        overflow: hidden !important;
+        padding: 0 !important;
+      }
+      .page-fin-dashboard .fin-top-app-bar {
+        display: none !important;
+        height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .page-fin-dashboard .fin-content {
+        padding: 4px 12px 0 12px !important;
+        margin: 0 !important;
+        gap: 4px !important;
+      }
+      .page-fin-dashboard .fin-top-period-controls {
+        margin-top: 0 !important;
+        margin-bottom: 2px !important;
+        gap: 4px !important;
+      }
+      .page-fin-dashboard .hero-segmented {
+        margin-top: 0 !important;
+        margin-bottom: 0 !important;
+      }
+      .page-fin-dashboard .hero-periodo-nav {
+        margin-top: 0 !important;
+        margin-bottom: 2px !important;
+      }
     }
 
     /* MODAL DE VISTA PREVIA DE FACTURA */
@@ -305,8 +355,8 @@
         </div>
       </section>
 
-      <!-- 4. TARJETAS ACCIÓN REPORTES Y MOVIMIENTOS (ABREN BOTTOM SHEET COMPLETO) -->
-      <div class="fin-triggers-stack">
+      <!-- 4. TARJETAS ACCIÓN REPORTES Y MOVIMIENTOS (REEMPLAZADAS POR BARRA M3) -->
+      <div class="fin-triggers-stack hidden" style="display: none !important;">
         <button type="button" class="fin-reportes-trigger" id="btn-open-reportes" aria-haspopup="dialog" aria-controls="fin-reportes-sheet">
           <div class="fin-reportes-trigger-icon">
             <span class="material-symbols-outlined">bar_chart</span>
@@ -331,6 +381,34 @@
       </div>
 
     </div>
+
+    <!-- BARRA DE NAVEGACIÓN MATERIAL 3 (RESUMEN / REPORTES / MOVIMIENTOS / NUEVO) -->
+    <nav class="fin-bottom-nav" id="fin-bottom-nav" aria-label="Navegación de Finanzas">
+      <button type="button" class="fin-nav-item active" id="fin-nav-resumen" data-view="resumen">
+        <div class="fin-nav-pill">
+          <span class="material-symbols-outlined">dashboard</span>
+        </div>
+        <span class="fin-nav-label">Resumen</span>
+      </button>
+      <button type="button" class="fin-nav-item" id="fin-nav-reportes" data-view="reportes">
+        <div class="fin-nav-pill">
+          <span class="material-symbols-outlined">bar_chart</span>
+        </div>
+        <span class="fin-nav-label">Reportes</span>
+      </button>
+      <button type="button" class="fin-nav-item" id="fin-nav-movimientos" data-view="movimientos">
+        <div class="fin-nav-pill">
+          <span class="material-symbols-outlined">receipt_long</span>
+        </div>
+        <span class="fin-nav-label">Movimientos</span>
+      </button>
+      <a href="/pages/admin/finanzas/registrar.html" class="fin-nav-item" id="fin-nav-nuevo" aria-label="Nuevo Movimiento">
+        <div class="fin-nav-pill">
+          <span class="material-symbols-outlined">add_circle</span>
+        </div>
+        <span class="fin-nav-label">Nuevo</span>
+      </a>
+    </nav>
 
     <!-- BOTTOM SHEET COMPLETO DE MOVIMIENTOS -->
     <div class="fin-movimientos-backdrop" id="fin-movimientos-backdrop"></div>
@@ -641,6 +719,6 @@
   <script type="module" src="/js/ui/header.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="/js/finanzas/dashboard.js?v=11"></script>
+  <script src="/js/finanzas/dashboard.js?v=12"></script>
 </body>
 </html>

@@ -495,7 +495,7 @@ body.page-admin-orders::-webkit-scrollbar { width: 0; height: 0; display: none; 
     border-radius: 50% !important;
     background: #FFFFFF !important;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
-    display: inline-flex !important;
+    display: none !important;
     align-items: center !important;
     justify-content: center !important;
     border: 1px solid rgba(0, 0, 0, 0.06) !important;
@@ -518,7 +518,7 @@ body.page-admin-orders::-webkit-scrollbar { width: 0; height: 0; display: none; 
     border-radius: 50% !important;
     background: #FFFFFF !important;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
-    display: inline-flex !important;
+    display: none !important;
     align-items: center !important;
     justify-content: center !important;
     border: 1px solid rgba(0, 0, 0, 0.06) !important;
@@ -1497,30 +1497,31 @@ body.page-admin-orders {
         height: calc(100dvh - 64px) !important;
         max-width: 1300px !important;
         margin: 0 auto !important;
-        padding: 16px 24px !important;
+        padding: 14px 24px 0 24px !important;
         overflow: hidden !important;
+        box-sizing: border-box !important;
     }
 
     .orders-layout-stitch {
-        height: 100% !important;
-        max-height: 100% !important;
         grid-template-columns: 380px 1fr !important;
         gap: 24px !important;
         align-items: stretch !important;
-        min-height: 0 !important;
+        height: 100% !important;
+        max-height: 100% !important;
         overflow: hidden !important;
     }
 
+    /* Lista sin tarjeta contenedora, fija e independiente desde el header */
     .orders-list-section-stitch {
+        background: transparent !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
         height: 100% !important;
         max-height: 100% !important;
         display: flex !important;
         flex-direction: column !important;
         overflow: hidden !important;
-        background: transparent !important;
-        border: none !important;
-        border-radius: 0 !important;
-        box-shadow: none !important;
     }
 
     .orders-list-stitch {
@@ -1529,23 +1530,106 @@ body.page-admin-orders {
         max-height: 100% !important;
         overflow-y: auto !important;
         padding: 0 0 16px 0 !important;
-        scrollbar-width: thin !important;
+        scrollbar-width: none !important;
+        -ms-overflow-style: none !important;
         -webkit-overflow-scrolling: touch !important;
     }
 
-    .order-detail-section-stitch,
-    .no-selection-section-stitch {
+    .orders-list-stitch::-webkit-scrollbar {
+        display: none !important;
+        width: 0 !important;
+        height: 0 !important;
+    }
+
+    /* Detalle fijo e independiente con scroll interno */
+    .orders-layout-stitch {
+        grid-template-columns: 380px 1fr !important;
+        gap: 24px !important;
+        align-items: stretch !important;
+        height: 100% !important;
+        max-height: 100% !important;
+        overflow: hidden !important;
+    }
+
+    .orders-list-section-stitch {
+        background: transparent !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
         height: 100% !important;
         max-height: 100% !important;
         display: flex !important;
         flex-direction: column !important;
         overflow: hidden !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        align-self: start !important;
     }
 
-    .order-detail-section-stitch .detail-scroll-area {
+    .order-detail-section-stitch,
+    .no-selection-section-stitch {
+        margin: 0 !important;
+        height: 100% !important;
+        max-height: 100% !important;
+        overflow: hidden !important;
+        align-self: stretch !important;
+        border-radius: 20px 20px 0 0 !important;
+        border-bottom: none !important;
+    }
+
+    .detail-container-alt {
+        display: flex !important;
+        flex-direction: column !important;
+        height: 100% !important;
+        max-height: 100% !important;
+        flex: 1 !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+    }
+
+    .detail-header-stitch-alt {
+        flex-shrink: 0 !important;
+    }
+
+    .detail-scroll-area {
         flex: 1 !important;
         height: 100% !important;
+        min-height: 0 !important;
         overflow-y: auto !important;
+        scrollbar-width: none !important;
+        -ms-overflow-style: none !important;
+    }
+
+    .detail-scroll-area::-webkit-scrollbar {
+        display: none !important;
+        width: 0 !important;
+        height: 0 !important;
+    }
+
+    /* En PC se elimina la flecha de volver del detalle */
+    #btn-back-to-list,
+    .btn-mobile-back-inline {
+        display: none !important;
+    }
+
+    /* Respetar estrictamente .hidden para no colisionar con detalle */
+    .order-detail-section-stitch.hidden,
+    .no-selection-section-stitch.hidden,
+    #order-detail.hidden,
+    #no-selection.hidden {
+        display: none !important;
+    }
+
+    .order-detail-section-stitch:not(.hidden),
+    #order-detail:not(.hidden) {
+        display: flex !important;
+        flex-direction: column !important;
+    }
+
+    .no-selection-section-stitch:not(.hidden),
+    #no-selection:not(.hidden) {
+        display: flex !important;
+        flex-direction: column !important;
     }
 
     .orders-bottom-nav {
@@ -1737,7 +1821,7 @@ body.page-admin-orders {
     line-height: 1;
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 768px) {
     .admin-orders-container {
         margin-top: 0 !important;
         padding: 0 !important;
@@ -2033,7 +2117,7 @@ body.page-admin-orders {
     margin-top: 16px;
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 768px) {
     .order-detail-section-stitch .invoice-container.recibo-card {
         padding: 0 !important;
     }

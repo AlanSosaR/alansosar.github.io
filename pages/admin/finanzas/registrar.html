@@ -85,17 +85,21 @@
 
     /* Píldora derecha: MODO INGRESO / AHORRO / GASTO */
     .mode-badge-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-family: 'Poppins', sans-serif;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      transition: all 0.25s ease;
+      display: inline-flex !important;
+      align-items: center !important;
+      flex-direction: row !important;
+      gap: 6px !important;
+      padding: 6px 14px !important;
+      border-radius: 999px !important;
+      font-family: 'Poppins', sans-serif !important;
+      font-size: 11px !important;
+      font-weight: 700 !important;
+      letter-spacing: 0.04em !important;
+      text-transform: uppercase !important;
+      transition: all 0.25s ease !important;
+      white-space: nowrap !important;
+      word-break: keep-all !important;
+      flex-shrink: 0 !important;
     }
 
     .mode-badge-pill .mode-dot {
@@ -156,8 +160,8 @@
 
     .fin-hero-input-wrap #fin-hnl-label {
       font-family: 'Poppins', sans-serif !important;
-      font-size: 18px !important;
-      font-weight: 700 !important;
+      font-size: clamp(28px, 8vw, 36px) !important;
+      font-weight: 800 !important;
       color: #512615;
       line-height: 1;
       flex-shrink: 0;
@@ -165,7 +169,7 @@
 
     .fin-hero-input-wrap .fin-hero-input {
       font-family: 'JetBrains Mono', monospace !important;
-      font-size: clamp(26px, 7.5vw, 36px) !important;
+      font-size: clamp(48px, 13vw, 62px) !important;
       font-weight: 800 !important;
       color: #377b4c;
       border: none !important;
@@ -776,6 +780,183 @@
       margin-bottom: 8px;
       justify-content: flex-end;
     }
+
+    /* PANTALLA FIJA SIN SCROLL — NUEVO MOVIMIENTO */
+    html,
+    body.page-fin-unified-registro:not(.embedded-sheet) {
+      height: 100vh !important;
+      height: 100dvh !important;
+      max-height: 100dvh !important;
+      overflow: hidden !important;
+      overscroll-behavior: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      box-sizing: border-box !important;
+    }
+
+    body.page-fin-unified-registro:not(.embedded-sheet) #main-header {
+      height: 52px !important;
+      padding: 0 16px !important;
+    }
+
+    /* ELIMINAR MENU HAMBURGUESA Y LUPA EN NUEVO MOVIMIENTO (BLINDADO) */
+    body.page-fin-unified-registro #menu-toggle,
+    body.page-fin-unified-registro .menu-toggle,
+    body.page-fin-unified-registro #header-fin-search-btn,
+    body.page-fin-unified-registro .header-fin-search-btn,
+    body.page-fin-unified-registro .header-module-search-btn,
+    body.page-fin-unified-registro .header-logo-link,
+    body.page-fin-unified-registro .header-auth-group,
+    body.page-fin-unified-registro #cart-btn,
+    body.page-fin-unified-registro #header-page-title,
+    body.page-fin-unified-registro #header-search-slot,
+    body.header-clean-search.page-fin-unified-registro #menu-toggle,
+    body.header-clean-search.page-fin-unified-registro #header-fin-search-btn,
+    body.header-clean-search.page-fin-unified-registro .header-fin-search-btn {
+      display: none !important;
+      visibility: hidden !important;
+      width: 0 !important;
+      height: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      pointer-events: none !important;
+      opacity: 0 !important;
+    }
+
+    body.page-fin-unified-registro .header-fin-registrar-back-btn {
+      display: inline-flex !important;
+    }
+
+    body.page-fin-unified-registro .header-fin-registrar-title {
+      display: inline-flex !important;
+      white-space: nowrap !important;
+    }
+
+    body.page-fin-unified-registro .header-fin-mode-slot {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: flex-end !important;
+      margin-left: auto !important;
+      white-space: nowrap !important;
+      flex-shrink: 0 !important;
+    }
+
+    /* Ocultar la sub-cabecera repetida, ya que ahora vive en el header */
+    body.page-fin-unified-registro:not(.embedded-sheet) .sub-header-movimiento {
+      display: none !important;
+    }
+
+    body.page-fin-unified-registro:not(.embedded-sheet) .fin-page {
+      margin: 52px 0 0 0 !important;
+      height: calc(100vh - 52px) !important;
+      height: calc(100dvh - 52px) !important;
+      max-height: calc(100dvh - 52px) !important;
+      overflow: hidden !important;
+      display: flex !important;
+      flex-direction: column !important;
+      padding: 0 !important;
+      box-sizing: border-box !important;
+    }
+
+    body.page-fin-unified-registro:not(.embedded-sheet) .fin-content {
+      flex: 1 !important;
+      height: 100% !important;
+      max-height: 100% !important;
+      overflow: hidden !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: flex-start !important;
+      gap: 6px !important;
+      padding: 4px 14px 10px !important;
+      margin: 0 !important;
+      box-sizing: border-box !important;
+    }
+
+    body.page-fin-unified-registro .fin-hero-monto-card {
+      margin-bottom: 6px !important;
+      padding: 12px 14px 10px !important;
+    }
+
+    body.page-fin-unified-registro .fin-hero-label {
+      font-size: 16px !important;
+      font-weight: 600 !important;
+      margin-bottom: 6px !important;
+      color: #8D6E63 !important;
+      letter-spacing: -0.01em !important;
+    }
+
+    body.page-fin-unified-registro .fin-hero-input-wrap {
+      margin-bottom: 8px !important;
+      padding-bottom: 8px !important;
+      gap: 10px !important;
+      border-bottom: 2.5px dashed rgba(55, 123, 76, 0.4) !important;
+    }
+
+    body.page-fin-unified-registro .fin-hero-input-wrap #fin-hnl-label {
+      font-size: clamp(28px, 8vw, 36px) !important;
+      font-weight: 800 !important;
+      color: #512615 !important;
+      line-height: 1 !important;
+    }
+
+    body.page-fin-unified-registro .fin-hero-input-wrap .fin-hero-input {
+      font-size: clamp(48px, 13vw, 62px) !important;
+      font-weight: 800 !important;
+      line-height: 1 !important;
+      color: #377b4c !important;
+    }
+
+    body.page-fin-unified-registro .fin-quick-chips {
+      gap: 5px !important;
+    }
+
+    body.page-fin-unified-registro .fin-quick-chip {
+      height: 28px !important;
+      padding: 0 8px !important;
+      font-size: 11.5px !important;
+    }
+
+    body.page-fin-unified-registro .tipo-movimiento-section {
+      margin-bottom: 4px !important;
+    }
+
+    body.page-fin-unified-registro .fin-tipo-btn {
+      padding: 6px 4px !important;
+    }
+
+    body.page-fin-unified-registro .fin-tipo-icon-circle {
+      width: 32px !important;
+      height: 32px !important;
+    }
+
+    body.page-fin-unified-registro .fin-form-card {
+      margin-bottom: 6px !important;
+    }
+
+    body.page-fin-unified-registro .fin-save-container {
+      position: static !important;
+      margin-top: 8px !important;
+      padding: 0 !important;
+      border-top: none !important;
+      width: 100% !important;
+    }
+
+    body.page-fin-unified-registro.embedded-sheet {
+      overflow-y: auto !important;
+      height: 100% !important;
+      max-height: 100% !important;
+    }
+
+    body.page-fin-unified-registro.embedded-sheet .fin-content {
+      overflow-y: auto !important;
+      height: 100% !important;
+      max-height: 100% !important;
+      padding-bottom: 24px !important;
+    }
+
+    body.page-fin-unified-registro .fin-btn-filled {
+      height: 44px !important;
+    }
   </style>
 </head>
 <body class="finanzas-page page-fin-unified-registro">
@@ -842,8 +1023,8 @@
       </section>
 
       <!-- 2.3 TIPO DE MOVIMIENTO COMPACTO CON ICONOS CIRCULARES -->
-      <section style="margin-bottom: 16px;">
-        <p style="font-family:'Poppins',sans-serif;font-size:13px;font-weight:700;color:#512615;margin-bottom:10px;">Tipo de Movimiento</p>
+      <section class="tipo-movimiento-section" style="margin-bottom: 8px;">
+        <p style="font-family:'Poppins',sans-serif;font-size:12.5px;font-weight:700;color:#512615;margin-bottom:6px;">Tipo de Movimiento</p>
         <div class="fin-tipo-toggle-grid" id="tipo-toggle">
           <button type="button" class="fin-tipo-btn active primary" data-tipo="ingreso" id="type-btn-ingreso">
             <div class="fin-tipo-icon-circle" id="type-icon-ingreso">
@@ -1082,5 +1263,40 @@
   <script type="module" src="/js/ui/header.js"></script>
   <script src="/js/finanzas/date-picker-m3.js?v=2"></script>
   <script src="/js/finanzas/registrar.js?v=3"></script>
+  <script>
+    (function() {
+      function cleanAndSyncHeader() {
+        // Remover elementos que no deben existir en Nuevo Movimiento
+        document.getElementById("menu-toggle")?.remove();
+        document.getElementById("header-fin-search-btn")?.remove();
+        document.querySelector(".header-module-search-btn")?.remove();
+        document.querySelector(".header-fin-search-btn")?.remove();
+        document.getElementById("cart-btn")?.remove();
+        document.querySelector(".header-logo-link")?.remove();
+        document.querySelector(".header-auth-group")?.remove();
+        document.getElementById("header-search-slot")?.remove();
+        document.getElementById("header-page-title")?.remove();
+
+        // Mover píldora al slot derecho del header
+        const slot = document.getElementById("header-fin-mode-slot");
+        const pill = document.getElementById("modeBadgePill");
+        if (slot && pill && !slot.contains(pill)) {
+          slot.appendChild(pill);
+        }
+      }
+
+      document.addEventListener("header:ready", cleanAndSyncHeader);
+      window.addEventListener("DOMContentLoaded", () => {
+        cleanAndSyncHeader();
+        setTimeout(cleanAndSyncHeader, 50);
+        setTimeout(cleanAndSyncHeader, 200);
+      });
+      setTimeout(cleanAndSyncHeader, 500);
+
+      // Observer para eliminar instantáneamente si el header se inyecta después
+      const obs = new MutationObserver(() => cleanAndSyncHeader());
+      obs.observe(document.documentElement, { childList: true, subtree: true });
+    })();
+  </script>
 </body>
 </html>

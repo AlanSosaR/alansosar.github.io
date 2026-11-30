@@ -46,7 +46,7 @@ if (window.__LAYOUT_LOADED__) {
       }
 
       // ================= INYECTAR FOOTER (excepto login, carrito y admin chats/apps) =================
-      if (!isLoginPage && !isCartPage && !isAdminCustomersPage && !document.body.classList.contains("page-mis-pedidos") && !document.body.classList.contains("page-admin-orders") && !document.body.classList.contains("page-admin-pedido-detalle") && !document.body.classList.contains("page-admin-config") && !document.body.classList.contains("page-admin-cafes") && !document.body.classList.contains("page-admin-agregar-cafe") && !document.body.classList.contains("page-admin-whatsapp") && !document.getElementById("site-footer")) {
+      if (!isLoginPage && !isCartPage && !isAdminCustomersPage && !document.body.classList.contains("page-mis-pedidos") && !document.body.classList.contains("page-admin-orders") && !document.body.classList.contains("page-admin-pedido-detalle") && !document.body.classList.contains("page-admin-config") && !document.body.classList.contains("page-admin-cafes") && !document.body.classList.contains("page-admin-agregar-cafe") && !document.body.classList.contains("page-admin-whatsapp") && !document.body.classList.contains("page-fin-dashboard") && !window.location.pathname.includes("finanzas") && !document.getElementById("site-footer")) {
         const footerRes = await fetch("/pages/shared/footer.html", { cache: "no-store" });
         if (!footerRes.ok) throw new Error("footer.html no encontrado");
         const footerHtml = await footerRes.text();

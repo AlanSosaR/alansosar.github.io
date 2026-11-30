@@ -1251,3 +1251,222 @@ body.page-admin-whatsapp {
     display: none !important;
   }
 }
+
+/* =====================================================
+   PC (>= 769px) — GOOGLE MATERIAL 3 NAVIGATION RAIL
+   - Navigation Rail vertical fijo a la izquierda (96px)
+   - Layout Maestro-Detalle Split idéntico a Pedidos/Productos
+   - Scroll interno exclusivo sin mover header ni ventana
+   ===================================================== */
+@media (min-width: 769px) {
+  html {
+    height: 100vh !important;
+    height: 100dvh !important;
+    overflow: hidden !important;
+    overscroll-behavior: none !important;
+  }
+
+  body.page-admin-whatsapp {
+    padding-left: 96px !important;
+    padding-top: 64px !important;
+    padding-bottom: 0 !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-height: 100vh !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+    overscroll-behavior: none !important;
+  }
+
+  /* Navigation Rail vertical M3 a la izquierda */
+  .wa-bottom-nav {
+    top: 64px !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: auto !important;
+    width: 96px !important;
+    height: calc(100vh - 64px) !important;
+    height: calc(100dvh - 64px) !important;
+    padding: 24px 0 16px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    gap: 16px !important;
+    background: #FFFFFF !important;
+    border-top: none !important;
+    border-right: 1px solid #E2EAE5 !important;
+    box-shadow: 2px 0 16px rgba(0, 0, 0, 0.03) !important;
+    z-index: 900 !important;
+  }
+
+  .wa-nav-item {
+    flex: none !important;
+    width: 100% !important;
+    max-width: 88px !important;
+    padding: 6px 0 !important;
+    gap: 6px !important;
+  }
+
+  .wa-nav-pill {
+    width: 56px !important;
+    height: 32px !important;
+  }
+
+  .wa-nav-label {
+    font-size: 11px !important;
+    max-width: 88px !important;
+    text-align: center !important;
+    padding: 0 4px !important;
+  }
+
+  /* Contenedor principal con respiro superior y corrido hasta abajo */
+  .wa-layout {
+    max-width: 1300px !important;
+    margin: 0 auto !important;
+    padding: 14px 24px 0 24px !important;
+    height: calc(100vh - 64px) !important;
+    height: calc(100dvh - 64px) !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+
+  .wa-body {
+    display: grid !important;
+    grid-template-columns: 380px 1fr !important;
+    gap: 24px !important;
+    align-items: stretch !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    overflow: hidden !important;
+  }
+
+  /* Columna izquierda: Lista plana, fija y con scroll interno */
+  .wa-sidebar {
+    width: 380px !important;
+    max-width: 380px !important;
+    min-width: 380px !important;
+    flex: none !important;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    align-self: stretch !important;
+  }
+
+  .wa-tab-pane {
+    height: 100% !important;
+    max-height: 100% !important;
+    overflow: hidden !important;
+  }
+
+  .wa-contacts-list {
+    flex: 1 !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    padding: 0 0 16px 0 !important;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+  }
+
+  .wa-contacts-list::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+
+  /* Items de conversación estilo limpio y flat */
+  .wa-contact-item {
+    background: #FFFFFF !important;
+    border-radius: 0 !important;
+    border: none !important;
+    border-bottom: 1px solid #F5F7F6 !important;
+    padding: 14px 16px !important;
+    gap: 14px !important;
+  }
+
+  .wa-contact-item:hover {
+    background: #F5F7F6 !important;
+  }
+
+  .wa-contact-item.active {
+    background: rgba(55, 123, 76, 0.08) !important;
+    box-shadow: inset 3px 0 0 #377b4c !important;
+  }
+
+  /* Columna derecha: Panel de chat con tarjeta corrida hasta abajo */
+  .wa-panel {
+    flex: 1 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    background: #FFFFFF !important;
+    border-radius: 20px 20px 0 0 !important;
+    border: 1px solid rgba(55, 123, 76, 0.12) !important;
+    border-bottom: none !important;
+    box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.04) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    align-self: stretch !important;
+    margin: 0 !important;
+  }
+
+  .wa-no-selection.hidden,
+  .wa-chat.hidden {
+    display: none !important;
+  }
+
+  .wa-no-selection:not(.hidden) {
+    height: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  .wa-chat:not(.hidden) {
+    height: 100% !important;
+    max-height: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+
+  .wa-chat-header {
+    flex-shrink: 0 !important;
+  }
+
+  .wa-chat-history {
+    flex: 1 !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+  }
+
+  .wa-chat-history::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+
+  .wa-chat-input-area {
+    flex-shrink: 0 !important;
+  }
+
+  .wa-settings-card {
+    border-radius: 20px !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04) !important;
+  }
+}

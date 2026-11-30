@@ -797,7 +797,55 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
   /* ============================================================
      1.B CONMUTADOR DE VISTA Y BOTTOM SHEETS REPORTES / MOVIMIENTOS
      ============================================================ */
+  function updateFinNavActive(activeId) {
+    const navItems = document.querySelectorAll("#fin-bottom-nav .fin-nav-item");
+    navItems.forEach(item => {
+      if (item.id === activeId) {
+        item.classList.add("active");
+      } else {
+        item.classList.remove("active");
+      }
+    });
+  }
+
+  function setFinView(viewName) {
+    if (window.innerWidth >= 769) {
+      document.body.setAttribute("data-desktop-view", viewName);
+      updateFinNavActive(`fin-nav-${viewName}`);
+
+      if (viewName === "nuevo") {
+        const iframe = document.getElementById("fin-registrar-iframe");
+        if (iframe && (!iframe.src || iframe.src.includes("about:blank") || !iframe.src.includes("registrar.html"))) {
+          iframe.src = `/pages/admin/finanzas/registrar.html?embedded=1&_=${Date.now()}`;
+        }
+      }
+
+      if (viewName === "reportes" && chartInstance) {
+        setTimeout(() => chartInstance.resize(), 100);
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      if (viewName === "resumen") {
+        closeReportesSheet(true);
+        closeMovimientosSheet(true);
+        closeRegistrarSheet();
+        updateFinNavActive("fin-nav-resumen");
+      } else if (viewName === "reportes") {
+        openReportesSheet();
+      } else if (viewName === "movimientos") {
+        openMovimientosSheet();
+      } else if (viewName === "nuevo") {
+        window.location.href = "/pages/admin/finanzas/registrar.html";
+      }
+    }
+  }
+
   function openReportesSheet() {
+    if (window.innerWidth >= 769) {
+      setFinView("reportes");
+      return;
+    }
+    closeMovimientosSheet(true);
     const backdrop = document.getElementById("fin-reportes-backdrop");
     const sheet = document.getElementById("fin-reportes-sheet");
     if (!sheet) return;
@@ -805,12 +853,17 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     sheet.classList.add("active");
     sheet.setAttribute("aria-hidden", "false");
     document.body.style.overflow = "hidden";
+    updateFinNavActive("fin-nav-reportes");
     if (chartInstance) {
       setTimeout(() => chartInstance.resize(), 80);
     }
   }
 
-  function closeReportesSheet() {
+  function closeReportesSheet(silentNav = false) {
+    if (window.innerWidth >= 769) {
+      if (!silentNav) setFinView("resumen");
+      return;
+    }
     const backdrop = document.getElementById("fin-reportes-backdrop");
     const sheet = document.getElementById("fin-reportes-sheet");
     if (!sheet) return;
@@ -818,9 +871,20 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     sheet.classList.remove("active");
     sheet.setAttribute("aria-hidden", "true");
     restoreBodyOverflowIfIdle();
+    if (!silentNav) {
+      const isMovOpen = document.getElementById("fin-movimientos-sheet")?.classList.contains("active");
+      if (!isMovOpen) {
+        updateFinNavActive("fin-nav-resumen");
+      }
+    }
   }
 
   function openMovimientosSheet() {
+    if (window.innerWidth >= 769) {
+      setFinView("movimientos");
+      return;
+    }
+    closeReportesSheet(true);
     const backdrop = document.getElementById("fin-movimientos-backdrop");
     const sheet = document.getElementById("fin-movimientos-sheet");
     if (!sheet) return;
@@ -828,9 +892,14 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     sheet.classList.add("active");
     sheet.setAttribute("aria-hidden", "false");
     document.body.style.overflow = "hidden";
+    updateFinNavActive("fin-nav-movimientos");
   }
 
-  function closeMovimientosSheet() {
+  function closeMovimientosSheet(silentNav = false) {
+    if (window.innerWidth >= 769) {
+      if (!silentNav) setFinView("resumen");
+      return;
+    }
     const backdrop = document.getElementById("fin-movimientos-backdrop");
     const sheet = document.getElementById("fin-movimientos-sheet");
     if (!sheet) return;
@@ -838,6 +907,12 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     sheet.classList.remove("active");
     sheet.setAttribute("aria-hidden", "true");
     restoreBodyOverflowIfIdle();
+    if (!silentNav) {
+      const isRepOpen = document.getElementById("fin-reportes-sheet")?.classList.contains("active");
+      if (!isRepOpen) {
+        updateFinNavActive("fin-nav-resumen");
+      }
+    }
   }
 
   function setupViewToggle() {
@@ -847,27 +922,48 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     const viewBar = document.getElementById("fin-barchart-view");
     const hintEl = document.getElementById("rep-chart-hint");
 
+    // Botones originales / Triggers
     document.getElementById("btn-open-reportes")?.addEventListener("click", openReportesSheet);
-    document.getElementById("btn-close-reportes")?.addEventListener("click", closeReportesSheet);
-    document.getElementById("fin-reportes-backdrop")?.addEventListener("click", closeReportesSheet);
+    document.getElementById("btn-close-reportes")?.addEventListener("click", () => closeReportesSheet(false));
+    document.getElementById("fin-reportes-backdrop")?.addEventListener("click", () => closeReportesSheet(false));
 
     bindSheetDragToClose(
       document.getElementById("fin-reportes-sheet"),
       document.getElementById("reportes-sheet-drag-zone"),
       "#btn-close-reportes",
-      closeReportesSheet
+      () => closeReportesSheet(false)
     );
 
     document.getElementById("btn-open-movimientos")?.addEventListener("click", openMovimientosSheet);
-    document.getElementById("btn-close-movimientos")?.addEventListener("click", closeMovimientosSheet);
-    document.getElementById("fin-movimientos-backdrop")?.addEventListener("click", closeMovimientosSheet);
+    document.getElementById("btn-close-movimientos")?.addEventListener("click", () => closeMovimientosSheet(false));
+    document.getElementById("fin-movimientos-backdrop")?.addEventListener("click", () => closeMovimientosSheet(false));
 
     bindSheetDragToClose(
       document.getElementById("fin-movimientos-sheet"),
       document.getElementById("movimientos-sheet-drag-zone"),
       "#btn-close-movimientos, #btn-ver-todo-movs, #btn-exportar",
-      closeMovimientosSheet
+      () => closeMovimientosSheet(false)
     );
+
+    // Barra de Navegación Material 3 (Resumen, Reportes, Movimientos, Nuevo)
+    document.getElementById("fin-nav-resumen")?.addEventListener("click", () => {
+      setFinView("resumen");
+    });
+
+    document.getElementById("fin-nav-reportes")?.addEventListener("click", () => {
+      setFinView("reportes");
+    });
+
+    document.getElementById("fin-nav-movimientos")?.addEventListener("click", () => {
+      setFinView("movimientos");
+    });
+
+    document.getElementById("fin-nav-nuevo")?.addEventListener("click", (e) => {
+      if (window.innerWidth >= 769) {
+        e.preventDefault();
+        setFinView("nuevo");
+      }
+    });
 
     if (btnDonut && btnBar) {
       btnDonut.addEventListener("click", () => {

@@ -1138,7 +1138,7 @@ body.finanzas-page {
 .page-fin-dashboard .fin-content {
   max-width: 640px;
   margin: 0 auto;
-  padding: 86px 16px 104px !important;
+  padding: 16px 16px 32px;
 }
 
 /* =========================================================
@@ -1945,5 +1945,391 @@ body.finanzas-page {
   }
   .fin-kpi-monto {
     font-size: 13.5px !important;
+  }
+}
+
+/* Footer global y FAB ocultos en Finanzas */
+#site-footer,
+.site-footer,
+.fin-fab {
+  display: none !important;
+}
+
+/* =========================================================
+   BARRA DE NAVEGACIÓN MATERIAL 3 — FINANZAS
+   - Móvil: Bottom Navigation Bar
+   - PC (>= 769px): Navigation Rail a la izquierda
+   ========================================================= */
+.fin-bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(68px + env(safe-area-inset-bottom, 0px));
+  padding: 6px 8px env(safe-area-inset-bottom, 0px);
+  background: #FFFFFF;
+  border-top: 1px solid #F5F7F6;
+  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.04);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  z-index: 980;
+}
+
+.fin-nav-item {
+  flex: 1;
+  max-width: 96px;
+  border: none;
+  background: transparent;
+  padding: 2px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  color: #6B6B6B;
+  text-decoration: none !important;
+  font-family: 'Poppins', sans-serif;
+  transition: color 0.18s ease;
+}
+
+.fin-nav-pill {
+  width: 56px;
+  height: 32px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.fin-nav-pill .material-symbols-outlined {
+  font-size: 22px;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+.fin-nav-item.active .fin-nav-pill {
+  background: rgba(55, 123, 76, 0.14);
+  color: #377b4c;
+}
+
+.fin-nav-item.active .fin-nav-pill .material-symbols-outlined {
+  font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+}
+
+.fin-nav-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: #6B6B6B;
+  line-height: 1;
+}
+
+.fin-nav-item.active .fin-nav-label {
+  font-weight: 700;
+  color: #377b4c;
+}
+
+/* En móvil, pantalla fija sin scroll (información compacta de Resumen) */
+@media (max-width: 768px) {
+  html {
+    height: 100vh !important;
+    height: 100dvh !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.page-fin-dashboard {
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+    overscroll-behavior: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Header fijo a 52px */
+  body.page-fin-dashboard #main-header.header-fixed,
+  body.page-fin-dashboard header.header-fixed {
+    height: 52px !important;
+    padding: 0 16px !important;
+  }
+
+  /* El contenido inicia inmediatamente debajo del header (52px) */
+  .page-fin-dashboard .fin-page {
+    margin: 52px 0 0 0 !important;
+    height: calc(100vh - 52px - 68px - env(safe-area-inset-bottom, 0px)) !important;
+    height: calc(100dvh - 52px - 68px - env(safe-area-inset-bottom, 0px)) !important;
+    max-height: calc(100dvh - 52px - 68px - env(safe-area-inset-bottom, 0px)) !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+    padding: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  /* Ocultar barra superior redundante en móvil (el header global ya tiene el título) */
+  .page-fin-dashboard .fin-top-app-bar {
+    display: none !important;
+  }
+
+  .page-fin-dashboard .fin-content {
+    flex: 1 !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    gap: 4px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 4px 12px 0 12px !important;
+    margin: 0 !important;
+  }
+
+  .fin-top-period-controls {
+    gap: 4px !important;
+    margin-top: 0 !important;
+    margin-bottom: 4px !important;
+  }
+
+  .hero-segmented {
+    margin-bottom: 0 !important;
+  }
+
+  .hero-periodo-nav {
+    margin-top: 0 !important;
+    margin-bottom: 2px !important;
+  }
+
+  .fin-balance-hero {
+    padding: 12px 16px !important;
+    margin-bottom: 6px !important;
+  }
+
+  .fin-balance-hero-top {
+    margin-bottom: 10px !important;
+  }
+
+  .fin-balance-hero .fin-saldo-monto {
+    font-size: 28px !important;
+  }
+
+  .fin-hero-subcard {
+    padding: 10px 12px !important;
+  }
+
+  .fin-fab {
+    display: none !important;
+  }
+}
+
+/* En PC (>= 769px): Navigation Rail vertical a la izquierda y vistas integradas planas (SIN BOTTOM SHEET) */
+@media (min-width: 769px) {
+  body.page-fin-dashboard {
+    padding-left: 96px !important;
+    padding-top: 64px !important;
+    background-color: #F5F7F6 !important;
+    height: auto !important;
+    min-height: 100vh !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+  }
+
+  body.page-fin-dashboard header.header-fixed,
+  body.page-fin-dashboard #main-header.header-fixed {
+    background: #FFFFFF !important;
+    border-bottom: 1px solid #E4EAE6 !important;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03) !important;
+  }
+
+  .fin-bottom-nav {
+    top: 64px !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: auto !important;
+    width: 96px !important;
+    height: calc(100vh - 64px) !important;
+    height: calc(100dvh - 64px) !important;
+    padding: 24px 0 16px !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    gap: 16px !important;
+    background: #FFFFFF !important;
+    border-top: none !important;
+    border-right: 1px solid #E2EAE5 !important;
+    box-shadow: 2px 0 16px rgba(0, 0, 0, 0.03) !important;
+    z-index: 900 !important;
+  }
+
+  .fin-nav-item {
+    flex: none !important;
+    width: 100% !important;
+    max-width: 88px !important;
+    padding: 6px 0 !important;
+    gap: 6px !important;
+    cursor: pointer !important;
+  }
+
+  .fin-nav-pill {
+    width: 56px !important;
+    height: 32px !important;
+  }
+
+  .fin-nav-label {
+    font-size: 11px !important;
+    max-width: 88px !important;
+    text-align: center !important;
+    padding: 0 4px !important;
+  }
+
+  .fin-fab {
+    display: none !important;
+  }
+
+  /* Backdrops nunca existen en PC (cero oscurecimiento de fondo) */
+  .fin-reportes-backdrop,
+  .fin-movimientos-backdrop,
+  .fin-registrar-backdrop {
+    display: none !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    visibility: hidden !important;
+  }
+
+  /* Layout principal en PC */
+  .page-fin-dashboard .fin-page {
+    margin: 0 !important;
+    padding: 24px 32px 64px !important;
+    max-width: 940px !important;
+    width: 100% !important;
+    margin: 0 auto !important;
+    min-height: calc(100vh - 64px) !important;
+    height: auto !important;
+    display: block !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+  }
+
+  /* CONTROL DE VISTAS INTEGRADAS EN PC */
+  /* 1. Vista Resumen (Por defecto) */
+  body.page-fin-dashboard:not([data-desktop-view]) .fin-content,
+  body.page-fin-dashboard[data-desktop-view="resumen"] .fin-content {
+    display: flex !important;
+    max-width: 860px !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  body.page-fin-dashboard:not([data-desktop-view]) .fin-reportes-sheet,
+  body.page-fin-dashboard:not([data-desktop-view]) .fin-movimientos-sheet,
+  body.page-fin-dashboard:not([data-desktop-view]) .fin-registrar-sheet,
+  body.page-fin-dashboard[data-desktop-view="resumen"] .fin-reportes-sheet,
+  body.page-fin-dashboard[data-desktop-view="resumen"] .fin-movimientos-sheet,
+  body.page-fin-dashboard[data-desktop-view="resumen"] .fin-registrar-sheet {
+    display: none !important;
+  }
+
+  /* 2. Vista Reportes */
+  body.page-fin-dashboard[data-desktop-view="reportes"] .fin-content,
+  body.page-fin-dashboard[data-desktop-view="reportes"] .fin-movimientos-sheet,
+  body.page-fin-dashboard[data-desktop-view="reportes"] .fin-registrar-sheet {
+    display: none !important;
+  }
+  body.page-fin-dashboard[data-desktop-view="reportes"] .fin-reportes-sheet {
+    display: flex !important;
+  }
+
+  /* 3. Vista Movimientos */
+  body.page-fin-dashboard[data-desktop-view="movimientos"] .fin-content,
+  body.page-fin-dashboard[data-desktop-view="movimientos"] .fin-reportes-sheet,
+  body.page-fin-dashboard[data-desktop-view="movimientos"] .fin-registrar-sheet {
+    display: none !important;
+  }
+  body.page-fin-dashboard[data-desktop-view="movimientos"] .fin-movimientos-sheet {
+    display: flex !important;
+  }
+
+  /* 4. Vista Nuevo Movimiento */
+  body.page-fin-dashboard[data-desktop-view="nuevo"] .fin-content,
+  body.page-fin-dashboard[data-desktop-view="nuevo"] .fin-reportes-sheet,
+  body.page-fin-dashboard[data-desktop-view="nuevo"] .fin-movimientos-sheet {
+    display: none !important;
+  }
+  body.page-fin-dashboard[data-desktop-view="nuevo"] .fin-registrar-sheet {
+    display: flex !important;
+  }
+
+  /* En PC, las hojas son TARJETAS NATIVAS en el área central (NO BOTTOM SHEET) */
+  .fin-reportes-sheet,
+  .fin-movimientos-sheet,
+  .fin-registrar-sheet {
+    position: static !important;
+    transform: none !important;
+    max-width: 860px !important;
+    width: 100% !important;
+    margin: 0 auto !important;
+    height: auto !important;
+    min-height: calc(100vh - 120px) !important;
+    border-radius: 24px !important;
+    box-shadow: 0 4px 20px rgba(81, 38, 21, 0.05) !important;
+    border: 1px solid #E4EAE6 !important;
+    z-index: 10 !important;
+    overflow: hidden !important;
+    background: #FFFFFF !important;
+  }
+
+  /* Ocultar elementos de bottom sheet flotante */
+  .fin-reportes-sheet .fin-sheet-handle,
+  .fin-movimientos-sheet .fin-sheet-handle,
+  .fin-registrar-sheet .fin-sheet-handle,
+  .fin-reportes-sheet .fin-sheet-close,
+  .fin-movimientos-sheet .fin-sheet-close,
+  .fin-registrar-sheet .fin-sheet-close {
+    display: none !important;
+  }
+
+  .fin-rep-sheet-top,
+  .fin-registrar-sheet-top {
+    cursor: default !important;
+    padding: 20px 28px 16px !important;
+    border-bottom: 1px solid #EEF2EF !important;
+  }
+
+  .fin-rep-header {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+  }
+
+  .fin-rep-title {
+    font-size: 20px !important;
+    font-weight: 700 !important;
+    color: #512615 !important;
+  }
+
+  .fin-rep-container {
+    padding: 24px 28px 36px !important;
+    overflow-y: auto !important;
+  }
+
+  .fin-registrar-sheet-body {
+    height: calc(100vh - 170px) !important;
+    min-height: 640px !important;
+    overflow: hidden !important;
+  }
+
+  .fin-registrar-iframe {
+    width: 100% !important;
+    height: 100% !important;
+    border: none !important;
   }
 }
