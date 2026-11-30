@@ -2207,12 +2207,11 @@ body.finanzas-page {
 
   /* Layout principal en PC */
   .page-fin-dashboard .fin-page {
-    margin: 0 !important;
-    padding: 24px 32px 64px !important;
+    margin: 0 auto !important;
+    padding: 12px 24px 16px !important;
     max-width: 940px !important;
     width: 100% !important;
-    margin: 0 auto !important;
-    min-height: calc(100vh - 64px) !important;
+    min-height: calc(100dvh - 64px) !important;
     height: auto !important;
     display: block !important;
     overflow: visible !important;
@@ -2224,7 +2223,10 @@ body.finanzas-page {
   body.page-fin-dashboard:not([data-desktop-view]) .fin-content,
   body.page-fin-dashboard[data-desktop-view="resumen"] .fin-content {
     display: flex !important;
-    max-width: 860px !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+    max-width: 640px !important;
+    width: 100% !important;
     margin: 0 auto !important;
     padding: 0 !important;
     overflow: visible !important;
@@ -2246,6 +2248,7 @@ body.finanzas-page {
   }
   body.page-fin-dashboard[data-desktop-view="reportes"] .fin-reportes-sheet {
     display: flex !important;
+    flex-direction: column !important;
   }
 
   /* 3. Vista Movimientos */
@@ -2256,6 +2259,7 @@ body.finanzas-page {
   }
   body.page-fin-dashboard[data-desktop-view="movimientos"] .fin-movimientos-sheet {
     display: flex !important;
+    flex-direction: column !important;
   }
 
   /* 4. Vista Nuevo Movimiento */
@@ -2266,6 +2270,7 @@ body.finanzas-page {
   }
   body.page-fin-dashboard[data-desktop-view="nuevo"] .fin-registrar-sheet {
     display: flex !important;
+    flex-direction: column !important;
   }
 
   /* En PC, las hojas son TARJETAS NATIVAS en el área central (NO BOTTOM SHEET) */
@@ -2274,11 +2279,14 @@ body.finanzas-page {
   .fin-registrar-sheet {
     position: static !important;
     transform: none !important;
-    max-width: 860px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    max-width: 680px !important;
     width: 100% !important;
     margin: 0 auto !important;
-    height: auto !important;
-    min-height: calc(100vh - 120px) !important;
+    height: calc(100dvh - 92px) !important;
+    max-height: calc(100dvh - 92px) !important;
+    min-height: 0 !important;
     border-radius: 24px !important;
     box-shadow: 0 4px 20px rgba(81, 38, 21, 0.05) !important;
     border: 1px solid #E4EAE6 !important;
@@ -2300,8 +2308,9 @@ body.finanzas-page {
   .fin-rep-sheet-top,
   .fin-registrar-sheet-top {
     cursor: default !important;
-    padding: 20px 28px 16px !important;
+    padding: 12px 24px 10px !important;
     border-bottom: 1px solid #EEF2EF !important;
+    flex-shrink: 0 !important;
   }
 
   .fin-rep-header {
@@ -2317,13 +2326,42 @@ body.finanzas-page {
   }
 
   .fin-rep-container {
-    padding: 24px 28px 36px !important;
+    flex: 1 !important;
+    min-height: 0 !important;
+    padding: 12px 24px 16px !important;
+    gap: 10px !important;
     overflow-y: auto !important;
   }
 
+  .fin-rep-controls {
+    gap: 4px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .fin-rep-controls .hero-segmented {
+    margin-bottom: 0 !important;
+  }
+
+  .fin-rep-controls .hero-periodo-nav {
+    margin: 2px 0 4px !important;
+  }
+
+  .fin-rep-tabs {
+    margin-bottom: 6px !important;
+  }
+
+  .fin-rep-hint {
+    margin: 0 0 8px !important;
+  }
+
+  .fin-reportes-sheet .fin-chart-container {
+    height: 195px !important;
+  }
+
   .fin-registrar-sheet-body {
-    height: calc(100vh - 170px) !important;
-    min-height: 640px !important;
+    flex: 1 !important;
+    min-height: 0 !important;
+    height: 100% !important;
     overflow: hidden !important;
   }
 
