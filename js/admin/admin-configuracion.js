@@ -570,6 +570,7 @@ async function cargarConfiguracion() {
     footerTextInput.value = "2026 Café Cortero. Todos los derechos reservados.";
 
     renderSlides();
+    syncDesktopPreviews();
     return;
   }
 
@@ -593,6 +594,7 @@ async function cargarConfiguracion() {
 
   slides = (data.hero_slides || []).map(s => ({ ...s }));
   renderSlides();
+  syncDesktopPreviews();
 }
 
 /* ============================================================
@@ -740,6 +742,7 @@ slideUploadInput.addEventListener("change", async () => {
    SUBIR IMAGEN DE HISTORIA
    ============================================================ */
 historiaImgUpload.addEventListener("click", () => historiaImgInput.click());
+document.getElementById("btnHistoriaCambiar")?.addEventListener("click", () => historiaImgInput.click());
 
 historiaImgInput.addEventListener("change", async () => {
   const file = historiaImgInput.files[0];
@@ -749,17 +752,150 @@ historiaImgInput.addEventListener("change", async () => {
 });
 
 /* ============================================================
-   APERTURA DE CADA SECCIÓN COMO BOTTOM SHEET M3
+   WORKSPACE MAESTRO-DETALLE EN PC (>= 960px) Y PREVIEWS EN VIVO
+   ============================================================ */
+const desktopPanel = document.getElementById("desktopConfigPanel");
+const desktopPanelTitle = document.getElementById("desktopPanelTitle");
+const desktopPanelDesc = document.getElementById("desktopPanelDesc");
+const desktopPanelBody = document.getElementById("desktopPanelBody");
+const btnDesktopDiscard = document.getElementById("btnDesktopDiscard");
+const btnDesktopSave = document.getElementById("btnDesktopSave");
+
+let activeDesktopSection = null;
+const isDesktopConfig = () => window.innerWidth >= 960;
+
+function syncDesktopPreviews() {
+  const footerPrev = document.getElementById("footerLivePreview");
+  if (footerPrev) {
+    footerPrev.textContent = (footerTextInput?.value || "").trim() || "2026 Café Cortero. Todos los derechos reservados.";
+  }
+
+  const prevWa = document.getElementById("previewContactWa");
+  const prevIg = document.getElementById("previewContactIg");
+  const prevFb = document.getElementById("previewContactFb");
+  const hasWa = Boolean((whatsappNumero?.value || "").trim() || (whatsappNumero2?.value || "").trim());
+  const hasIg = Boolean((instagramUrl?.value || "").trim());
+  const hasFb = Boolean((facebookUrl?.value || "").trim());
+  if (prevWa) prevWa.hidden = !hasWa;
+  if (prevIg) prevIg.hidden = !hasIg;
+  if (prevFb) prevFb.hidden = !hasFb;
+}
+
+[whatsappNumero, whatsappNumero2, instagramUrl, facebookUrl, footerTextInput].forEach(el => {
+  el?.addEventListener("input", syncDesktopPreviews);
+});
+
+document.querySelectorAll(".legal-pc-tabs .legal-pc-tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    const target = tab.dataset.legalTab || "privacy";
+    document.querySelectorAll(".legal-pc-tabs .legal-pc-tab").forEach(btn => {
+      const isSelected = btn === tab;
+      btn.classList.toggle("active", isSelected);
+      btn.setAttribute("aria-selected", isSelected ? "true" : "false");
+    });
+    document.querySelectorAll("[data-legal-pane]").forEach(pane => {
+      pane.classList.toggle("hidden-pane", pane.dataset.legalPane !== target);
+    });
+  });
+});
+
+function unmountDesktopSection() {
+  if (!activeDesktopSection) return;
+  const { card, content, marker } = activeDesktopSection;
+  if (marker?.parentNode) marker.replaceWith(content);
+  card?.classList.remove("desktop-active");
+  activeDesktopSection = null;
+  if (desktopPanelBody) delete desktopPanelBody.dataset.scope;
+}
+
+function selectDesktopSection(card) {
+  if (!card || !desktopPanelBody) return;
+  if (activeDesktopSection?.card === card) return;
+
+  unmountDesktopSection();
+
+  const content = card.querySelector(".config-card-body");
+  if (!content) return;
+
+  const scope = card.dataset.scope || "slides";
+  const marker = document.createComment("desktop-section-slot");
+  content.replaceWith(marker);
+  desktopPanelBody.replaceChildren(content);
+  desktopPanelBody.dataset.scope = scope;
+  desktopPanelBody.scrollTop = 0;
+
+  card.classList.add("desktop-active");
+  activeDesktopSection = { card, scope, content, marker };
+
+  if (desktopPanelTitle) {
+    desktopPanelTitle.textContent = card.querySelector(".config-row-title")?.textContent || "Configuración";
+  }
+  if (desktopPanelDesc) {
+    desktopPanelDesc.textContent = card.dataset.sheetDesc || "";
+  }
+
+  const isReviews = scope === "reviews";
+  if (btnDesktopDiscard) btnDesktopDiscard.hidden = isReviews;
+  if (btnDesktopSave) {
+    btnDesktopSave.textContent = isReviews ? "Listo" : "Guardar cambios";
+  }
+
+  requestAnimationFrame(ajustarTextoHistoria);
+}
+
+btnDesktopSave?.addEventListener("click", async (e) => {
+  const scope = activeDesktopSection?.scope || "slides";
+  if (scope === "reviews") {
+    showSnackbar("✓ Cambios aplicados", "success");
+    return;
+  }
+  await guardarConfiguracion(e, scope, btnDesktopSave);
+});
+
+btnDesktopDiscard?.addEventListener("click", async () => {
+  const scope = activeDesktopSection?.scope || "slides";
+  historiaImagenBlob = null;
+  logoBlob = null;
+  logoSecBlob = null;
+  await cargarConfiguracion();
+  if (scope === "reviews") await cargarReviewsAdmin();
+  requestAnimationFrame(ajustarTextoHistoria);
+  showSnackbar("Cambios descartados", "warn");
+});
+
+window.addEventListener("resize", () => {
+  if (isDesktopConfig()) {
+    if (sectionSheetEl?.classList.contains("open")) {
+      const targetScope = sectionSheetEl._section?.scope || "slides";
+      cerrarSectionSheet();
+      const card = document.querySelector(`.config-card[data-scope="${targetScope}"]`) || document.querySelector(".config-card");
+      if (card) selectDesktopSection(card);
+    } else if (!activeDesktopSection) {
+      const firstCard = document.querySelector('.config-card[data-scope="slides"]') || document.querySelector(".config-card");
+      if (firstCard) selectDesktopSection(firstCard);
+    }
+  } else if (activeDesktopSection) {
+    unmountDesktopSection();
+  }
+});
+
+/* ============================================================
+   APERTURA DE CADA SECCIÓN (PC PANEL / MÓVIL BOTTOM SHEET M3)
    ============================================================ */
 document.addEventListener("click", (e) => {
   const header = e.target.closest(".card-header-stitch");
   if (!header) return;
   const card = header.closest(".config-card");
   if (!card) return;
+  if (isDesktopConfig()) {
+    selectDesktopSection(card);
+    return;
+  }
   abrirSeccionSheet(card);
 });
 
 function abrirSeccionSheet(card) {
+  if (activeDesktopSection) unmountDesktopSection();
   const sheet = sectionSheetEl || crearSectionSheet();
   if (sheet.classList.contains("open")) cerrarSectionSheet();
   const content = card.querySelector(".config-card-body");
@@ -948,4 +1084,9 @@ btnRestoreLogoSec.addEventListener("click", () => {
 
   await cargarConfiguracion();
   cargarReviewsAdmin();
+
+  if (isDesktopConfig()) {
+    const firstCard = document.querySelector('.config-card[data-scope="slides"]') || document.querySelector(".config-card");
+    if (firstCard) selectDesktopSection(firstCard);
+  }
 })();

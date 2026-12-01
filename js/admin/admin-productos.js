@@ -442,6 +442,18 @@ function renderDetail(product) {
         </div>
       </div>
       ${isServiceItem ? "" : `
+      <div class="detail-carousel-row">
+        <div class="detail-carousel-left">
+          <p class="detail-carousel-label">Mostrar en carrusel</p>
+          <p class="detail-carousel-note ${featuredActive ? "visible-note" : ""}">
+            ${featuredActive ? "Visible en la tienda" : "No visible en tienda"}
+          </p>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="d-carousel-toggle" ${featuredActive ? "checked" : ""}>
+          <span class="slider"></span>
+        </label>
+      </div>
       <div class="product-specs admin-specs-card">
         <div class="specs-body">
           <div class="specs-col">
@@ -467,18 +479,6 @@ function renderDetail(product) {
             <img src="/imagenes/arabica.svg" class="arabica-seal" alt="100% Arábica" onerror="this.style.display='none'">
           </div>
         </div>
-      </div>
-      <div class="detail-carousel-row">
-        <div class="detail-carousel-left">
-          <p class="detail-carousel-label">Mostrar en carrusel</p>
-          <p class="detail-carousel-note ${featuredActive ? "visible-note" : ""}">
-            ${featuredActive ? "Visible en la tienda" : "No visible en tienda"}
-          </p>
-        </div>
-        <label class="switch">
-          <input type="checkbox" id="d-carousel-toggle" ${featuredActive ? "checked" : ""}>
-          <span class="slider"></span>
-        </label>
       </div>`}
     </div>
     <footer class="detail-sheet-footer">

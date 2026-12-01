@@ -27,8 +27,10 @@
     </div>
 
     <form id="configForm">
+      <div class="config-workspace-grid">
+        <div class="config-sidebar">
 
-      <div class="config-group-label">PÁGINA DE INICIO</div>
+          <div class="config-group-label">PÁGINA DE INICIO</div>
 
       <!-- ==================== BLOQUE: CARRUSEL ==================== -->
       <section class="config-card collapsed" data-scope="slides" data-sheet-desc="Arrastra para reordenar. Se muestran en el inicio de la tienda.">
@@ -69,34 +71,41 @@
         </button>
         <p class="card-desc-stitch">Edita el texto y la imagen de la sección "Nuestra historia".</p>
         <div class="config-card-body">
-          <div class="field-group">
-            <label>Imagen de la historia</label>
-            <div class="historia-img-upload" id="historiaImgUpload">
-              <img id="historiaPreview" src="" alt="Previsualización" />
-              <div class="historia-img-overlay">
-                <span class="material-symbols-outlined">camera_alt</span>
-                <span>Cambiar imagen</span>
+          <div class="historia-pc-grid">
+            <div class="historia-pc-img-col">
+              <div class="field-group">
+                <label>Imagen de la historia</label>
+                <div class="historia-img-upload" id="historiaImgUpload">
+                  <img id="historiaPreview" src="" alt="Previsualización" />
+                  <div class="historia-img-overlay">
+                    <span class="material-symbols-outlined">camera_alt</span>
+                    <span>Cambiar imagen</span>
+                  </div>
+                </div>
+                <input type="file" id="historiaImgInput" accept="image/jpeg,image/png,image/webp" hidden>
+              </div>
+              <button type="button" class="btn-historia-cambiar" id="btnHistoriaCambiar">Cambiar imagen</button>
+            </div>
+            <div class="historia-pc-fields-col">
+              <div class="form-grid-2col">
+                <div class="field-group">
+                  <label for="historia_titulo">Título</label>
+                  <input id="historia_titulo" type="text" class="config-input" placeholder=" " />
+                </div>
+                <div class="field-group">
+                  <label for="historia_subtitulo">Subtítulo</label>
+                  <input id="historia_subtitulo" type="text" class="config-input" placeholder=" " />
+                </div>
+              </div>
+              <div class="field-group">
+                <label for="historia_lead">Texto principal</label>
+                <textarea id="historia_lead" class="config-input config-textarea" rows="3" placeholder=" "></textarea>
+              </div>
+              <div class="field-group">
+                <label for="historia_body">Texto secundario</label>
+                <textarea id="historia_body" class="config-input config-textarea" rows="3" placeholder=" "></textarea>
               </div>
             </div>
-            <input type="file" id="historiaImgInput" accept="image/jpeg,image/png,image/webp" hidden>
-          </div>
-          <div class="form-grid-2col">
-            <div class="field-group">
-              <label for="historia_titulo">Título</label>
-              <input id="historia_titulo" type="text" class="config-input" placeholder=" " />
-            </div>
-            <div class="field-group">
-              <label for="historia_subtitulo">Subtítulo</label>
-              <input id="historia_subtitulo" type="text" class="config-input" placeholder=" " />
-            </div>
-          </div>
-          <div class="field-group">
-            <label for="historia_lead">Texto principal</label>
-            <textarea id="historia_lead" class="config-input config-textarea" rows="3" placeholder=" "></textarea>
-          </div>
-          <div class="field-group">
-            <label for="historia_body">Texto secundario</label>
-            <textarea id="historia_body" class="config-input config-textarea" rows="3" placeholder=" "></textarea>
           </div>
         </div>
       </section>
@@ -139,22 +148,43 @@
         </button>
         <p class="card-desc-stitch">Números y redes sociales que aparecen en el botón flotante de contacto.</p>
         <div class="config-card-body">
-          <div class="form-grid-2col">
-            <div class="field-group">
-              <label for="whatsapp_numero">WhatsApp</label>
-              <input id="whatsapp_numero" type="text" class="config-input" placeholder=" " />
+          <div class="contact-pc-grid">
+            <div class="contact-pc-fields">
+              <div class="form-grid-2col">
+                <div class="field-group">
+                  <label for="whatsapp_numero">WhatsApp</label>
+                  <input id="whatsapp_numero" type="text" class="config-input" placeholder=" " />
+                </div>
+                <div class="field-group">
+                  <label for="whatsapp_numero2">Teléfono / WhatsApp 2</label>
+                  <input id="whatsapp_numero2" type="text" class="config-input" placeholder=" " />
+                </div>
+                <div class="field-group">
+                  <label for="instagram_url">Instagram</label>
+                  <input id="instagram_url" type="url" class="config-input" placeholder=" " />
+                </div>
+                <div class="field-group">
+                  <label for="facebook_url">Facebook</label>
+                  <input id="facebook_url" type="url" class="config-input" placeholder=" " />
+                </div>
+              </div>
             </div>
-            <div class="field-group">
-              <label for="whatsapp_numero2">Teléfono / WhatsApp 2</label>
-              <input id="whatsapp_numero2" type="text" class="config-input" placeholder=" " />
-            </div>
-            <div class="field-group">
-              <label for="instagram_url">Instagram</label>
-              <input id="instagram_url" type="url" class="config-input" placeholder=" " />
-            </div>
-            <div class="field-group">
-              <label for="facebook_url">Facebook</label>
-              <input id="facebook_url" type="url" class="config-input" placeholder=" " />
+            <div class="contact-pc-preview">
+              <span class="contact-preview-heading">ASÍ SE VE EN LA TIENDA</span>
+              <div class="contact-preview-box" id="contactPreviewBox">
+                <div class="contact-preview-pill" id="previewContactWa">
+                  <span class="contact-preview-icon"><span class="material-symbols-outlined">contact_page</span></span>
+                  <span>WhatsApp</span>
+                </div>
+                <div class="contact-preview-pill" id="previewContactIg">
+                  <span class="contact-preview-icon"><span class="material-symbols-outlined">contact_page</span></span>
+                  <span>Instagram</span>
+                </div>
+                <div class="contact-preview-pill" id="previewContactFb">
+                  <span class="contact-preview-icon"><span class="material-symbols-outlined">contact_page</span></span>
+                  <span>Facebook</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -208,6 +238,10 @@
             <label for="footerTextInput">Texto del pie de página</label>
             <textarea id="footerTextInput" class="config-input config-textarea" rows="3" placeholder=" "></textarea>
           </div>
+          <div class="footer-pc-preview">
+            <span class="footer-preview-heading">VISTA PREVIA DEL PIE</span>
+            <div class="footer-preview-bar" id="footerLivePreview">2026 Café Cortero. Todos los derechos reservados.</div>
+          </div>
         </div>
       </section>
 
@@ -227,12 +261,16 @@
         </button>
         <p class="card-desc-stitch">Contenido de las páginas de Política de Privacidad y Términos del Servicio.</p>
         <div class="config-card-body">
-          <div class="field-group">
+          <div class="legal-pc-tabs" role="tablist" aria-label="Documentos legales">
+            <button type="button" class="legal-pc-tab active" role="tab" aria-selected="true" data-legal-tab="privacy">Política de privacidad</button>
+            <button type="button" class="legal-pc-tab" role="tab" aria-selected="false" data-legal-tab="terms">Términos del servicio</button>
+          </div>
+          <div class="field-group" data-legal-pane="privacy">
             <label for="privacyContent">Política de Privacidad</label>
             <textarea id="privacyContent" class="legal-editor-raw" hidden></textarea>
             <div id="privacyEditor" class="legal-editor-wysiwyg" contenteditable="true" spellcheck="true"></div>
           </div>
-          <div class="field-group" style="margin-top:12px">
+          <div class="field-group hidden-pane" data-legal-pane="terms" style="margin-top:12px">
             <label for="termsContent">Términos del Servicio</label>
             <textarea id="termsContent" class="legal-editor-raw" hidden></textarea>
             <div id="termsEditor" class="legal-editor-wysiwyg" contenteditable="true" spellcheck="true"></div>
@@ -240,8 +278,20 @@
         </div>
       </section>
 
+        </div>
 
-
+        <section id="desktopConfigPanel" class="config-desktop-panel" aria-live="polite">
+          <header class="config-desktop-header">
+            <h2 id="desktopPanelTitle">Carrusel principal</h2>
+            <p id="desktopPanelDesc">Arrastra para reordenar. Se muestran en el inicio de la tienda.</p>
+          </header>
+          <div id="desktopPanelBody" class="config-desktop-body"></div>
+          <footer class="config-desktop-footer">
+            <button type="button" id="btnDesktopDiscard" class="btn-config-discard">Descartar</button>
+            <button type="button" id="btnDesktopSave" class="btn-config-save">Guardar cambios</button>
+          </footer>
+        </section>
+      </div>
     </form>
   </main>
 

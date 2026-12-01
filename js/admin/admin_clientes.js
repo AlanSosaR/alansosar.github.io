@@ -31,12 +31,21 @@ const initAdminClientes = () => {
     const btnNewSaleForClient = document.getElementById("btnNewSaleForClient");
     const btnNewSaleText = document.getElementById("btn-new-sale-text");
 
-    // Bottom Sheet Acciones + Tab Datos y permisos
+    // Bottom Sheet Acciones + Tab Datos y permisos + Detalle de venta inline
     const modalActions = document.getElementById("modal-actions");
+    const optSell = document.getElementById("opt-sell");
+    const optEditClient = document.getElementById("opt-edit-client");
+    const optCreateAccess = document.getElementById("opt-create-access");
     const optWhatsApp = document.getElementById("opt-whatsapp");
+    const personOrderDetailView = document.getElementById("person-order-detail-view");
+    const podBody = document.getElementById("pod-body");
+    const podTitle = document.getElementById("pod-title");
+    const podStatusBadge = document.getElementById("pod-status-badge");
+    const btnBackToClientProfile = document.getElementById("btnBackToClientProfile");
     const optCall = document.getElementById("opt-call");
     const optEmail = document.getElementById("opt-email");
     const optPush = document.getElementById("opt-push");
+    const optDeleteClient = document.getElementById("opt-delete-client");
     const actWhatsappSub = document.getElementById("act-whatsapp-sub");
     const actCallSub = document.getElementById("act-call-sub");
     const actEmailSub = document.getElementById("act-email-sub");
@@ -423,16 +432,18 @@ const initAdminClientes = () => {
             const { users, posIds } = await fetchUsersAndOrders();
             posOnlyIds = posIds;
 
-            allCustomers = users.map(u => {
-                const personKind = getPersonKind(u);
-                const displayPhone = getPersonPhone(u);
-                return {
-                    ...u,
-                    phone: u.phone || displayPhone || "",
-                    personKind,
-                    displayPhone
-                };
-            });
+            allCustomers = users
+                .filter(u => String(u.status || "activo").toLowerCase() !== "inactivo")
+                .map(u => {
+                    const personKind = getPersonKind(u);
+                    const displayPhone = getPersonPhone(u);
+                    return {
+                        ...u,
+                        phone: u.phone || displayPhone || "",
+                        personKind,
+                        displayPhone
+                    };
+                });
 
             filteredCustomers = [...allCustomers];
             window.__adminCustomers = allCustomers;
@@ -508,9 +519,8 @@ const initAdminClientes = () => {
             } else {
                 backToList();
             }
-        } else if (adminId && window.innerWidth >= 1025) {
-            const firstMatch = filteredCustomers[0] || allCustomers[0];
-            if (firstMatch) setTimeout(() => selectCustomer(firstMatch), 80);
+        } else {
+            backToList();
         }
     };
 
@@ -622,8 +632,10 @@ const initAdminClientes = () => {
         tabPanelActivity?.classList.toggle("hidden", isPerms);
         tabPanelPermissions?.classList.toggle("hidden", !isPerms);
 
-        btnNewSaleForClient?.classList.toggle("hidden", isPerms);
-        btnEditClientData?.classList.toggle("hidden", !isPerms);
+        btnNewSaleForClient?.classList.add("hidden");
+        btnEditClientData?.classList.add("hidden");
+        const footerEl = customerDetail?.querySelector(".person-sheet-footer");
+        footerEl?.classList.add("hidden");
 
         if (!isPerms) closeRoleDropdown();
         const scrollEl = customerDetail?.querySelector(".person-sheet-scroll");
@@ -690,13 +702,12 @@ const initAdminClientes = () => {
     };
 
     const selectCustomer = async (customer, { keepTab = false } = {}) => {
+        closeInlineOrderDetail();
         window.__selectCustomer = selectCustomer;
         window.__selectUser = selectCustomer;
         selectedCustomerId = customer.id;
         showAllHistory = false;
-        if (!keepTab) {
-            setActiveDetailTab("activity");
-        }
+        setActiveDetailTab(keepTab ? (tabBtnPermissions?.classList.contains("active") ? "permissions" : "activity") : "activity");
 
         try {
             const url = new URL(window.location);
@@ -709,7 +720,27 @@ const initAdminClientes = () => {
             sessionStorage.setItem("admin_selected_customer_id", customer.id);
         } catch (e) {}
 
-        renderCustomerList();
+        const targetKind = customer.personKind || getPersonKind(customer);
+        let filterChanged = false;
+        if (currentRoleFilter !== "todos" && currentRoleFilter !== targetKind) {
+            currentRoleFilter = targetKind;
+            syncBottomNavActive(targetKind);
+            filterChanged = true;
+        }
+        if (currentSearchQuery) {
+            currentSearchQuery = "";
+            filterChanged = true;
+        }
+
+        if (filterChanged || !filteredCustomers.some(c => c.id === customer.id)) {
+            applyFiltersAndRender();
+        } else {
+            renderCustomerList();
+        }
+
+        const activeRow = listContainer?.querySelector(".persona-item.active");
+        activeRow?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
         openDetailSheet();
         const detailScrollEl = customerDetail?.querySelector(".person-sheet-scroll");
         if (detailScrollEl) detailScrollEl.style.opacity = "0.65";
@@ -727,6 +758,8 @@ const initAdminClientes = () => {
         const badge = getBadgeMeta(kind);
 
         if (cName) cName.textContent = customer.name || "Sin nombre";
+        const topbarTitle = document.querySelector("#customer-detail .person-topbar-title");
+        if (topbarTitle) topbarTitle.textContent = customer.name || "Sin nombre";
         if (cDetailBadge) {
             cDetailBadge.textContent = badge.label;
             cDetailBadge.className = `persona-badge ${badge.cls}`;
@@ -833,9 +866,7 @@ const initAdminClientes = () => {
 
             const targetOrderId = isAdminMode ? (item.hasOrder ? item.order_id : null) : item.id;
             if (targetOrderId) {
-                row.onclick = () => {
-                    window.location.href = `/pages/admin/admin-pedido-detalle.html?id=${targetOrderId}`;
-                };
+                row.onclick = () => openInlineOrderDetail(targetOrderId);
             } else {
                 row.style.cursor = "default";
             }
@@ -844,8 +875,356 @@ const initAdminClientes = () => {
         });
     };
 
+    const escHtml = (str) => String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+
+    function closeInlineOrderDetail() {
+        if (!personOrderDetailView) return;
+        personOrderDetailView.classList.add("hidden");
+        customerDetail?.querySelector(".person-topbar-wrap")?.classList.remove("hidden");
+        customerDetail?.querySelector(".person-detail-tabs")?.classList.remove("hidden");
+        customerDetail?.querySelector(".person-sheet-scroll")?.classList.remove("hidden");
+        const currentTab = tabBtnPermissions?.classList.contains("active") ? "permissions" : "activity";
+        setActiveDetailTab(currentTab);
+    }
+
+    function resolveProductImgUrl(url) {
+        if (!url) return "/imagenes/no-image.png";
+        if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("/")) return url;
+        return `https://eaipcuvvddyrqkbmjmvw.supabase.co/storage/v1/object/public/product-images/${url}`;
+    }
+
+    async function openInlineOrderDetail(orderId) {
+        if (!orderId || !personOrderDetailView || !podBody) return;
+
+        customerDetail?.querySelector(".person-topbar-wrap")?.classList.add("hidden");
+        customerDetail?.querySelector(".person-detail-tabs")?.classList.add("hidden");
+        customerDetail?.querySelector(".person-sheet-scroll")?.classList.add("hidden");
+        customerDetail?.querySelector(".person-sheet-footer")?.classList.add("hidden");
+
+        personOrderDetailView.classList.remove("hidden");
+        if (podTitle) podTitle.textContent = "Detalle del pedido";
+        if (podStatusBadge) {
+            podStatusBadge.textContent = "CARGANDO";
+            podStatusBadge.className = "order-status-pill pill-pending";
+        }
+        podBody.innerHTML = `<div class="pod-loading-state">Cargando detalle del pedido...</div>`;
+
+        try {
+            let order = null;
+            let error = null;
+
+            const fullRes = await window.supabase
+                .from("orders")
+                .select(`
+                    *,
+                    users ( name, email, phone, rol ),
+                    address:addresses ( * ),
+                    items:order_items ( *, products ( name, category, grind_type, presentation, price, image_url ) ),
+                    payment_receipts ( file_url, review_status )
+                `)
+                .eq("id", orderId)
+                .single();
+
+            if (!fullRes.error && fullRes.data) {
+                order = fullRes.data;
+            } else {
+                const fallbackRes = await window.supabase
+                    .from("orders")
+                    .select(`
+                        *,
+                        users ( name, email, phone, rol ),
+                        address:addresses ( * ),
+                        items:order_items ( *, products ( name, category, grind_type, presentation, price, image_url ) )
+                    `)
+                    .eq("id", orderId)
+                    .single();
+                order = fallbackRes.data;
+                error = fallbackRes.error;
+                if (order && !error) {
+                    try {
+                        const { data: recRows } = await window.supabase
+                            .from("payment_receipts")
+                            .select("file_url, review_status")
+                            .eq("order_id", orderId);
+                        order.payment_receipts = recRows || [];
+                    } catch (_) {}
+                }
+            }
+
+            if (error || !order) throw error || new Error("Pedido no encontrado");
+
+            const u = order.users || {};
+            const a = order.address || {};
+            const notesStr = String(order.order_notes || "");
+            const notesUpper = notesStr.toUpperCase();
+            const isPOS = !order.address_id
+                || notesUpper.includes("[POS]")
+                || notesUpper.includes("[VENTA_RAPIDA]")
+                || isSyntheticPosEmail(u.email);
+            const customerRaw = u.name || a.full_name || "Consumidor final";
+            const isVentaRapida = notesStr.includes("[VENTA_RAPIDA]")
+                || u.rol === "admin"
+                || customerRaw.toLowerCase().includes("venta rápida")
+                || customerRaw.toLowerCase().includes("venta rapida");
+
+            let posPaymentMethod = null;
+            let posCreatorName = null;
+            if (isPOS) {
+                try {
+                    const { data: fm } = await window.supabase
+                        .from("finanzas_movimientos")
+                        .select("metodo_pago, created_by")
+                        .eq("order_id", order.id)
+                        .limit(1);
+                    posPaymentMethod = fm?.[0]?.metodo_pago || null;
+                    const creatorId = fm?.[0]?.created_by || null;
+                    if (creatorId) {
+                        const knownCreator = allCustomers.find(c => c.id === creatorId);
+                        if (knownCreator?.name) {
+                            posCreatorName = knownCreator.name;
+                        } else {
+                            const { data: creatorUser } = await window.supabase
+                                .from("users")
+                                .select("name")
+                                .eq("id", creatorId)
+                                .maybeSingle();
+                            posCreatorName = creatorUser?.name || null;
+                        }
+                    }
+                } catch (_) {}
+            }
+
+            if (podTitle) {
+                podTitle.textContent = isVentaRapida ? "Detalle de la venta" : "Detalle del pedido";
+            }
+
+            const statusMeta = getOrderStatusMeta(order.status);
+            if (podStatusBadge) {
+                podStatusBadge.textContent = statusMeta.label;
+                podStatusBadge.className = `order-status-pill ${statusMeta.cls}`;
+            }
+
+            const adminUser = JSON.parse(localStorage.getItem("cortero_user") || "{}");
+            const cleanOrderUserName = customerRaw.replace(/\s*\(Venta\s+r[aá]pida\)/i, "").trim();
+            const docTypeText = isVentaRapida ? "Venta" : "Pedido";
+            const lblCliente = isVentaRapida ? "PEDIDO POS" : "Cliente";
+            const nombreCliente = isVentaRapida ? "VENTA EN MOSTRADOR" : customerRaw;
+            const phoneVal = a.phone || u.phone || "";
+            const hasRealEmail = !isVentaRapida && u.email && !isSyntheticPosEmail(u.email);
+            const hasPhone = !isVentaRapida && Boolean(phoneVal);
+
+            let direccionCliente = "";
+            if (isVentaRapida) {
+                const adminName = posCreatorName || (u.rol === "admin" ? cleanOrderUserName : null) || cleanOrderUserName || adminUser.name || "Administrador";
+                direccionCliente = `POR: ${adminName}`;
+            } else {
+                const addrParts = [a.street, a.city, a.state, a.country].filter(Boolean);
+                direccionCliente = addrParts.join(", ") || "Recogida local / Sin dirección";
+            }
+
+            let dateStr = "—";
+            let timeStr = "—";
+            if (order.created_at) {
+                const d = new Date(order.created_at);
+                if (!Number.isNaN(d.getTime())) {
+                    dateStr = d.toLocaleDateString("es-HN", { day: "2-digit", month: "2-digit", year: "numeric" });
+                    timeStr = d.toLocaleTimeString("es-HN", { hour: "2-digit", minute: "2-digit" });
+                }
+            }
+
+            const items = Array.isArray(order.items) ? order.items : [];
+            let subtotal = 0;
+            const rowsHtml = items.length
+                ? items.map(it => {
+                    const prod = it.products || {};
+                    const qty = Number(it.quantity) || 0;
+                    const price = Number(it.price) || 0;
+                    subtotal += qty * price;
+                    const imgSrc = resolveProductImgUrl(prod.image_url);
+                    const desc = [
+                        prod.category,
+                        prod.grind_type,
+                        prod.presentation?.replace("1lb", "1 lb (454 g)")
+                    ].filter(Boolean).join(" • ") || "Café";
+
+                    return `
+                        <tr>
+                            <td class="left col-prod">
+                                <div class="prod-info-cell" style="display:flex;align-items:center;gap:12px;">
+                                    <img src="${escHtml(imgSrc)}" alt="${escHtml(prod.name || "Café")}" style="width:60px;height:60px;object-fit:contain;flex-shrink:0;background:transparent;border:none;" onerror="this.onerror=null;this.src='/imagenes/no-image.png'">
+                                    <div>
+                                        <p class="item-name" style="margin:0;font-weight:700;color:var(--espresso,#2A170E);font-size:14px;">${escHtml(prod.name || "Café")}</p>
+                                        <p class="item-desc" style="margin:2px 0 0 0;font-size:12px;color:var(--text-secondary,#715B51);">${escHtml(desc)}</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="col-qty" style="text-align:center;font-weight:600;"><span class="qty-prefix">Cant: </span>${qty}</td>
+                            <td class="right col-price" style="text-align:right;font-weight:700;color:var(--espresso,#2A170E);">L ${price.toFixed(2)}</td>
+                        </tr>
+                    `;
+                }).join("")
+                : `<tr><td colspan="3" style="text-align:center;padding:24px;color:#888;">No hay productos registrados en este pedido.</td></tr>`;
+
+            const fmtMoney = (n) => (Number(n) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const finalTotal = parseFloat(order.total || subtotal);
+            const totalDescuento = Number(order.discount || order.discount_amount || 0);
+            const envioTexto = isPOS ? "L 0.00" : (subtotal >= 150 ? "Gratis" : "L 60.00");
+
+            const isCash = order.payment_method === "cash_on_delivery" ||
+                order.payment_method === "cash" ||
+                order.payment_method === "Pago en mano" ||
+                order.payment_method === "Contra Entrega" ||
+                posPaymentMethod === "Efectivo";
+            const metodoPagoTexto = isCash ? "Pago en efectivo / mano" : "Transferencia bancaria";
+            const resolvedAdmin = posCreatorName || (u.rol === "admin" ? cleanOrderUserName : null) || cleanOrderUserName || adminUser.name || "Administrador";
+
+            const receiptList = Array.isArray(order.payment_receipts)
+                ? order.payment_receipts
+                : (Array.isArray(order.receipt) ? order.receipt : (order.receipt ? [order.receipt] : []));
+            const receiptFileUrl = receiptList[0]?.file_url || "";
+            const hasReceiptFile = Boolean(receiptFileUrl) && !isCash;
+
+            podBody.innerHTML = `
+                <section class="invoice-container recibo-card">
+                    <div class="header-section">
+                        <div class="brand-header">
+                            <img src="/imagenes/logo-tight.png" alt="Café Cortero" class="invoice-logo">
+                            <div class="company-details">
+                                <h1>Café Cortero</h1>
+                                <p>Danlí, El Paraíso, Honduras</p>
+                                <p>RTN: 05019654135885</p>
+                            </div>
+                        </div>
+                        <div class="document-info">
+                            <h2>${escHtml(docTypeText)}</h2>
+                            <div class="number">Nº ${escHtml(order.order_number || "—")}</div>
+                        </div>
+                    </div>
+
+                    <div class="meta-grid">
+                        <div class="box-card">
+                            <span class="lbl">${escHtml(lblCliente)}</span>
+                            <div class="client-name">${escHtml(nombreCliente)}</div>
+                            ${hasRealEmail ? `
+                            <div class="client-p" style="display:flex;align-items:center;gap:6px;">
+                                <span class="material-symbols-outlined" style="font-size:14px;color:var(--primary,#2e5a36);">mail</span>
+                                <span>${escHtml(u.email)}</span>
+                            </div>` : ""}
+                            ${hasPhone ? `
+                            <div class="client-p" style="display:flex;align-items:center;gap:6px;">
+                                <span class="material-symbols-outlined" style="font-size:14px;color:var(--primary,#2e5a36);">call</span>
+                                <span>${escHtml(phoneVal)}</span>
+                            </div>` : ""}
+                            <div class="divider"></div>
+                            <div class="client-p" style="line-height:1.6;">${escHtml(direccionCliente)}</div>
+                        </div>
+
+                        <div class="box-card">
+                            <div class="emision-top">
+                                <div>
+                                    <span class="lbl">Fecha de emisión</span>
+                                    <div class="emision-val">${escHtml(dateStr)}</div>
+                                    <div style="font-size:12px;color:var(--text-secondary,#715B51);margin-top:2px;">${escHtml(timeStr)}</div>
+                                </div>
+                                <div class="right">
+                                    <span class="lbl">Lugar</span>
+                                    <div class="emision-val">Danlí, Honduras</div>
+                                </div>
+                            </div>
+                            ${!isVentaRapida ? `
+                            <div class="status-block">
+                                <div class="icon">
+                                    <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">${isPOS ? "point_of_sale" : "verified"}</span>
+                                </div>
+                                <div>
+                                    <div class="status-title">${isPOS ? "Pedido POS" : "Pedido Web"}</div>
+                                    <div class="status-subtitle">${isPOS ? "Venta en mostrador" : "Operación autorizada"}</div>
+                                </div>
+                            </div>` : ""}
+                        </div>
+                    </div>
+
+                    <div class="items-area">
+                        <table class="invoice-table">
+                            <thead>
+                                <tr>
+                                    <th class="left">Producto / Descripción</th>
+                                    <th>Cant.</th>
+                                    <th class="right">Precio</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${rowsHtml}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="bottom-section">
+                        <div class="bottom-left">
+                            <div class="metodo-pago-box" style="padding:14px;background:#fbfbfb;border-radius:10px;border:1px solid #eee;">
+                                <span class="lbl" style="font-size:11px;font-weight:700;color:#888;text-transform:uppercase;">Método de pago</span>
+                                <p style="margin:4px 0 0 0;font-weight:600;color:var(--espresso,#2A170E);">${escHtml(metodoPagoTexto)}</p>
+                                ${isPOS ? `<p style="margin:4px 0 0 0;font-size:12px;color:#666;">Atendido por: ${escHtml(resolvedAdmin)}</p>` : ""}
+                                ${order.order_notes ? `<p style="margin:6px 0 0 0;font-size:12px;color:#888;font-style:italic;">Nota: ${escHtml(order.order_notes)}</p>` : ""}
+                            </div>
+                        </div>
+
+                        <div class="bottom-right">
+                            ${totalDescuento > 0 ? `<div class="tot-row"><span>Descuento:</span> <span>-L ${totalDescuento.toFixed(2)}</span></div>` : ""}
+                            <div class="tot-row"><span>Importe Exento:</span> <span>L 0.00</span></div>
+                            <div class="tot-row"><span>Importe Gravado 15%:</span> <span>L ${fmtMoney(subtotal)}</span></div>
+                            <div class="tot-row"><span>ISV 15%:</span> <span>L ${fmtMoney(subtotal * 0.15)}</span></div>
+                            <div class="tot-row"><span>Envío:</span> <span>${envioTexto}</span></div>
+                            <div class="tot-row grand">
+                                <span>TOTAL</span>
+                                <span class="val">L ${fmtMoney(finalTotal)}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    ${hasReceiptFile ? `
+                    <div class="preview preview-comprobante-stitch" style="margin-top:20px;">
+                        <div class="comprobante-preview-header">
+                            <span class="comprobante-label">
+                                <span class="material-symbols-outlined">receipt_long</span>
+                                Comprobante de pago adjunto
+                            </span>
+                            <a href="${escHtml(receiptFileUrl)}" target="_blank" rel="noopener noreferrer" class="comprobante-zoom-btn" title="Ver imagen completa">
+                                <span>Abrir</span>
+                                <span class="material-symbols-outlined">open_in_new</span>
+                            </a>
+                        </div>
+                        <div class="comprobante-img-container" style="margin-top:10px;">
+                            <img id="pod-receipt-img" src="${escHtml(receiptFileUrl)}" alt="Comprobante de pago" loading="lazy">
+                        </div>
+                        <p class="preview-text" style="margin-top:8px;">Comprobante de transferencia bancaria adjunto.</p>
+                    </div>` : ""}
+                </section>
+            `;
+
+            if (hasReceiptFile) {
+                const podReceiptImg = podBody.querySelector("#pod-receipt-img");
+                if (podReceiptImg) {
+                    podReceiptImg.onclick = () => window.open(receiptFileUrl, "_blank");
+                }
+            }
+        } catch (err) {
+            console.error("❌ Error cargando detalle inline:", err);
+            podBody.innerHTML = `<div class="pod-loading-state">No se pudo cargar el detalle del pedido.</div>`;
+        }
+    }
+
+    btnBackToClientProfile?.addEventListener("click", closeInlineOrderDetail);
+
     const backToList = () => {
+        closeInlineOrderDetail();
         selectedCustomerId = null;
+        const topbarTitle = document.querySelector("#customer-detail .person-topbar-title");
+        if (topbarTitle) topbarTitle.textContent = "Detalle del cliente";
         customerDetail?.classList.remove("sheet-open");
         detailScrim?.classList.remove("sheet-open");
         document.body.classList.remove("person-sheet-visible");
@@ -861,15 +1240,18 @@ const initAdminClientes = () => {
         renderCustomerList();
 
         if (sheetCloseTimer) clearTimeout(sheetCloseTimer);
-        sheetCloseTimer = setTimeout(() => {
-            if (!selectedCustomerId) {
-                customerDetail?.classList.add("hidden");
-                detailScrim?.classList.add("hidden");
-                if (window.innerWidth > 1024) {
-                    noSelection?.classList.remove("hidden");
+        if (window.innerWidth > 1024) {
+            customerDetail?.classList.add("hidden");
+            detailScrim?.classList.add("hidden");
+            noSelection?.classList.remove("hidden");
+        } else {
+            sheetCloseTimer = setTimeout(() => {
+                if (!selectedCustomerId) {
+                    customerDetail?.classList.add("hidden");
+                    detailScrim?.classList.add("hidden");
                 }
-            }
-        }, 280);
+            }, 280);
+        }
     };
 
     // 7. EVENTOS DE NAVEGACIÓN, VER TODO, NUEVA VENTA Y FILTROS
@@ -981,6 +1363,8 @@ const initAdminClientes = () => {
             const role = btn.dataset.role || "todos";
             currentRoleFilter = role;
             syncBottomNavActive(role);
+            closeModalSheet(modalActions);
+            backToList();
             applyFiltersAndRender();
         });
     });
@@ -1101,8 +1485,14 @@ const initAdminClientes = () => {
         refreshAdminView();
     });
 
-    // 8. BOTTOM SHEET ACCIONES (⋮) Y ACCESO DE LA CUENTA
-    btnPersonMore?.addEventListener("click", () => {
+    // 8. MENÚ CONTEXTUAL M3 ACCIONES (⋮) Y ACCESO DE LA CUENTA
+    btnPersonMore?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (modalActions?.classList.contains("active")) {
+            closeModalSheet(modalActions);
+            return;
+        }
+
         const customer = allCustomers.find(c => c.id === selectedCustomerId);
         if (!customer) return;
 
@@ -1112,10 +1502,22 @@ const initAdminClientes = () => {
         if (actWhatsappSub) actWhatsappSub.textContent = phone || "Sin teléfono registrado";
         if (actCallSub) actCallSub.textContent = phone || "Sin teléfono registrado";
 
+        optSell?.classList.toggle("hidden", isStaffPerson(customer));
+        optCreateAccess?.classList.toggle("hidden", hasRealEmail);
         optEmail?.classList.toggle("hidden", !hasRealEmail);
         optPush?.classList.toggle("hidden", !hasRealEmail);
+        optDeleteClient?.classList.toggle("hidden", isStaffPerson(customer) || customer.id === adminId);
         if (hasRealEmail && actEmailSub) {
             actEmailSub.textContent = customer.email;
+        }
+
+        const rect = btnPersonMore.getBoundingClientRect();
+        const content = modalActions?.querySelector(".actions-sheet-content");
+        if (content) {
+            const rightOffset = Math.max(12, window.innerWidth - rect.right);
+            const topOffset = Math.min(window.innerHeight - 340, rect.bottom + 8);
+            content.style.top = `${topOffset}px`;
+            content.style.right = `${rightOffset}px`;
         }
 
         openModalSheet(modalActions);
@@ -1123,6 +1525,58 @@ const initAdminClientes = () => {
 
     modalActions?.addEventListener("click", (e) => {
         if (e.target === modalActions) closeModalSheet(modalActions);
+    });
+
+    window.addEventListener("resize", () => {
+        if (modalActions?.classList.contains("active")) {
+            closeModalSheet(modalActions);
+        }
+    });
+
+    optSell?.addEventListener("click", () => {
+        closeModalSheet(modalActions);
+        btnNewSaleForClient?.click();
+    });
+
+    optEditClient?.addEventListener("click", () => {
+        closeModalSheet(modalActions);
+        openEditClientModal({ focusEmail: false });
+    });
+
+    optCreateAccess?.addEventListener("click", () => {
+        closeModalSheet(modalActions);
+        openEditClientModal({ focusEmail: true });
+    });
+
+    optDeleteClient?.addEventListener("click", async () => {
+        closeModalSheet(modalActions);
+        const customer = allCustomers.find(c => c.id === selectedCustomerId);
+        if (!customer || isStaffPerson(customer) || customer.id === adminId) return;
+
+        const ok = await showActionConfirm(
+            `¿Deseas eliminar a <b>${escHtml(customer.name || "este cliente")}</b>? Dejará de aparecer en la lista de clientes.`
+        );
+        if (!ok) return;
+
+        try {
+            const { error } = await window.supabase
+                .from("users")
+                .update({ status: "inactivo" })
+                .eq("id", customer.id);
+
+            if (error) throw error;
+
+            allCustomers = allCustomers.filter(c => c.id !== customer.id);
+            window.__adminCustomers = allCustomers;
+            window.__adminUsers = allCustomers;
+            refreshNavCounters();
+            backToList();
+            applyFiltersAndRender();
+            showSnack(`Cliente ${customer.name || ""} eliminado`, "success");
+        } catch (err) {
+            console.error("❌ Error eliminando cliente:", err);
+            showSnack("No se pudo eliminar el cliente", "error");
+        }
     });
 
     optCall?.addEventListener("click", () => {

@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="/css/ui/header.search.css?v=2">
   <link rel="stylesheet" href="/css/ui/footer.css">
   <link rel="stylesheet" href="/css/finanzas.css">
-  <link rel="stylesheet" href="/css/finanzas-dona360.css?v=15">
+  <link rel="stylesheet" href="/css/finanzas-dona360.css?v=17">
   <style>
     .material-symbols-outlined {
       font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
@@ -284,76 +284,86 @@
 
       <!-- 1. SELECTOR DE PERÍODO Y FECHAS (FUERA DE TARJETA) -->
       <section class="fin-top-period-controls">
-        <div class="fin-segmented-wrapper hero-segmented">
-          <div class="fin-segmented" id="periodo-segmented">
-            <button class="fin-seg-btn" data-periodo="dia">Día</button>
-            <button class="fin-seg-btn active" data-periodo="semana">Semana</button>
-            <button class="fin-seg-btn" data-periodo="mes">Mes</button>
-          </div>
-        </div>
-
-        <div class="fin-periodo-nav hero-periodo-nav">
-          <button class="fin-periodo-arrow" id="periodo-prev" aria-label="Anterior">
-            <span class="material-symbols-outlined">chevron_left</span>
-          </button>
-          <div class="fin-periodo-label" id="periodo-label"></div>
-          <button class="fin-periodo-arrow" id="periodo-next" aria-label="Siguiente">
-            <span class="material-symbols-outlined">chevron_right</span>
-          </button>
-        </div>
-      </section>
-
-      <!-- 2. TARJETA HERO VERDE DE SALDO ACTUAL + ENTRÓ / SALIÓ -->
-      <section class="fin-balance-hero" id="fin-hero-card">
-        <div class="fin-balance-hero-top">
-          <span class="fin-balance-hero-label">Saldo actual</span>
-          <div class="fin-balance-hero-amount">
-            <span class="fin-balance-currency">L</span>
-            <span class="fin-saldo-monto" id="fin-saldo-monto-hero">0.00</span>
-          </div>
-        </div>
-
-        <div class="fin-hero-subcards">
-          <!-- ENTRÓ (INGRESOS) -->
-          <div class="fin-kpi-card fin-hero-subcard" id="kpi-ingresos" data-rubro="ingreso">
-            <div class="fin-subcard-head">
-              <span class="material-symbols-outlined fin-subcard-arrow ingreso">north_east</span>
-              <span class="fin-subcard-label">Entró</span>
+        <h2 class="fin-desktop-section-title">Resumen del período</h2>
+        <div class="fin-top-period-right">
+          <div class="fin-segmented-wrapper hero-segmented">
+            <div class="fin-segmented" id="periodo-segmented">
+              <button class="fin-seg-btn" data-periodo="dia">Día</button>
+              <button class="fin-seg-btn active" data-periodo="semana">Semana</button>
+              <button class="fin-seg-btn" data-periodo="mes">Mes</button>
             </div>
-            <div class="fin-kpi-monto primary" id="ingresos-monto">L 0.00</div>
           </div>
 
-          <!-- SALIÓ (EGRESOS) -->
-          <div class="fin-kpi-card fin-hero-subcard" id="kpi-egresos" data-rubro="egreso">
-            <div class="fin-subcard-head">
-              <span class="material-symbols-outlined fin-subcard-arrow egreso">south_east</span>
-              <span class="fin-subcard-label">Salió</span>
+          <div class="fin-periodo-nav hero-periodo-nav">
+            <button class="fin-periodo-arrow" id="periodo-prev" aria-label="Anterior">
+              <span class="material-symbols-outlined">chevron_left</span>
+            </button>
+            <div class="fin-periodo-label" id="periodo-label"></div>
+            <button class="fin-periodo-arrow" id="periodo-next" aria-label="Siguiente">
+              <span class="material-symbols-outlined">chevron_right</span>
+            </button>
+          </div>
+
+          <button type="button" class="fin-desktop-new-btn" id="btn-desktop-nuevo-movimiento">
+            <span class="material-symbols-outlined">add</span>
+            <span>Nuevo movimiento</span>
+          </button>
+        </div>
+      </section>
+
+      <div class="fin-kpi-row">
+        <!-- 2. TARJETA HERO VERDE DE SALDO ACTUAL + ENTRÓ / SALIÓ -->
+        <section class="fin-balance-hero" id="fin-hero-card">
+          <div class="fin-balance-hero-top">
+            <span class="fin-balance-hero-label">Saldo actual</span>
+            <div class="fin-balance-hero-amount">
+              <span class="fin-balance-currency">L</span>
+              <span class="fin-saldo-monto" id="fin-saldo-monto-hero">0.00</span>
             </div>
-            <div class="fin-kpi-monto error" id="egresos-monto">L 0.00</div>
           </div>
-        </div>
-      </section>
 
-      <!-- 3. FILA SECUNDARIA DE KPIs (AHORRADO + POR COBRAR) -->
-      <section class="fin-secondary-kpis">
-        <!-- AHORRADO -->
-        <div class="fin-kpi-card fin-sec-kpi-card" id="kpi-ahorro" data-rubro="ahorro">
-          <div class="fin-sec-kpi-head">
-            <span class="material-symbols-outlined fin-sec-icon savings">savings</span>
-            <span class="fin-sec-label">Ahorrado</span>
-          </div>
-          <div class="fin-kpi-monto secondary" id="ahorro-monto">L 0.00</div>
-        </div>
+          <div class="fin-hero-subcards">
+            <!-- ENTRÓ (INGRESOS) -->
+            <div class="fin-kpi-card fin-hero-subcard" id="kpi-ingresos" data-rubro="ingreso">
+              <div class="fin-subcard-head">
+                <span class="material-symbols-outlined fin-subcard-arrow ingreso">north_east</span>
+                <span class="fin-subcard-label">Entró</span>
+              </div>
+              <div class="fin-kpi-monto primary" id="ingresos-monto">L 0.00</div>
+            </div>
 
-        <!-- POR COBRAR -->
-        <div class="fin-kpi-card fin-sec-kpi-card" id="porcobrar-card" data-rubro="porcobrar">
-          <div class="fin-sec-kpi-head">
-            <span class="material-symbols-outlined fin-sec-icon pending">schedule</span>
-            <span class="fin-sec-label">Por cobrar · <span id="porcobrar-count">0</span></span>
+            <!-- SALIÓ (EGRESOS) -->
+            <div class="fin-kpi-card fin-hero-subcard" id="kpi-egresos" data-rubro="egreso">
+              <div class="fin-subcard-head">
+                <span class="material-symbols-outlined fin-subcard-arrow egreso">south_east</span>
+                <span class="fin-subcard-label">Salió</span>
+              </div>
+              <div class="fin-kpi-monto error" id="egresos-monto">L 0.00</div>
+            </div>
           </div>
-          <div class="fin-kpi-monto warning" id="porcobrar-monto">L 0.00</div>
-        </div>
-      </section>
+        </section>
+
+        <!-- 3. FILA SECUNDARIA DE KPIs (AHORRADO + POR COBRAR) -->
+        <section class="fin-secondary-kpis">
+          <!-- AHORRADO -->
+          <div class="fin-kpi-card fin-sec-kpi-card" id="kpi-ahorro" data-rubro="ahorro">
+            <div class="fin-sec-kpi-head">
+              <span class="material-symbols-outlined fin-sec-icon savings">savings</span>
+              <span class="fin-sec-label">Ahorrado</span>
+            </div>
+            <div class="fin-kpi-monto secondary" id="ahorro-monto">L 0.00</div>
+          </div>
+
+          <!-- POR COBRAR -->
+          <div class="fin-kpi-card fin-sec-kpi-card" id="porcobrar-card" data-rubro="porcobrar">
+            <div class="fin-sec-kpi-head">
+              <span class="material-symbols-outlined fin-sec-icon pending">schedule</span>
+              <span class="fin-sec-label">Por cobrar · <span id="porcobrar-count">0</span></span>
+            </div>
+            <div class="fin-kpi-monto warning" id="porcobrar-monto">L 0.00</div>
+          </div>
+        </section>
+      </div>
 
       <!-- 4. TARJETAS ACCIÓN REPORTES Y MOVIMIENTOS (REEMPLAZADAS POR BARRA M3) -->
       <div class="fin-triggers-stack hidden" style="display: none !important;">
@@ -421,6 +431,7 @@
             <button type="button" class="fin-ver-todo-btn" id="btn-ver-todo-movs">Ver todo</button>
             <button class="fin-btn-export" id="btn-exportar" title="Exportar a Excel" aria-label="Exportar a Excel">
               <span class="material-symbols-outlined">download</span>
+              <span class="fin-export-label">Exportar</span>
             </button>
             <button type="button" class="fin-sheet-close" id="btn-close-movimientos" aria-label="Cerrar movimientos">
               <span class="material-symbols-outlined">close</span>
@@ -493,7 +504,11 @@
       <div class="fin-rep-sheet-top" id="reportes-sheet-drag-zone">
         <div class="fin-sheet-handle"></div>
         <header class="fin-rep-header">
-          <h2 class="fin-rep-title" id="reportes-sheet-title">Reportes</h2>
+          <h2 class="fin-rep-title" id="reportes-sheet-title"><span class="fin-rep-title-mobile">Reportes</span><span class="fin-rep-title-desktop">Entradas y salidas por día</span></h2>
+          <div class="fin-desktop-chart-legend" aria-hidden="true">
+            <span class="fin-leg-item"><span class="fin-leg-sq ingreso"></span>Entró</span>
+            <span class="fin-leg-item"><span class="fin-leg-sq egreso"></span>Salió</span>
+          </div>
           <button type="button" class="fin-sheet-close" id="btn-close-reportes" aria-label="Cerrar reportes">
             <span class="material-symbols-outlined">close</span>
           </button>
@@ -719,6 +734,6 @@
   <script type="module" src="/js/ui/header.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="/js/finanzas/dashboard.js?v=12"></script>
+  <script src="/js/finanzas/dashboard.js?v=13"></script>
 </body>
 </html>

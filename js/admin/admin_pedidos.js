@@ -467,14 +467,25 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
             window.__selectAdminOrder = selectOrder;
             await syncUnseenOrders(sb, getActiveAdminId());
             updateOrdersNavBadges();
-            renderList(!silent);
 
-            if (silent && selectedOrder) {
-                const updatedSel = orders.find(o => o.id === selectedOrder.id);
-                if (updatedSel) selectedOrder = updatedSel;
-            } else if (filtered.length > 0 && !selectedOrder && window.innerWidth > 1024) {
-                // Auto-seleccionar el primero en desktop sin borrar badge de revisión
-                selectOrder(filtered[0], { markSeen: false });
+            const preselectedId = !silent ? new URLSearchParams(window.location.search).get("id") : null;
+            const targetOrder = preselectedId ? orders.find(o => String(o.id) === String(preselectedId)) : null;
+
+            if (targetOrder) {
+                currentStatus = targetOrder.status === "confirmed" ? "pending" : (targetOrder.status || "pending");
+                syncOrdersBottomNav(currentStatus);
+                renderList(true);
+                selectOrder(targetOrder, { markSeen: false });
+            } else {
+                renderList(!silent);
+
+                if (silent && selectedOrder) {
+                    const updatedSel = orders.find(o => o.id === selectedOrder.id);
+                    if (updatedSel) selectedOrder = updatedSel;
+                } else if (filtered.length > 0 && !selectedOrder && window.innerWidth > 1024) {
+                    // Auto-seleccionar el primero en desktop sin borrar badge de revisión
+                    selectOrder(filtered[0], { markSeen: false });
+                }
             }
 
         } catch (err) {
@@ -490,6 +501,7 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
         const container = document.getElementById("orders-list");
         const countBadge = document.getElementById("orders-count-stitch");
         const tpl = document.getElementById("tpl-order-card");
+        const layoutEl = document.querySelector(".orders-layout-stitch");
         
         if (!container || !tpl) return;
         if (resetPage) currentPage = 1;
@@ -512,6 +524,7 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
         container.innerHTML = "";
 
         if (filtered.length === 0) {
+            layoutEl?.classList.add("is-empty-list");
             const isPending = currentStatus === "pending";
             const emptyTitle = searchFilter ? "Sin resultados" : (isPending ? "Todo al día" : "Sin pedidos");
             const emptySubtitle = searchFilter
@@ -558,7 +571,15 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
             }
 
             if (resetPage) showNoSelection();
+            document.getElementById("no-selection")?.classList.add("hidden");
+            document.getElementById("order-detail")?.classList.add("hidden");
             return;
+        }
+
+        layoutEl?.classList.remove("is-empty-list");
+        const orderDetailEl = document.getElementById("order-detail");
+        if (!selectedOrder || !filtered.some(o => o.id === selectedOrder.id) || orderDetailEl?.classList.contains("hidden")) {
+            document.getElementById("no-selection")?.classList.remove("hidden");
         }
 
         const unseenSet = getUnseenOrderIds(getActiveAdminId());

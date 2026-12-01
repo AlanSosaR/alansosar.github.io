@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="/css/ui/header.css?v=1795909000" />
   <link rel="stylesheet" href="/css/ui/footer.css" />
   <link rel="stylesheet" href="/css/ui/header.search.css?v=1795825500" />
+  <link rel="stylesheet" href="/css/pages/recibo.css?v=1795827300" />
   <link rel="stylesheet" href="/css/admin/admin-clientes.css?v=1795910400" />
   <link rel="stylesheet" href="/css/admin/admin-usuarios.css?v=1795825500" />
   <link rel="icon" type="image/png" href="/imagenes/logo.png" />
@@ -44,23 +45,18 @@
             <button type="button" id="btnCloseDetailSheet" class="person-topbar-icon-btn" aria-label="Volver a la lista" title="Volver">
               <span class="material-symbols-outlined">arrow_back</span>
             </button>
-            <h2 class="person-topbar-title">Detalle del cliente</h2>
+            <div class="person-topbar-profile">
+              <div id="c-photo-wrapper" class="person-sheet-avatar person-topbar-avatar"></div>
+              <div class="person-topbar-identity">
+                <h2 id="c-name" class="person-sheet-name person-topbar-name">—</h2>
+                <span id="c-detail-badge" class="persona-badge hidden">—</span>
+              </div>
+            </div>
             <button type="button" id="btnPersonMore" class="person-topbar-icon-btn" aria-label="Acciones" title="Acciones">
               <span class="material-symbols-outlined">more_vert</span>
             </button>
           </div>
         </div>
-
-        <!-- Cabecera limpia de perfil -->
-        <header class="person-sheet-header">
-          <div id="c-photo-wrapper" class="person-sheet-avatar"></div>
-          <div class="person-sheet-identity">
-            <h2 id="c-name" class="person-sheet-name">—</h2>
-            <div class="person-sheet-meta">
-              <span id="c-detail-badge" class="persona-badge hidden">—</span>
-            </div>
-          </div>
-        </header>
 
         <!-- Pestañas Material 3 Primary Tabs -->
         <nav class="person-detail-tabs" role="tablist" aria-label="Secciones del detalle">
@@ -175,7 +171,7 @@
 
               <div id="u-access-pos-box">
                 <p class="u-access-desc">Sin cuenta: este cliente compra en el mostrador y no puede entrar al sistema.</p>
-                <button type="button" class="acc-reset-btn" id="btnCreateAccess">
+                <button type="button" class="acc-reset-btn hidden" id="btnCreateAccess">
                   <span class="material-symbols-outlined">lock_open</span>
                   <span>Agregar correo y crear acceso</span>
                 </button>
@@ -204,8 +200,8 @@
         </div>
 
         <!-- Footer fijo del Detalle / Panel -->
-        <footer class="person-sheet-footer">
-          <button type="button" id="btnNewSaleForClient" class="person-new-sale-btn">
+        <footer class="person-sheet-footer hidden">
+          <button type="button" id="btnNewSaleForClient" class="person-new-sale-btn hidden">
             <span class="material-symbols-outlined">add</span>
             <span id="btn-new-sale-text">Vender</span>
           </button>
@@ -214,6 +210,20 @@
             <span>Editar datos</span>
           </button>
         </footer>
+
+        <!-- VISTA INLINE: DETALLE DE VENTA / PEDIDO DENTRO DE CLIENTES -->
+        <div id="person-order-detail-view" class="person-order-detail-view hidden" aria-label="Detalle del pedido">
+          <div class="pod-topbar">
+            <button type="button" id="btnBackToClientProfile" class="pod-back-btn" title="Volver al perfil" aria-label="Volver al perfil">
+              <span class="material-symbols-outlined">arrow_back</span>
+            </button>
+            <div class="pod-topbar-title-group">
+              <h3 class="pod-topbar-title" id="pod-title">Detalle de la venta</h3>
+              <span class="order-status-pill" id="pod-status-badge">—</span>
+            </div>
+          </div>
+          <div id="pod-body" class="pod-scroll-body"></div>
+        </div>
       </section>
 
       <!-- ESTADO DE SELECCIÓN VACÍO (DESKTOP) -->
@@ -325,6 +335,27 @@
         <h3>Acciones</h3>
       </header>
       <div class="actions-sheet-list">
+        <button type="button" class="actions-sheet-row" id="opt-sell">
+          <div class="actions-row-icon"><span class="material-symbols-outlined">point_of_sale</span></div>
+          <div class="actions-row-text">
+            <strong id="act-sell-label">Hacer nueva venta</strong>
+          </div>
+        </button>
+
+        <button type="button" class="actions-sheet-row" id="opt-edit-client">
+          <div class="actions-row-icon"><span class="material-symbols-outlined">edit</span></div>
+          <div class="actions-row-text">
+            <strong>Editar datos</strong>
+          </div>
+        </button>
+
+        <button type="button" class="actions-sheet-row hidden" id="opt-create-access">
+          <div class="actions-row-icon"><span class="material-symbols-outlined">lock_open</span></div>
+          <div class="actions-row-text">
+            <strong>Agregar correo y crear acceso</strong>
+          </div>
+        </button>
+
         <button type="button" class="actions-sheet-row" id="opt-whatsapp">
           <div class="actions-row-icon"><span class="material-symbols-outlined">chat</span></div>
           <div class="actions-row-text">
@@ -354,6 +385,13 @@
           <div class="actions-row-text">
             <strong>Notificación Push</strong>
             <span>App en tiempo real</span>
+          </div>
+        </button>
+
+        <button type="button" class="actions-sheet-row actions-sheet-row-danger hidden" id="opt-delete-client">
+          <div class="actions-row-icon"><span class="material-symbols-outlined">delete</span></div>
+          <div class="actions-row-text">
+            <strong>Eliminar cliente</strong>
           </div>
         </button>
       </div>

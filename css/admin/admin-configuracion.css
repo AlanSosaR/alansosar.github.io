@@ -1108,7 +1108,7 @@ body.page-admin-config {
   color: #6B6B6B;
 }
 
-#configForm > .config-card {
+#configForm .config-sidebar > .config-card {
   margin: 0 !important;
   padding: 0 !important;
   border: none !important;
@@ -1118,12 +1118,12 @@ body.page-admin-config {
   background: #FFFFFF !important;
 }
 
-#configForm > .config-card > .card-desc-stitch,
-#configForm > .config-card > .config-card-body {
+#configForm .config-sidebar > .config-card > .card-desc-stitch,
+#configForm .config-sidebar > .config-card > .config-card-body {
   display: none !important;
 }
 
-#configForm > .config-card > .card-header-stitch {
+#configForm .config-sidebar > .config-card > .card-header-stitch {
   display: flex !important;
   align-items: center !important;
   gap: 12px !important;
@@ -1138,7 +1138,7 @@ body.page-admin-config {
   transition: background-color 0.15s ease;
 }
 
-#configForm > .config-card > .card-header-stitch:hover {
+#configForm .config-sidebar > .config-card > .card-header-stitch:hover {
   background: #F5F7F6;
 }
 
@@ -1335,14 +1335,19 @@ body.page-admin-config {
 
 /* M3 Outlined Text Fields obligatorios (52px, border-radius 16px) */
 .side-sheet-root .slide-text-field,
-.side-sheet-root .config-material-field {
+.side-sheet-root .config-material-field,
+.config-desktop-panel .slide-text-field,
+.config-desktop-panel .config-material-field {
   position: relative;
   margin-top: 6px;
 }
 
 .side-sheet-root .slide-text-field input,
 .side-sheet-root .slide-text-field textarea,
-.side-sheet-root .config-material-field .config-input {
+.side-sheet-root .config-material-field .config-input,
+.config-desktop-panel .slide-text-field input,
+.config-desktop-panel .slide-text-field textarea,
+.config-desktop-panel .config-material-field .config-input {
   width: 100%;
   min-height: 52px;
   padding: 14px 16px;
@@ -1359,20 +1364,26 @@ body.page-admin-config {
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
-.side-sheet-root .config-material-field textarea.config-input {
+.side-sheet-root .config-material-field textarea.config-input,
+.config-desktop-panel .config-material-field textarea.config-input {
   min-height: 96px;
   resize: vertical;
 }
 
 .side-sheet-root .slide-text-field input:focus,
 .side-sheet-root .slide-text-field textarea:focus,
-.side-sheet-root .config-material-field .config-input:focus {
+.side-sheet-root .config-material-field .config-input:focus,
+.config-desktop-panel .slide-text-field input:focus,
+.config-desktop-panel .slide-text-field textarea:focus,
+.config-desktop-panel .config-material-field .config-input:focus {
   border-color: #377b4c !important;
   box-shadow: 0 0 0 1px #377b4c !important;
 }
 
 .side-sheet-root .slide-text-field label,
-.side-sheet-root .config-material-field label {
+.side-sheet-root .config-material-field label,
+.config-desktop-panel .slide-text-field label,
+.config-desktop-panel .config-material-field label {
   position: absolute !important;
   left: 12px !important;
   top: 15px !important;
@@ -1391,7 +1402,11 @@ body.page-admin-config {
 .side-sheet-root .slide-text-field input:focus + label,
 .side-sheet-root .slide-text-field input:not(:placeholder-shown) + label,
 .side-sheet-root .slide-text-field textarea:focus + label,
-.side-sheet-root .slide-text-field textarea:not(:placeholder-shown) + label {
+.side-sheet-root .slide-text-field textarea:not(:placeholder-shown) + label,
+.config-desktop-panel .slide-text-field input:focus + label,
+.config-desktop-panel .slide-text-field input:not(:placeholder-shown) + label,
+.config-desktop-panel .slide-text-field textarea:focus + label,
+.config-desktop-panel .slide-text-field textarea:not(:placeholder-shown) + label {
   top: 0 !important;
   transform: translateY(-50%);
   font-size: 12px !important;
@@ -1585,4 +1600,640 @@ body.page-admin-config {
 #configForm .card-header-stitch:focus-visible {
   outline: 2px solid #377b4c;
   outline-offset: -2px;
+}
+
+/* Elementos exclusivos de PC ocultos por defecto (mobile-first) */
+#desktopConfigPanel,
+.btn-historia-cambiar,
+.contact-pc-preview,
+.footer-pc-preview,
+.legal-pc-tabs {
+  display: none;
+}
+
+/* =========================================================
+   WORKSPACE MAESTRO-DETALLE EN PC (>= 960px) — MOCKUPS 21–26
+   ========================================================= */
+@media (min-width: 960px) {
+  html:has(body.page-admin-config),
+  html:has(body.page-admin-config):not(:has(.side-sheet-root.open)),
+  body.page-admin-config,
+  body.page-admin-config:not(:has(.side-sheet-root.open)) {
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+    background: #FFFFFF !important;
+  }
+
+  body.page-admin-config {
+    padding-top: 64px !important;
+    min-height: 0 !important;
+  }
+
+  .admin-config-container {
+    max-width: 1200px !important;
+    width: 100% !important;
+    height: calc(100vh - 64px) !important;
+    height: calc(100dvh - 64px) !important;
+    padding: 14px 24px 0 !important;
+    margin: 0 auto !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  #configForm {
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .config-workspace-grid {
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+    max-height: 100%;
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 20px;
+    align-items: stretch;
+    overflow: hidden;
+  }
+
+  /* SIDEBAR IZQUIERDO */
+  .config-sidebar {
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 8px 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .config-sidebar::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  .config-sidebar .config-group-label {
+    padding: 14px 20px 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: #6B6B6B;
+  }
+
+  .config-sidebar .config-group-label:first-child {
+    padding-top: 4px;
+  }
+
+  #configForm .config-sidebar > .config-card {
+    border-bottom: none !important;
+    background: transparent !important;
+  }
+
+  #configForm .config-sidebar > .config-card > .card-header-stitch {
+    padding: 11px 20px !important;
+    border-left: 3px solid transparent;
+    background: transparent !important;
+  }
+
+  #configForm .config-sidebar > .config-card > .card-header-stitch:hover {
+    background: #F5F7F6 !important;
+  }
+
+  #configForm .config-sidebar > .config-card.desktop-active > .card-header-stitch {
+    background: rgba(55, 123, 76, 0.08) !important;
+    border-left-color: #377b4c !important;
+  }
+
+  .config-sidebar .config-row-icon {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    border-radius: 10px;
+  }
+
+  .config-sidebar .config-row-icon .material-symbols-outlined {
+    font-size: 20px;
+  }
+
+  .config-sidebar .config-row-title {
+    font-size: 14px !important;
+  }
+
+  .config-sidebar .config-row-sub {
+    font-size: 11.5px;
+  }
+
+  #configForm .config-chevron {
+    display: none !important;
+  }
+
+  /* PANEL DERECHO */
+  #desktopConfigPanel {
+    display: flex !important;
+    flex-direction: column;
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    background: #FFFFFF;
+    border-radius: 20px 20px 0 0;
+    border: 1px solid rgba(55, 123, 76, 0.12);
+    border-bottom: none;
+    box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.04);
+    overflow: hidden;
+    min-width: 0;
+  }
+
+  .config-desktop-header {
+    padding: 18px 28px 16px;
+    background: #F5F7F6;
+    border-bottom: 1px solid rgba(55, 123, 76, 0.10);
+    flex-shrink: 0;
+  }
+
+  .config-desktop-header h2 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: #512615;
+    line-height: 1.25;
+  }
+
+  .config-desktop-header p {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: #6B6B6B;
+  }
+
+  .config-desktop-body {
+    flex: 1;
+    min-height: 0;
+    padding: 20px 28px 24px;
+    overflow-y: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .config-desktop-body::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  .config-desktop-body > .config-card-body {
+    display: block !important;
+    max-height: none !important;
+    overflow: visible !important;
+    transition: none !important;
+  }
+
+  .config-desktop-footer {
+    padding: 14px 28px 18px;
+    border-top: 1px solid #F0F2F1;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    background: #FFFFFF;
+    flex-shrink: 0;
+  }
+
+  .btn-config-discard {
+    height: 40px;
+    padding: 0 18px;
+    border-radius: 12px;
+    border: 1.5px solid #D5DFD8;
+    background: #FFFFFF;
+    color: #2B2B2B;
+    font-family: 'Poppins', sans-serif;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .btn-config-discard:hover {
+    background: #F5F7F6;
+    border-color: #8D6E63;
+  }
+
+  .btn-config-discard[hidden] {
+    display: none !important;
+  }
+
+  .btn-config-save {
+    height: 40px;
+    padding: 0 22px;
+    border-radius: 12px;
+    border: none;
+    background: #377b4c;
+    color: #FFFFFF;
+    font-family: 'Poppins', sans-serif;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s ease, opacity 0.15s ease;
+  }
+
+  .btn-config-save:hover {
+    background: #2E7D32;
+  }
+
+  .btn-config-save.loading {
+    opacity: 0.7;
+    pointer-events: none;
+  }
+
+  /* 21 · CARRUSEL PRINCIPAL (GRID 3 COLUMNAS) */
+  #desktopPanelBody[data-scope="slides"] > .config-card-body {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    align-items: stretch;
+  }
+
+  #desktopPanelBody[data-scope="slides"] #slides-empty[hidden] {
+    display: none !important;
+  }
+
+  #desktopPanelBody[data-scope="slides"] #slides-empty:not([hidden]) {
+    grid-column: 1 / -1;
+  }
+
+  #desktopPanelBody[data-scope="slides"] #slides-container.slides-list {
+    display: contents !important;
+  }
+
+  #desktopPanelBody[data-scope="slides"] .slide-item {
+    display: grid !important;
+    grid-template-columns: 20px minmax(0, 1fr) 32px;
+    grid-template-rows: 118px auto;
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 0;
+    aspect-ratio: auto !important;
+    padding: 0 10px 10px !important;
+    margin: 0 !important;
+    border-radius: 14px !important;
+    border: 1px solid #E4EAE6 !important;
+    background: #FFFFFF !important;
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  #desktopPanelBody[data-scope="slides"] .slide-item:hover {
+    border-color: #377b4c !important;
+    box-shadow: 0 4px 14px rgba(55, 123, 76, 0.10) !important;
+  }
+
+  #desktopPanelBody[data-scope="slides"] .slide-row-thumb-wrap {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    width: calc(100% + 20px);
+    height: 118px;
+    margin: 0 -10px;
+    border-radius: 0;
+    background: rgba(55, 123, 76, 0.14);
+  }
+
+  #desktopPanelBody[data-scope="slides"] .slide-drag-handle {
+    grid-column: 1;
+    grid-row: 2;
+    margin-top: 10px;
+    font-size: 18px;
+  }
+
+  #desktopPanelBody[data-scope="slides"] .slide-row-texts {
+    grid-column: 2;
+    grid-row: 2;
+    margin-top: 10px;
+  }
+
+  #desktopPanelBody[data-scope="slides"] .slide-row-texts strong {
+    font-size: 13px;
+  }
+
+  #desktopPanelBody[data-scope="slides"] .slide-row-texts span {
+    font-size: 11.5px;
+  }
+
+  #desktopPanelBody[data-scope="slides"] .slide-row-delete {
+    grid-column: 3;
+    grid-row: 2;
+    margin-top: 10px;
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+  }
+
+  #desktopPanelBody[data-scope="slides"] #btnAddSlide.btn-add-slide {
+    height: auto;
+    min-height: 174px;
+    border-radius: 14px;
+    border: 1.5px dashed #D5DFD8;
+    background: #FFFFFF;
+    color: #2B2B2B;
+    flex-direction: column;
+    gap: 6px;
+    padding: 16px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  #desktopPanelBody[data-scope="slides"] #btnAddSlide.btn-add-slide:hover {
+    background: rgba(55, 123, 76, 0.04);
+    border-color: #377b4c;
+    color: #377b4c;
+  }
+
+  #desktopPanelBody[data-scope="slides"] #btnAddSlide .material-symbols-outlined {
+    font-size: 24px;
+    color: #6B6B6B;
+  }
+
+  /* 22 · NUESTRA HISTORIA */
+  .historia-pc-grid {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+
+  .historia-pc-img-col .field-group {
+    margin-bottom: 0;
+  }
+
+  .historia-pc-img-col .field-group > label {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #6B6B6B;
+    margin-bottom: 8px;
+  }
+
+  .historia-pc-img-col .historia-img-upload {
+    height: 175px;
+    border-radius: 16px;
+    border: 1px solid #E4EAE6;
+    background: rgba(55, 123, 76, 0.12);
+  }
+
+  .btn-historia-cambiar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 40px;
+    border-radius: 12px;
+    border: 1.5px solid #D5DFD8;
+    background: #FFFFFF;
+    color: #2B2B2B;
+    font-family: 'Poppins', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .btn-historia-cambiar:hover {
+    background: #F5F7F6;
+    border-color: #377b4c;
+    color: #377b4c;
+  }
+
+  .historia-pc-fields-col .form-grid-2col {
+    grid-template-columns: 1fr !important;
+    gap: 0 !important;
+  }
+
+  /* 23 · RESEÑAS DE CLIENTES */
+  #desktopPanelBody[data-scope="reviews"] .reviews-admin-list {
+    margin-top: 0;
+  }
+
+  #desktopPanelBody[data-scope="reviews"] .reviews-admin-item {
+    padding: 14px 18px;
+    border-radius: 14px;
+    border: 1px solid #E4EAE6;
+    margin-bottom: 12px;
+  }
+
+  #desktopPanelBody[data-scope="reviews"] .reviews-admin-avatar,
+  #desktopPanelBody[data-scope="reviews"] .reviews-admin-avatar-placeholder {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: rgba(55, 123, 76, 0.14);
+    color: #377b4c;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 15px;
+    flex-shrink: 0;
+  }
+
+  /* 24 · CONTACTO */
+  .contact-pc-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 235px;
+    gap: 24px;
+    align-items: start;
+  }
+
+  .contact-pc-fields .form-grid-2col {
+    grid-template-columns: 1fr !important;
+    gap: 0 !important;
+  }
+
+  .contact-pc-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .contact-preview-heading,
+  .footer-preview-heading {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #6B6B6B;
+  }
+
+  .contact-preview-box {
+    background: #F5F7F6;
+    border-radius: 16px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .contact-preview-pill {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #FFFFFF;
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #2B2B2B;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  }
+
+  .contact-preview-pill[hidden] {
+    display: none !important;
+  }
+
+  .contact-preview-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    background: rgba(55, 123, 76, 0.12);
+    color: #377b4c;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .contact-preview-icon .material-symbols-outlined {
+    font-size: 16px;
+  }
+
+  /* 25 · LOGO Y PIE DE PÁGINA */
+  #desktopPanelBody[data-scope="branding"] .form-grid-2col {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 28px !important;
+  }
+
+  #desktopPanelBody[data-scope="branding"] .field-group > label[for="logo_input"],
+  #desktopPanelBody[data-scope="branding"] .field-group > label[for="logo_secundario_input"] {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #6B6B6B;
+  }
+
+  #desktopPanelBody[data-scope="branding"] .logo-image-picker {
+    width: 112px;
+    border-radius: 16px;
+  }
+
+  #desktopPanelBody[data-scope="branding"] .logo-preview-img {
+    width: 112px;
+    height: 112px;
+    border-radius: 16px;
+    padding: 12px;
+    border: 1px solid #E4EAE6;
+  }
+
+  #desktopPanelBody[data-scope="branding"] .btn-restore-logo.logo-restore-icon {
+    width: 36px;
+    height: 36px;
+    border: 1px solid #E4EAE6;
+    border-radius: 50%;
+    color: #377b4c;
+  }
+
+  .footer-pc-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 18px;
+  }
+
+  .footer-preview-bar {
+    background: #F5F7F6;
+    border-radius: 12px;
+    padding: 14px 18px;
+    text-align: center;
+    font-size: 13px;
+    color: #2B2B2B;
+  }
+
+  /* 26 · PÁGINAS LEGALES */
+  .legal-pc-tabs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+
+  .legal-pc-tab {
+    height: 34px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: none;
+    background: #F5F7F6;
+    color: #2B2B2B;
+    font-family: 'Poppins', sans-serif;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .legal-pc-tab.active {
+    background: #377b4c;
+    color: #FFFFFF;
+  }
+
+  #desktopPanelBody[data-scope="legal"] [data-legal-pane].hidden-pane {
+    display: none !important;
+  }
+
+  #desktopPanelBody[data-scope="legal"] [data-legal-pane] > label {
+    display: none;
+  }
+
+  #desktopPanelBody[data-scope="legal"] .legal-editor-wysiwyg {
+    border: none;
+    padding: 4px 0;
+    min-height: 260px;
+    max-height: none;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  #desktopPanelBody[data-scope="legal"] .legal-editor-wysiwyg h2 {
+    border-bottom: 1.5px solid #377b4c;
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+    color: #512615;
+    font-size: 15px;
+  }
+
+  /* Edición de una imagen del carrusel en PC como Side Sheet derecho 440px */
+  .side-sheet-root.slide-detail-root .side-sheet {
+    inset: 0 0 0 auto !important;
+    left: auto !important;
+    width: 440px !important;
+    max-width: 92vw !important;
+    border-radius: 0 !important;
+    box-shadow: -8px 0 32px rgba(0, 0, 0, 0.16) !important;
+    transform: translateX(105%) !important;
+  }
+
+  .side-sheet-root.slide-detail-root.open .side-sheet {
+    transform: translateX(0) !important;
+  }
 }

@@ -15,6 +15,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
   let filtro = "ambos";
   let activeRubro = "all";
   let movimientos = [];
+  let porCobrarItems = [];
   let busqueda = "";
   let pagina = 1;
   let verTodoMovs = false;
@@ -367,6 +368,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
 
       // 4. Renderizar Lista de Historial y actualizar subtítulo de Movimientos
       renderHistorial(data);
+      setTimeout(syncDesktopLayoutState, 40);
       const movSubEl = document.getElementById("movimientos-trigger-sub");
       if (movSubEl) {
         const count = data.length;
@@ -393,6 +395,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
         (o.payment_method === "cash_on_delivery" && ["pending", "preparing", "shipped"].includes(o.status))
         || (o.payment_method === "bank_transfer" && o.status === "pending")
       );
+      porCobrarItems = porCobrar;
 
       const total = porCobrar.reduce((s, o) => s + Number(o.total), 0);
       const count = porCobrar.length;
@@ -808,41 +811,60 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     });
   }
 
+  function syncDesktopLayoutState() {
+    const isDesktop = window.innerWidth >= 769;
+    const repSheet = document.getElementById("fin-reportes-sheet");
+    const movSheet = document.getElementById("fin-movimientos-sheet");
+
+    if (isDesktop) {
+      document.body.removeAttribute("data-desktop-view");
+      repSheet?.setAttribute("aria-hidden", "false");
+      movSheet?.setAttribute("aria-hidden", "false");
+      if (chartInstance) {
+        if (chartInstance.options?.plugins?.legend) {
+          chartInstance.options.plugins.legend.display = false;
+        }
+        chartInstance.resize();
+        chartInstance.update("none");
+      }
+    } else {
+      if (repSheet) {
+        repSheet.setAttribute("aria-hidden", repSheet.classList.contains("active") ? "false" : "true");
+      }
+      movSheet?.setAttribute("aria-hidden", "false");
+      if (chartInstance && chartInstance.options?.plugins?.legend) {
+        chartInstance.options.plugins.legend.display = true;
+        chartInstance.update("none");
+      }
+    }
+  }
+
   function setFinView(viewName) {
     if (window.innerWidth >= 769) {
-      document.body.setAttribute("data-desktop-view", viewName);
-      updateFinNavActive(`fin-nav-${viewName}`);
-
+      syncDesktopLayoutState();
       if (viewName === "nuevo") {
-        const iframe = document.getElementById("fin-registrar-iframe");
-        if (iframe && (!iframe.src || iframe.src.includes("about:blank") || !iframe.src.includes("registrar.html"))) {
-          iframe.src = `/pages/admin/finanzas/registrar.html?embedded=1&_=${Date.now()}`;
-        }
+        openRegistrarSheet();
       }
+      return;
+    }
 
-      if (viewName === "reportes" && chartInstance) {
-        setTimeout(() => chartInstance.resize(), 100);
-      }
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } else {
-      if (viewName === "resumen") {
-        closeReportesSheet(true);
-        closeMovimientosSheet(true);
-        closeRegistrarSheet();
-        updateFinNavActive("fin-nav-resumen");
-      } else if (viewName === "reportes") {
-        openReportesSheet();
-      } else if (viewName === "movimientos") {
-        openMovimientosSheet();
-      } else if (viewName === "nuevo") {
-        window.location.href = "/pages/admin/finanzas/registrar.html";
-      }
+    if (viewName === "resumen") {
+      closeReportesSheet(true);
+      closeMovimientosSheet(true);
+      closeRegistrarSheet();
+      updateFinNavActive("fin-nav-resumen");
+    } else if (viewName === "reportes") {
+      openReportesSheet();
+    } else if (viewName === "movimientos") {
+      openMovimientosSheet();
+    } else if (viewName === "nuevo") {
+      window.location.href = "/pages/admin/finanzas/registrar.html";
     }
   }
 
   function openReportesSheet() {
     if (window.innerWidth >= 769) {
-      setFinView("reportes");
+      syncDesktopLayoutState();
       return;
     }
     closeMovimientosSheet(true);
@@ -881,18 +903,13 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
 
   function openMovimientosSheet() {
     if (window.innerWidth >= 769) {
-      setFinView("movimientos");
+      syncDesktopLayoutState();
       return;
     }
     closeReportesSheet(true);
-    const backdrop = document.getElementById("fin-movimientos-backdrop");
-    const sheet = document.getElementById("fin-movimientos-sheet");
-    if (!sheet) return;
-    backdrop?.classList.add("active");
-    sheet.classList.add("active");
-    sheet.setAttribute("aria-hidden", "false");
-    document.body.style.overflow = "hidden";
-    updateFinNavActive("fin-nav-movimientos");
+    closeRegistrarSheet();
+    document.getElementById("fin-movimientos-sheet")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    updateFinNavActive("fin-nav-resumen");
   }
 
   function closeMovimientosSheet(silentNav = false) {
@@ -902,10 +919,9 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     }
     const backdrop = document.getElementById("fin-movimientos-backdrop");
     const sheet = document.getElementById("fin-movimientos-sheet");
-    if (!sheet) return;
     backdrop?.classList.remove("active");
-    sheet.classList.remove("active");
-    sheet.setAttribute("aria-hidden", "true");
+    sheet?.classList.remove("active");
+    sheet?.setAttribute("aria-hidden", "false");
     restoreBodyOverflowIfIdle();
     if (!silentNav) {
       const isRepOpen = document.getElementById("fin-reportes-sheet")?.classList.contains("active");
@@ -937,13 +953,6 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     document.getElementById("btn-open-movimientos")?.addEventListener("click", openMovimientosSheet);
     document.getElementById("btn-close-movimientos")?.addEventListener("click", () => closeMovimientosSheet(false));
     document.getElementById("fin-movimientos-backdrop")?.addEventListener("click", () => closeMovimientosSheet(false));
-
-    bindSheetDragToClose(
-      document.getElementById("fin-movimientos-sheet"),
-      document.getElementById("movimientos-sheet-drag-zone"),
-      "#btn-close-movimientos, #btn-ver-todo-movs, #btn-exportar",
-      () => closeMovimientosSheet(false)
-    );
 
     // Barra de Navegación Material 3 (Resumen, Reportes, Movimientos, Nuevo)
     document.getElementById("fin-nav-resumen")?.addEventListener("click", () => {
@@ -999,6 +1008,10 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     });
 
     // Clicks en las tarjetas KPI
+    document.querySelector(".fin-balance-hero-top")?.addEventListener("click", () => {
+      seleccionarRubro("all");
+    });
+
     $$(".fin-kpi-card").forEach((card) => {
       card.addEventListener("click", () => {
         const r = card.dataset.rubro;
@@ -1098,7 +1111,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
         },
         plugins: {
           legend: {
-            display: true,
+            display: window.innerWidth < 769,
             position: "bottom",
             align: "center",
             labels: {
@@ -1143,6 +1156,69 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     const container = els.historial();
     if (!container) return;
 
+    if (activeRubro === "porcobrar") {
+      const footerEl = document.getElementById("fin-history-footer");
+      if (footerEl) footerEl.style.display = "none";
+
+      const statusLabels = {
+        pending: "Pendiente",
+        confirmed: "Confirmado",
+        preparing: "Preparando",
+        shipped: "Enviado",
+        delivered: "Entregado"
+      };
+      const q = busqueda.trim().toLowerCase();
+      let items = porCobrarItems;
+      if (q) {
+        const numQ = parseFloat(q.replace(/[^0-9.,]/g, "").replace(/,/g, ""));
+        items = items.filter((o) => {
+          const payLabel = o.payment_method === "bank_transfer" ? "transferencia" : "contra entrega";
+          const statusLabel = (statusLabels[o.status] || o.status || "").toLowerCase();
+          if (String(o.order_number || "").toLowerCase().includes(q)) return true;
+          if ((o.payment_method || "").toLowerCase().includes(q) || payLabel.includes(q)) return true;
+          if ((o.status || "").toLowerCase().includes(q) || statusLabel.includes(q)) return true;
+          if (!isNaN(numQ) && Number(o.total) === numQ) return true;
+          return false;
+        });
+      }
+
+      if (items.length === 0) {
+        container.innerHTML = `
+          <div class="fin-empty">
+            <span class="material-symbols-outlined">schedule</span>
+            <div class="fin-empty-title">${q ? "Sin resultados de búsqueda" : "Sin cobros pendientes"}</div>
+            <div class="fin-empty-desc">${q ? "Intentá con otros términos" : "No hay pedidos pendientes de pago"}</div>
+          </div>`;
+        return;
+      }
+
+      let html = `<div class="fin-grupo-header">Pedidos por cobrar</div>`;
+      items.forEach((o, idx) => {
+        const payLabel = o.payment_method === "bank_transfer" ? "Transferencia" : "Contra entrega";
+        const statusLabel = statusLabels[o.status] || o.status || "Pendiente";
+        html += `
+          <div class="fin-item" data-order-number="${o.order_number || ""}">
+            <div class="fin-item-leading" style="background: rgba(249, 168, 37, 0.14); color: #F9A825;">
+              <span class="material-symbols-outlined">schedule</span>
+            </div>
+            <div class="fin-item-body">
+              <div class="fin-item-head">
+                <div class="fin-item-concept">Pedido #${o.order_number || ""}</div>
+                <div class="fin-item-trailing">
+                  ${fmtMontoHTML(o.total, "", "#B26A00")}
+                </div>
+              </div>
+              <div class="fin-item-categoria">${payLabel} · ${statusLabel}</div>
+            </div>
+          </div>`;
+        if (idx < items.length - 1) {
+          html += `<div class="fin-item-divider"></div>`;
+        }
+      });
+      container.innerHTML = html;
+      return;
+    }
+
     let filtered = data;
     if (filtro === "ingreso") filtered = data.filter((r) => r.tipo === "ingreso");
     else if (filtro === "egreso") filtered = data.filter((r) => r.tipo === "egreso");
@@ -1163,8 +1239,9 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     const totalPaginas = Math.max(1, Math.ceil(total / REGS_POR_PAGINA));
     if (pagina > totalPaginas) pagina = totalPaginas;
 
-    const start = verTodoMovs ? 0 : (pagina - 1) * REGS_POR_PAGINA;
-    const pageItems = verTodoMovs ? filtered : filtered.slice(start, start + REGS_POR_PAGINA);
+    const showAll = verTodoMovs || window.innerWidth <= 768;
+    const start = showAll ? 0 : (pagina - 1) * REGS_POR_PAGINA;
+    const pageItems = showAll ? filtered : filtered.slice(start, start + REGS_POR_PAGINA);
 
     const footerEl = document.getElementById("fin-history-footer");
     const info = document.getElementById("fin-pagination-info");
@@ -2378,6 +2455,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     let dragging = false;
 
     const onStart = (clientY, target) => {
+      if (window.innerWidth >= 769) return false;
       if (closeBtnSelector && target?.closest(closeBtnSelector)) return false;
       startY = clientY;
       deltaY = 0;
@@ -2427,8 +2505,15 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       openRegistrarSheet();
     });
 
+    document.getElementById("btn-desktop-nuevo-movimiento")?.addEventListener("click", openRegistrarSheet);
     document.getElementById("btn-close-registrar")?.addEventListener("click", closeRegistrarSheet);
     document.getElementById("fin-registrar-backdrop")?.addEventListener("click", closeRegistrarSheet);
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeRegistrarSheet();
+      }
+    });
 
     // Soporte táctil y mouse para cerrar deslizando hacia abajo desde la cabecera del Bottom Sheet
     bindSheetDragToClose(
@@ -2916,8 +3001,13 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     // FAB scroll
     setupFabScroll();
 
-    // Cargar dashboard
+    // Cargar dashboard y sincronizar layout desktop
     await cargarDashboard();
+    syncDesktopLayoutState();
+
+    window.addEventListener("resize", () => {
+      syncDesktopLayoutState();
+    });
 
     // Eventos de reactivación / refresh
     document.addEventListener("visibilitychange", () => {

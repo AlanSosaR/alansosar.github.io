@@ -1580,3 +1580,56 @@ img.arabica-seal,
   min-height: 0;
   border: 0;
 }
+
+@keyframes productSideSheetIn {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@media (min-width: 1025px) {
+  #product-editor-sheet {
+    inset: 0 0 0 auto !important;
+    left: auto !important;
+    right: 0 !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    width: 440px !important;
+    max-width: 92vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    margin: 0 0 0 auto !important;
+    border-radius: 0 !important;
+    border: none !important;
+    border-left: 1px solid #E4EAE6 !important;
+    box-shadow: -8px 0 32px rgba(0, 0, 0, 0.16) !important;
+    background: #FFFFFF !important;
+  }
+
+  #product-editor-sheet[open] {
+    animation: productSideSheetIn 0.28s cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  #product-editor-sheet::backdrop {
+    background: rgba(15, 23, 20, 0.36);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+  }
+
+  #product-editor-sheet .product-sheet-header {
+    padding: 18px 22px 14px !important;
+    border-bottom: 1px solid #F0F2F1 !important;
+    flex-shrink: 0 !important;
+  }
+
+  #product-editor-sheet h2 {
+    font-size: 18px !important;
+    font-weight: 700 !important;
+    color: #512615 !important;
+    margin: 0 !important;
+  }
+}
