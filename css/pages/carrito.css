@@ -19,6 +19,27 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+html,
+body.page-carrito,
+body.page-carrito main,
+.col-productos,
+#cart-container,
+.resumen-box {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body.page-carrito::-webkit-scrollbar,
+body.page-carrito main::-webkit-scrollbar,
+.col-productos::-webkit-scrollbar,
+#cart-container::-webkit-scrollbar,
+.resumen-box::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 
 
 /* =====================================================
@@ -151,35 +172,34 @@ body.page-carrito main {
 ===================================================== */
 .item {
   display: flex;
-  position: relative;
-  /* Espacio reservado para la imagen grande del producto con holgura a la derecha */
-  padding: 1.5rem 1.5rem 1.5rem 230px;
+  align-items: flex-start;
+  gap: 22px;
+  padding: 20px;
   background: #FFFFFF;
-  border-radius: 24px;
-  border: 1px solid rgba(55, 123, 76, 0.08);
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.02);
-  margin-bottom: 1.5rem;
-  align-items: center;
-  min-height: 210px; /* Asegura espacio vertical para la imagen */
+  border-radius: 22px;
+  border: 1px solid #E4EAE6;
+  box-shadow: 0 4px 18px rgba(81, 38, 21, 0.04);
+  margin-bottom: 16px;
+  position: relative;
 }
 
 /* =====================================================
-   IMAGEN — ITEM CARRITO (MÁS GRANDE Y PROPORCIONADA)
+   IMAGEN — ITEM CARRITO
 ===================================================== */
 
 .item-img-box {
-  position: absolute;
-  left: 12px;
-  top: 50%;
-  width: 180px;
-  height: 180px;
-  max-height: 180px;
+  position: relative;
+  width: 148px;
+  height: 148px;
   flex-shrink: 0;
+  border-radius: 16px;
+  background: #F5F7F6;
+  border: 1px solid rgba(55, 123, 76, 0.08);
+  padding: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
-  transform: translateY(-50%);
-  background: transparent;
+  overflow: hidden;
 }
 
 .item-img-box img {
@@ -188,133 +208,238 @@ body.page-carrito main {
   object-fit: contain;
   display: block;
   opacity: 1;
-  transform: scale(1.08);
-  transition: transform 0.3s ease;
+  transition: transform 0.25s ease;
 }
 
-/* Desktop */
-@media (min-width: 768px) {
-  .item-img-box {
-    width: 185px;
-    height: 185px;
-    max-height: 185px;
-  }
-}
-
-@media (max-width: 600px) {
-  .item {
-    padding: 1.25rem 1.2rem 1.25rem 165px;
-    min-height: 170px;
-  }
-  .item-img-box {
-    width: 135px;
-    height: 135px;
-    max-height: 135px;
-    left: 4px;
-  }
-  .item-info {
-    padding-left: 1.2rem;
-  }
+.item:hover .item-img-box img {
+  transform: scale(1.04);
 }
 
 /* Textos */
 .item-info {
   flex: 1;
-  padding-left: 2.2rem;
+  min-width: 0;
+  padding-left: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.item-eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #8D6E63;
+  margin-bottom: 4px;
 }
 
 .item-name {
-  font-weight: 600;
-  font-size: 1rem;
-  margin-bottom: 0.25rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-weight: 700;
+  font-size: 20px;
+  color: #512615;
+  line-height: 1.25;
+  margin-bottom: 8px;
+  white-space: normal;
 }
 
 /* Precios y Descuentos en Item */
 .item-price-wrapper {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: 0.6rem;
+  margin-bottom: 10px;
 }
 
 .item-price-old {
-  font-size: 0.85rem;
+  font-size: 14px;
+  font-weight: 500;
   color: #8D6E63;
-  /* Acento café */
   text-decoration: line-through;
-  opacity: 0.6;
+  opacity: 0.7;
 }
 
 .item-discount-badge {
-  background: #c8e6c9;
-  border: 1px solid #a5d6a7;
-  color: #1b5e20;
-  font-size: 0.72rem;
-  font-weight: 800;
-  padding: 2px 8px;
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  background: #377b4c;
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
   border-radius: 999px;
+  letter-spacing: 0.4px;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  line-height: 1.1;
+  box-shadow: 0 2px 6px rgba(55, 123, 76, 0.25);
   display: inline-flex;
   align-items: center;
 }
 
 .item-price {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--verde);
+  font-size: 17px;
+  font-weight: 700;
+  color: #377b4c;
 }
 
 .item-price .unit-text {
-  color: var(--acento, #8D6E63);
+  color: #6B6B6B;
   font-weight: 500;
-  font-size: 0.88em;
+  font-size: 13px;
+}
+
+.item-savings-pill {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(249, 168, 37, 0.14);
+  border: 1px solid rgba(249, 168, 37, 0.35);
+  color: #512615;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 11px;
+  border-radius: 999px;
+}
+
+.item-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #6B6B6B;
+  margin-bottom: 14px;
+}
+
+.item-meta-dot {
+  color: #C2CCC5;
+}
+
+.item-meta-location {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #512615;
+  font-weight: 500;
+}
+
+.item-meta-pin {
+  font-size: 15px;
+  color: #8D6E63;
+  font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+  line-height: 1;
+}
+
+.item-meta-stock.in-stock {
+  color: #2E7D32;
+  font-weight: 600;
+}
+
+.item-meta-stock.out-stock {
+  color: #C62828;
+  font-weight: 600;
+}
+
+.stock-warning {
+  font-size: 12px;
+  font-weight: 600;
+  color: #C62828;
+  margin: -6px 0 10px;
+}
+
+.item-actions-divider {
+  height: 1px;
+  background: #EEF2EF;
+  width: 100%;
+  margin: 0 0 14px;
+}
+
+.item-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 /* Controles */
 .qty-controls {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.7rem;
+  gap: 4px;
+  background: #F5F7F6;
+  border: 1px solid #E4EAE6;
+  border-radius: 14px;
+  padding: 4px;
 }
 
-.qty-btn,
+.qty-btn {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  border-radius: 10px;
+  background: #FFFFFF;
+  border: 1px solid #E4EAE6;
+  color: #2B2B2B;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.qty-btn .material-symbols-outlined {
+  font-size: 18px;
+}
+
+.qty-btn:hover:not(:disabled) {
+  border-color: #377b4c;
+  color: #377b4c;
+}
+
+.qty-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.qty-number {
+  min-width: 34px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+  color: #2B2B2B;
+}
+
+.item-actions-right {
+  display: inline-flex;
+  align-items: center;
+}
+
 .del-btn {
   width: 36px;
   height: 36px;
   min-width: 36px;
   min-height: 36px;
-  border-radius: 50%;
-
-  background: #F5F7F6;
-  border: 1.5px solid rgba(55, 123, 76, 0.15);
-  display: flex;
+  border-radius: 10px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: #C62828;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-
   cursor: pointer;
-  transition: 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
 
-.qty-btn.plus i {
-  color: var(--verde);
+.del-btn:hover {
+  background: rgba(198, 40, 40, 0.08);
+  border-color: rgba(198, 40, 40, 0.18);
 }
 
-.qty-btn.minus i {
-  color: var(--marron);
-}
-
-.del-btn i {
-  color: #C62828;
-}
-
-.qty-number {
-  font-size: 1rem;
-  font-weight: 600;
+.del-btn .material-symbols-outlined {
+  font-size: 20px;
 }
 
 /* =====================================================
@@ -603,24 +728,35 @@ body.page-carrito main {
    EMPTY STATE
 ===================================================== */
 .empty-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   text-align: center;
-  margin-top: 2.5rem;
-  padding: 0 1rem;
+  width: 100%;
+  max-width: 360px;
+  margin: 0 auto;
+  padding: 24px 16px;
   opacity: 0;
   transform: translateY(14px);
   animation: emptyFadeIn .45s ease forwards;
 }
 
-.empty-img-box {
-  margin: 1.5rem auto 2.5rem;
-  width: 100%;
-  max-width: 380px;
+.empty-icon-circle {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: rgba(55, 123, 76, 0.12);
+  color: #377b4c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 22px;
 }
 
-.empty-img {
-  width: 100%;
-  height: auto;
-  display: block;
+.empty-icon-circle .material-symbols-outlined {
+  font-size: 40px;
+  color: #377b4c;
 }
 
 @keyframes emptyFadeIn {
@@ -636,32 +772,46 @@ body.page-carrito main {
 }
 
 .empty-title {
-  font-size: 1.55rem;
-  font-weight: 600;
-  color: var(--marron);
-  margin-bottom: .3rem;
+  font-family: 'Poppins', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: #512615;
+  margin: 0 0 8px 0;
+  letter-spacing: -0.2px;
 }
 
 .empty-sub {
-  font-size: 1rem;
-  color: rgba(0, 0, 0, 0.55);
-  margin-bottom: 1.5rem;
+  font-family: 'Poppins', sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #6B6B6B;
+  margin: 0 0 24px 0;
+  max-width: 280px;
 }
 
 .empty-btn {
-  padding: 12px 26px;
-  border-radius: 30px;
-  border: 2px solid var(--verde);
-  background: #f5f7f6;
-  color: var(--verde);
-  font-size: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 24px;
+  border-radius: 12px;
+  border: none;
+  background: #377b4c;
+  color: #FFFFFF;
+  font-family: 'Poppins', sans-serif;
+  font-size: 14px;
   font-weight: 600;
-  transition: all .25s ease;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.15s ease;
 }
 
 .empty-btn:hover {
-  background: var(--verde);
-  color: white;
+  background: #2E7D32;
+}
+
+.empty-btn:active {
+  transform: scale(0.97);
 }
 
 /* =====================================================
@@ -748,30 +898,45 @@ body.page-carrito main {
 /* ============================================================
    Carrito vacío en PC — centrado horizontal y más arriba
 ============================================================ */
-@media (min-width: 768px) {
+body.page-carrito.carrito-vacio {
+  padding-top: 72px;
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow: hidden;
+}
 
-  main.carrito-vacio-activo {
-    display: block;
-    min-height: calc(100vh - 72px);
-  }
+main.carrito-vacio-activo {
+  flex: 1;
+  min-height: 0;
+  height: calc(100dvh - 72px);
+  padding-top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 
-  main.carrito-vacio-activo .grid-carrito {
-    max-width: 700px;
-    margin: 0 auto;
-    display: block;
-  }
+main.carrito-vacio-activo .grid-carrito {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  width: 100%;
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
 
-  main.carrito-vacio-activo #cart-container {
-    display: flex;
-    justify-content: center;
-    width: 100%;
-  }
+main.carrito-vacio-activo .col-productos,
+main.carrito-vacio-activo #cart-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
 
-  main.carrito-vacio-activo .empty-container {
-    text-align: center;
-    margin-top: 4.5rem;
-    transform: none;
-  }
+main.carrito-vacio-activo .empty-container {
+  margin: 0 auto;
+  transform: none;
 }
 
 /* =====================================================
@@ -781,6 +946,7 @@ body.page-carrito main {
 body.page-carrito #site-footer,
 body.page-carrito footer,
 body.page-carrito.carrito-vacio .seguir-comprando,
+body.page-carrito.carrito-vacio .col-resumen,
 body.page-carrito.carrito-vacio .header-pos-client-slot,
 body.page-carrito.carrito-vacio #header-pos-client-slot,
 body.page-carrito header.no-user .header-pos-client-slot,
@@ -791,15 +957,7 @@ body.page-carrito.no-user .header-pos-client-slot {
 /* =====================================================
    COMPENSAR ESPACIO CUANDO SE OCULTA "SEGUIR COMPRANDO"
 ===================================================== */
-main.carrito-vacio-activo {
-  padding-top: calc(72px + 1.5rem);
-}
-
-@media (max-width: 900px) {
-  main.carrito-vacio-activo {
-    padding-top: calc(72px + 1rem);
-  }
-}
+/* Sin padding superior extra cuando el carrito vacío ocupa el alto del viewport */
 
 /* =====================================================
    BOTÓN VOLVER PREMIUM (Píldora Blanca)
@@ -933,7 +1091,8 @@ main.carrito-vacio-activo {
 
   body.page-carrito.carrito-vacio .col-productos {
     display: block;
-    padding: 0 1rem;
+    width: 100%;
+    padding: 0;
   }
 
   #cart-container {
@@ -1034,8 +1193,10 @@ main.carrito-vacio-activo {
 
   .resumen-items-slot .item {
     position: relative;
-    padding: 0.95rem 0.5rem 0.95rem 132px;
-    min-height: 124px;
+    padding: 14px 4px;
+    gap: 12px;
+    min-height: auto;
+    align-items: flex-start;
     margin-bottom: 0;
     background: transparent;
     border: none;
@@ -1055,14 +1216,80 @@ main.carrito-vacio-activo {
   }
 
   .resumen-items-slot .item-img-box {
-    width: 108px;
-    height: 108px;
-    max-height: 108px;
+    width: 92px;
+    height: 92px;
+    padding: 8px;
+    border-radius: 14px;
+  }
+
+  .resumen-items-slot .item-discount-badge {
+    top: 6px;
     left: 6px;
+    font-size: 9.5px;
+    padding: 2px 7px;
   }
 
   .resumen-items-slot .item-info {
-    padding-left: 0.25rem;
+    padding-left: 0;
+  }
+
+  .resumen-items-slot .item-eyebrow {
+    font-size: 10px;
+    margin-bottom: 2px;
+  }
+
+  .resumen-items-slot .item-name {
+    font-size: 15px;
+    margin-bottom: 4px;
+  }
+
+  .resumen-items-slot .item-price-wrapper {
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  .resumen-items-slot .item-price {
+    font-size: 14.5px;
+  }
+
+  .resumen-items-slot .item-savings-pill {
+    font-size: 11px;
+    padding: 2px 8px;
+  }
+
+  .resumen-items-slot .item-meta-row {
+    font-size: 11.5px;
+    margin-bottom: 8px;
+    gap: 6px;
+  }
+
+  .resumen-items-slot .item-actions-divider {
+    margin: 0 0 8px;
+  }
+
+  .resumen-items-slot .qty-controls {
+    padding: 3px;
+    border-radius: 11px;
+  }
+
+  .resumen-items-slot .qty-btn {
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    min-height: 28px;
+    border-radius: 8px;
+  }
+
+  .resumen-items-slot .qty-number {
+    min-width: 26px;
+    font-size: 13.5px;
+  }
+
+  .resumen-items-slot .del-btn {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
   }
 
   /* Desglose inferior fijo al pie de la vista plana */

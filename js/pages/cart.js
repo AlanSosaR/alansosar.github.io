@@ -115,24 +115,35 @@ function updateHeaderCartTitle(cart) {
   const label = document.getElementById("count-items");
   if (!label) return;
 
-  const total = cart.reduce((sum, i) => sum + Number(i.qty || 0), 0);
-  label.textContent = `Tienes ${total} ${total === 1 ? "café agregado" : "cafés agregados"} a tu pedido`;
+  const count = Array.isArray(cart) ? cart.length : 0;
+  if (count > 0) {
+    label.textContent = `${count} ${count === 1 ? "producto" : "productos"}`;
+    label.classList.remove("hidden");
+  } else {
+    label.textContent = "";
+    label.classList.add("hidden");
+  }
 }
 
 /* ================= RENDER ================= */
 let stocksCache = {};
 let imagesCache = {};
+let productsMetaCache = {};
 
 async function fetchStocks(ids) {
   if (!ids.length) return;
   const sb = getSupabaseClient();
   if (!sb) return;
 
-  const { data } = await sb.from("products").select("id, stock, image_url").in("id", ids);
+  const { data } = await sb
+    .from("products")
+    .select("id, stock, image_url, grind_type, presentation, category, finca")
+    .in("id", ids);
   if (data) {
     data.forEach(p => {
       stocksCache[p.id] = p.stock;
       if (p.image_url) imagesCache[p.id] = p.image_url;
+      productsMetaCache[p.id] = p;
     });
   }
 }
@@ -191,6 +202,7 @@ async function renderCart() {
   if (!cart.length) {
     main?.classList.add("carrito-vacio-activo");
     document.body.classList.add("carrito-vacio");
+    if (typeof window.syncAttendantHeader === "function") window.syncAttendantHeader();
     syncCartContainerPlacement();
     const headerNav = document.getElementById("cart-header-nav");
     if (headerNav) headerNav.style.display = "none";
@@ -201,12 +213,12 @@ async function renderCart() {
     document.getElementById("cart-sheet-backdrop")?.classList.remove("active");
     container.innerHTML = `
       <div class="empty-container">
-        <div class="empty-title">Tu selección está vacía</div>
-        <div class="empty-sub">Agrega tu café favorito para continuar.</div>
-        <div class="empty-img-box">
-          <img src="/imagenes/empty/empty-cart.svg" alt="Carrito vacio" class="empty-img">
+        <div class="empty-icon-circle" aria-hidden="true">
+          <span class="material-symbols-outlined">shopping_cart</span>
         </div>
-        <button class="empty-btn" onclick="location.href='/pages/home/index.html#productos'">
+        <h2 class="empty-title">Tu selección está vacía</h2>
+        <p class="empty-sub">Agrega tu café favorito para continuar.</p>
+        <button type="button" class="empty-btn" onclick="location.href='/pages/home/index.html#productos'">
           Seguir comprando
         </button>
       </div>
@@ -216,6 +228,7 @@ async function renderCart() {
 
   main?.classList.remove("carrito-vacio-activo");
   document.body.classList.remove("carrito-vacio");
+  if (typeof window.syncAttendantHeader === "function") window.syncAttendantHeader();
   syncCartContainerPlacement();
   if (resumenBox) {
     resumenBox.style.display = "block";
@@ -231,6 +244,11 @@ async function renderCart() {
 
   cart.forEach((item, index) => {
     const clone = template.content.cloneNode(true);
+    const meta = productsMetaCache[item.product_id] || {};
+    const qty = Number(item.qty || 1);
+    const original = Number(item.price_original || item.price || 0);
+    const current = Number(item.price || 0);
+
     const imgEl = clone.querySelector(".item-image");
     const resolvedImg = item.img || item.image_url || imagesCache[item.product_id] || "/imagenes/no-image.png";
     if (imgEl) {
@@ -241,16 +259,28 @@ async function renderCart() {
         imgEl.src = "/imagenes/no-image.png";
       };
     }
+
+    const grindText = item.grind || meta.grind_type || "";
+    const presentationText = item.presentation || meta.presentation || "";
+    const categoryText = item.category || meta.category || "";
+    const eyebrowText = grindText || categoryText;
+    const eyebrowEl = clone.querySelector(".item-eyebrow");
+    if (eyebrowEl && eyebrowText) {
+      eyebrowEl.textContent = eyebrowText;
+      eyebrowEl.classList.remove("hidden");
+    }
+
     clone.querySelector(".item-name").textContent = item.name || "Producto";
 
     // Desglose de precios por ítem
     const priceOldEl = clone.querySelector(".item-price-old");
     const discountBadgeEl = clone.querySelector(".item-discount-badge");
     const currentPriceEl = clone.querySelector(".item-price");
+    const savingsPillEl = clone.querySelector(".item-savings-pill");
 
     if (item.discount_percent > 0) {
       if (priceOldEl) {
-        priceOldEl.textContent = `L ${Number(item.price_original || 0).toFixed(2)}`;
+        priceOldEl.textContent = `L ${original.toFixed(2)}`;
         priceOldEl.classList.remove("hidden");
       }
       if (discountBadgeEl) {
@@ -259,28 +289,85 @@ async function renderCart() {
       }
     }
 
-    currentPriceEl.innerHTML = `L ${Number(item.price || 0).toFixed(2)} <span class="unit-text">/ unidad</span>`;
-    clone.querySelector(".qty-number").textContent = item.qty || 1;
+    const lineSavings = Math.max(0, (original - current) * qty);
+    if (savingsPillEl && lineSavings > 0) {
+      savingsPillEl.textContent = `Ahorras L ${lineSavings.toFixed(2)}`;
+      savingsPillEl.classList.remove("hidden");
+    }
+
+    currentPriceEl.innerHTML = `L ${current.toFixed(2)} <span class="unit-text">/ unidad</span>`;
+    clone.querySelector(".qty-number").textContent = qty;
 
     const isService = item.type === "service" || String(item.product_id).startsWith("service_");
     const stock = isService ? 9999 : (stocksCache[item.product_id] ?? 999);
-    const btnPlus = clone.querySelector('[data-action="plus"]');
-    if (btnPlus && item.qty >= stock) btnPlus.disabled = true;
 
-    if (!isService && item.qty >= stock) {
+    const metaRowEl = clone.querySelector(".item-meta-row");
+    if (metaRowEl) {
+      const entries = [];
+      const fincaRaw = String(item.finca || meta.finca || "").trim();
+      if (!isService && fincaRaw) {
+        const fincaLabel = /^finca\b/i.test(fincaRaw) ? fincaRaw : `Finca ${fincaRaw}`;
+        entries.push({ type: "location", text: fincaLabel });
+      }
+      if (presentationText) entries.push({ text: presentationText, cls: "" });
+      if (categoryText && categoryText !== eyebrowText) entries.push({ text: categoryText, cls: "" });
+      if (isService) {
+        entries.push({ text: "Disponible", cls: "item-meta-stock in-stock" });
+      } else if (stock <= 0) {
+        entries.push({ text: "Agotado", cls: "item-meta-stock out-stock" });
+      } else if (qty > stock) {
+        entries.push({ text: `Stock disponible: ${stock}`, cls: "item-meta-stock out-stock" });
+      } else {
+        entries.push({ text: "En existencia", cls: "item-meta-stock in-stock" });
+      }
+
+      entries.forEach((entry, idx) => {
+        if (idx > 0) {
+          const dot = document.createElement("span");
+          dot.className = "item-meta-dot";
+          dot.setAttribute("aria-hidden", "true");
+          dot.textContent = "•";
+          metaRowEl.appendChild(dot);
+        }
+        if (entry.type === "location") {
+          const loc = document.createElement("span");
+          loc.className = "item-meta-location";
+          const pin = document.createElement("span");
+          pin.className = "material-symbols-outlined item-meta-pin";
+          pin.setAttribute("aria-hidden", "true");
+          pin.textContent = "location_on";
+          const txt = document.createElement("span");
+          txt.textContent = entry.text;
+          loc.appendChild(pin);
+          loc.appendChild(txt);
+          metaRowEl.appendChild(loc);
+          return;
+        }
+        const span = document.createElement("span");
+        if (entry.cls) span.className = entry.cls;
+        span.textContent = entry.text;
+        metaRowEl.appendChild(span);
+      });
+      metaRowEl.classList.remove("hidden");
+    }
+
+    const btnPlus = clone.querySelector('[data-action="plus"]');
+    if (btnPlus && qty >= stock) btnPlus.disabled = true;
+
+    if (!isService && qty >= stock) {
       const warning = document.createElement("div");
       warning.className = "stock-warning";
-      warning.textContent = item.qty > stock ? "⚠ Cantidad supera el stock" : "No nos quedan más bolsas de café en inventario";
-      clone.querySelector(".item-info").appendChild(warning);
+      warning.textContent = qty > stock ? "⚠ Cantidad supera el stock" : "No nos quedan más bolsas de café en inventario";
+      const infoEl = clone.querySelector(".item-info");
+      const dividerEl = clone.querySelector(".item-actions-divider");
+      if (infoEl && dividerEl) infoEl.insertBefore(warning, dividerEl);
+      else infoEl?.appendChild(warning);
     }
 
     clone.querySelectorAll("button").forEach(btn => btn.dataset.index = index);
 
-    const original = Number(item.price_original || item.price || 0);
-    const current = Number(item.price || 0);
-
-    subtotalOriginal += original * item.qty;
-    totalConDescuentoItems += current * item.qty;
+    subtotalOriginal += original * qty;
+    totalConDescuentoItems += current * qty;
 
     container.appendChild(clone);
   });
@@ -525,4 +612,5 @@ renderCart();
 
 document.addEventListener("header:ready", () => {
   syncHeaderCounter();
+  updateHeaderCartTitle(getCart());
 });

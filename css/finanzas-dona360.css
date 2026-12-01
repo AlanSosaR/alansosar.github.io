@@ -2180,6 +2180,178 @@ body.finanzas-page {
     margin-bottom: 4px !important;
   }
 
+  .fin-top-period-controls .hero-segmented,
+  .fin-top-period-controls .hero-periodo-nav {
+    display: none !important;
+  }
+
+  .fin-mobile-date-picker {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+
+  .fin-date-picker-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 2px;
+  }
+
+  .fin-date-month-nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .fin-date-nav-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid #E4EAE6;
+    background: #FFFFFF;
+    color: #512615;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .fin-date-nav-btn .material-symbols-outlined {
+    font-size: 18px;
+  }
+
+  .fin-date-month-label {
+    font-family: 'Poppins', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: #512615;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .fin-date-mode-pills {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    background: #EEF2EF;
+    padding: 3px;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+
+  .fin-date-mode-pills .fin-seg-btn {
+    border: none;
+    background: transparent;
+    color: #6B6B6B;
+    font-family: 'Poppins', sans-serif;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease;
+  }
+
+  .fin-date-mode-pills .fin-seg-btn.active {
+    background: #377b4c;
+    color: #FFFFFF;
+  }
+
+  .fin-date-strip {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding: 2px 2px 8px;
+    scroll-snap-type: x proximity;
+  }
+
+  .fin-date-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .fin-date-card {
+    flex: 0 0 auto;
+    min-width: 60px;
+    height: 64px;
+    padding: 8px 10px;
+    border-radius: 16px;
+    background: #FFFFFF;
+    border: 1px solid #EAEFED;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    scroll-snap-align: center;
+    transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
+  }
+
+  .fin-date-card.is-week {
+    min-width: 72px;
+  }
+
+  .fin-date-card:active {
+    transform: scale(0.96);
+  }
+
+  .fin-date-card-top {
+    font-family: 'Poppins', sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    color: #6B6B6B;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+
+  .fin-date-card-val {
+    font-family: 'Poppins', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: #2B2B2B;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+
+  .fin-date-card.is-week .fin-date-card-val {
+    font-size: 14px;
+  }
+
+  .fin-date-card.is-month .fin-date-card-val {
+    font-size: 15px;
+  }
+
+  .fin-date-card.active {
+    background: #377b4c;
+    border-color: #377b4c;
+    box-shadow: 0 6px 14px rgba(55, 123, 76, 0.28);
+  }
+
+  .fin-date-card.active .fin-date-card-top {
+    color: rgba(255, 255, 255, 0.88);
+  }
+
+  .fin-date-card.active .fin-date-card-val {
+    color: #FFFFFF;
+  }
+
+  .fin-empty {
+    padding: 20px 16px !important;
+  }
+
   .hero-segmented {
     margin-bottom: 0 !important;
   }
@@ -2216,7 +2388,8 @@ body.finanzas-page {
 .fin-desktop-new-btn,
 .fin-export-label,
 .fin-rep-title-desktop,
-.fin-desktop-chart-legend {
+.fin-desktop-chart-legend,
+.fin-mobile-date-picker {
   display: none;
 }
 

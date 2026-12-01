@@ -115,10 +115,17 @@ if (!window.__HEADER_CORE_LOADED__) {
 
     try {
       const cart = JSON.parse(localStorage.getItem("cafecortero_cart")) || [];
-      const total = cart.reduce((a, i) => a + Number(i.qty || 0), 0);
-      label.textContent = `Tienes ${total} ${total === 1 ? "café agregado" : "cafés agregados"} a tu pedido`;
+      const count = Array.isArray(cart) ? cart.length : 0;
+      if (count > 0) {
+        label.textContent = `${count} ${count === 1 ? "producto" : "productos"}`;
+        label.classList.remove("hidden");
+      } else {
+        label.textContent = "";
+        label.classList.add("hidden");
+      }
     } catch {
-      label.textContent = "Tienes 0 cafés agregados a tu pedido";
+      label.textContent = "";
+      label.classList.add("hidden");
     }
   }
 
@@ -225,6 +232,8 @@ if (!window.__HEADER_CORE_LOADED__) {
 
     if ((document.body.classList.contains("page-carrito") && isCartEmpty) || !u) {
       clientSlot.innerHTML = "";
+      document.body.classList.remove("has-attendant-pill");
+      syncDrawerSide();
       return;
     }
 
@@ -233,22 +242,42 @@ if (!window.__HEADER_CORE_LOADED__) {
     const pillLabel = isAdmin ? "Atendido por" : "Cliente";
     const rawName = u.name ? u.name : (isAdmin ? "Barista" : "Cliente");
     const parts = rawName.trim().split(/\s+/);
-    const shortName = parts.length <= 2 
-      ? rawName.trim() 
+    const shortName = parts.length <= 2
+      ? rawName.trim()
       : (parts.length >= 4 ? `${parts[0]} ${parts[2]}` : `${parts[0]} ${parts[1]}`);
 
-    // Limpiar contenido residual para asegurar que solo existe una píldora
+    document.body.classList.add("has-attendant-pill");
     clientSlot.innerHTML = `
-      <div class="pos-selected-client">
+      <button type="button" class="pos-selected-client" aria-label="Abrir menú de perfil" aria-controls="user-drawer">
         <div class="selected-client-header">
-          <img src="${avatarUrl}" alt="${shortName}" class="pos-attendant-avatar" onerror="this.src='/imagenes/barista.png'">
           <div class="pos-attendant-info">
-            <span class="pos-attendant-label">${pillLabel}</span>
-            <span class="pos-attendant-name">${shortName}</span>
+            <span class="pos-attendant-label"></span>
+            <span class="pos-attendant-name-row">
+              <span class="pos-attendant-name"></span>
+              <span class="pos-name-dot" aria-hidden="true"></span>
+            </span>
+          </div>
+          <div class="pos-attendant-avatar-wrap">
+            <img src="${avatarUrl}" alt="" class="pos-attendant-avatar" onerror="this.src='/imagenes/barista.png'">
+            <span class="pos-avatar-online-dot" aria-hidden="true"></span>
           </div>
         </div>
-      </div>
+      </button>
     `;
+
+    const pillBtn = clientSlot.querySelector(".pos-selected-client");
+    const labelEl = clientSlot.querySelector(".pos-attendant-label");
+    const nameEl = clientSlot.querySelector(".pos-attendant-name");
+    const imgEl = clientSlot.querySelector(".pos-attendant-avatar");
+    if (labelEl) labelEl.textContent = pillLabel;
+    if (nameEl) nameEl.textContent = shortName;
+    if (imgEl) imgEl.alt = shortName;
+    pillBtn?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleDrawer(e.currentTarget);
+    });
+
+    syncDrawerSide();
   }
   window.syncAttendantHeader = syncAttendantHeader;
 
@@ -373,12 +402,66 @@ if (!window.__HEADER_CORE_LOADED__) {
     }
   }
 
-  function openDrawer() {
+  function syncDrawerSide(triggerEl) {
+    const drawer = $("user-drawer");
+    if (!drawer) return false;
+
+    let shouldOpenRight = false;
+    if (window.innerWidth >= 769) {
+      let refBtn = null;
+      if (triggerEl && typeof triggerEl.getBoundingClientRect === "function") {
+        const rect = triggerEl.getBoundingClientRect();
+        if (rect.width > 0) refBtn = triggerEl;
+      }
+
+      if (!refBtn) {
+        const pillBtn = document.querySelector("#header-pos-client-slot .pos-selected-client");
+        const userBtn = $("btn-header-user");
+        const menuToggle = $("menu-toggle");
+        const pillRect = pillBtn ? pillBtn.getBoundingClientRect() : null;
+        const userRect = userBtn ? userBtn.getBoundingClientRect() : null;
+        const menuRect = menuToggle ? menuToggle.getBoundingClientRect() : null;
+        if (pillRect && pillRect.width > 0 && (!menuRect || menuRect.width === 0)) {
+          refBtn = pillBtn;
+        } else if (userRect && userRect.width > 0 && (!menuRect || menuRect.width === 0)) {
+          refBtn = userBtn;
+        } else if (menuRect && menuRect.width > 0) {
+          refBtn = menuToggle;
+        } else if (pillRect && pillRect.width > 0) {
+          refBtn = pillBtn;
+        } else if (userRect && userRect.width > 0) {
+          refBtn = userBtn;
+        }
+      }
+
+      if (refBtn) {
+        const rect = refBtn.getBoundingClientRect();
+        if (rect.width > 0 && (rect.left + rect.width / 2) > (window.innerWidth / 2)) {
+          shouldOpenRight = true;
+        }
+      }
+    }
+
+    if (drawer.classList.contains("drawer-right") !== shouldOpenRight) {
+      if (!drawer.classList.contains("open")) {
+        drawer.style.transition = "none";
+        drawer.classList.toggle("drawer-right", shouldOpenRight);
+        void drawer.offsetWidth;
+        drawer.style.transition = "";
+      } else {
+        drawer.classList.toggle("drawer-right", shouldOpenRight);
+      }
+    }
+    return shouldOpenRight;
+  }
+
+  function openDrawer(triggerEl) {
     const drawer = $("user-drawer");
     const scrim = $("user-scrim");
     if (!drawer || !scrim) return;
 
     if (drawer.classList.contains("open")) return;
+    syncDrawerSide(triggerEl);
     drawer.classList.add("open");
     scrim.classList.add("open");
     drawer.setAttribute("aria-hidden", "false");
@@ -402,10 +485,10 @@ if (!window.__HEADER_CORE_LOADED__) {
     document.documentElement.style.overflow = "";
   }
 
-  function toggleDrawer() {
+  function toggleDrawer(triggerEl) {
     const drawer = $("user-drawer");
     if (!drawer) return;
-    drawer.classList.contains("open") ? closeDrawer() : openDrawer();
+    drawer.classList.contains("open") ? closeDrawer() : openDrawer(triggerEl);
   }
 
   /* =====================================================
@@ -417,13 +500,20 @@ if (!window.__HEADER_CORE_LOADED__) {
     if (HEADER_INITIALIZED) return;
     HEADER_INITIALIZED = true;
 
-    $("menu-toggle")?.addEventListener("click", toggleDrawer);
+    $("menu-toggle")?.addEventListener("click", (e) => toggleDrawer(e.currentTarget));
     $("drawer-close-btn")?.addEventListener("click", closeDrawer);
     $("btn-header-user")?.addEventListener("click", e => {
       e.stopPropagation();
-      toggleDrawer();
+      toggleDrawer(e.currentTarget);
     });
     $("user-scrim")?.addEventListener("click", closeDrawer);
+
+    syncDrawerSide();
+    window.addEventListener("resize", () => {
+      if (!$("user-drawer")?.classList.contains("open")) {
+        syncDrawerSide();
+      }
+    });
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && $("user-drawer")?.classList.contains("open")) {

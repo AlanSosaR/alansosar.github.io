@@ -37,7 +37,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
   const $$ = (sel) => document.querySelectorAll(sel);
 
   const els = {
-    segBtns: () => $$(".hero-segmented .fin-seg-btn, .fin-segmented .fin-seg-btn"),
+    segBtns: () => $$(".hero-segmented .fin-seg-btn, .fin-segmented .fin-seg-btn, #mobile-periodo-segmented .fin-seg-btn"),
     periodoLabel: () => $(".fin-periodo-label"),
     periodoLabels: () => $$(".fin-periodo-label"),
     saldoMonto: () => $(".fin-saldo-monto"),
@@ -177,6 +177,156 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     };
   }
 
+  const DIAS_CORTOS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+  const MESES_CORTOS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+  const MESES_LARGOS = [
+    "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+    "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+  ];
+
+  function diffDaysLocal(a, b) {
+    const utcA = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate());
+    const utcB = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate());
+    return Math.round((utcA - utcB) / 86400000);
+  }
+
+  function renderMobileDateStrip() {
+    const strip = document.getElementById("fin-date-strip");
+    const labelEl = document.getElementById("mobile-date-context-label");
+    if (!strip || !labelEl) return;
+
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const cards = [];
+
+    if (periodo === "dia") {
+      const sel = new Date(today.getFullYear(), today.getMonth(), today.getDate() + periodoOffset);
+      const refYear = sel.getFullYear();
+      const refMonth = sel.getMonth();
+      const daysInMonth = new Date(refYear, refMonth + 1, 0).getDate();
+      labelEl.textContent = `${MESES_LARGOS[refMonth]} ${refYear}`;
+
+      for (let dayNum = 1; dayNum <= daysInMonth; dayNum++) {
+        const d = new Date(refYear, refMonth, dayNum);
+        cards.push({
+          offset: diffDaysLocal(d, today),
+          top: DIAS_CORTOS[d.getDay()],
+          val: String(dayNum),
+          extraClass: "",
+        });
+      }
+    } else if (periodo === "semana") {
+      const todayDay = today.getDay();
+      const todayDiff = todayDay === 0 ? 6 : todayDay - 1;
+      const todayMon = new Date(today.getFullYear(), today.getMonth(), today.getDate() - todayDiff);
+      const selMon = new Date(todayMon.getFullYear(), todayMon.getMonth(), todayMon.getDate() + periodoOffset * 7);
+      const selThu = new Date(selMon.getFullYear(), selMon.getMonth(), selMon.getDate() + 3);
+      const refYear = selThu.getFullYear();
+      const refMonth = selThu.getMonth();
+      labelEl.textContent = `${MESES_LARGOS[refMonth]} ${refYear}`;
+
+      const firstOfMonth = new Date(refYear, refMonth, 1);
+      const lastOfMonth = new Date(refYear, refMonth + 1, 0);
+      const firstDay = firstOfMonth.getDay();
+      const firstDiff = firstDay === 0 ? 6 : firstDay - 1;
+      let cursorMon = new Date(refYear, refMonth, 1 - firstDiff);
+
+      while (cursorMon <= lastOfMonth) {
+        const mon = new Date(cursorMon);
+        const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+        const top = mon.getMonth() === sun.getMonth()
+          ? MESES_CORTOS[mon.getMonth()]
+          : `${MESES_CORTOS[mon.getMonth()]}/${MESES_CORTOS[sun.getMonth()]}`;
+        cards.push({
+          offset: Math.round(diffDaysLocal(mon, todayMon) / 7),
+          top,
+          val: `${mon.getDate()}–${sun.getDate()}`,
+          extraClass: "is-week",
+        });
+        cursorMon = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 7);
+      }
+    } else {
+      const selMonth = new Date(today.getFullYear(), today.getMonth() + periodoOffset, 1);
+      const refYear = selMonth.getFullYear();
+      labelEl.textContent = String(refYear);
+
+      for (let m = 0; m < 12; m++) {
+        const offset = (refYear - today.getFullYear()) * 12 + (m - today.getMonth());
+        cards.push({
+          offset,
+          top: String(refYear),
+          val: MESES_CORTOS[m],
+          extraClass: "is-month",
+        });
+      }
+    }
+
+    strip.innerHTML = cards.map((card) => {
+      const isActive = card.offset === periodoOffset;
+      return `
+        <button type="button"
+                class="fin-date-card ${card.extraClass} ${isActive ? "active" : ""}"
+                data-offset="${card.offset}"
+                role="option"
+                aria-selected="${isActive ? "true" : "false"}">
+          <span class="fin-date-card-top">${card.top}</span>
+          <span class="fin-date-card-val">${card.val}</span>
+        </button>`;
+    }).join("");
+
+    strip.querySelectorAll(".fin-date-card").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const nextOffset = Number(btn.dataset.offset);
+        if (!Number.isNaN(nextOffset) && nextOffset !== periodoOffset) {
+          periodoOffset = nextOffset;
+          await cargarDashboard();
+        }
+      });
+    });
+
+    requestAnimationFrame(() => {
+      const activeCard = strip.querySelector(".fin-date-card.active");
+      if (activeCard && strip.clientWidth > 0) {
+        const targetScroll = activeCard.offsetLeft - (strip.clientWidth - activeCard.offsetWidth) / 2;
+        strip.scrollLeft = Math.max(0, targetScroll);
+      }
+    });
+  }
+
+  async function shiftMobileDateBlock(dir) {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+    if (periodo === "dia") {
+      const sel = new Date(today.getFullYear(), today.getMonth(), today.getDate() + periodoOffset);
+      const targetFirst = new Date(sel.getFullYear(), sel.getMonth() + dir, 1);
+      const lastDayTarget = new Date(targetFirst.getFullYear(), targetFirst.getMonth() + 1, 0).getDate();
+      const targetDate = new Date(targetFirst.getFullYear(), targetFirst.getMonth(), Math.min(sel.getDate(), lastDayTarget));
+      periodoOffset = diffDaysLocal(targetDate, today);
+    } else if (periodo === "semana") {
+      const todayDay = today.getDay();
+      const todayDiff = todayDay === 0 ? 6 : todayDay - 1;
+      const todayMon = new Date(today.getFullYear(), today.getMonth(), today.getDate() - todayDiff);
+      const selMon = new Date(todayMon.getFullYear(), todayMon.getMonth(), todayMon.getDate() + periodoOffset * 7);
+      const selThu = new Date(selMon.getFullYear(), selMon.getMonth(), selMon.getDate() + 3);
+      const targetFirst = new Date(selThu.getFullYear(), selThu.getMonth() + dir, 1);
+      const targetYear = targetFirst.getFullYear();
+      const targetMonth = targetFirst.getMonth();
+      const firstDay = targetFirst.getDay();
+      const firstDiff = firstDay === 0 ? 6 : firstDay - 1;
+      let targetMon = new Date(targetYear, targetMonth, 1 - firstDiff);
+      let targetThu = new Date(targetMon.getFullYear(), targetMon.getMonth(), targetMon.getDate() + 3);
+      if (targetThu.getMonth() !== targetMonth || targetThu.getFullYear() !== targetYear) {
+        targetMon = new Date(targetMon.getFullYear(), targetMon.getMonth(), targetMon.getDate() + 7);
+      }
+      periodoOffset = Math.round(diffDaysLocal(targetMon, todayMon) / 7);
+    } else {
+      periodoOffset += dir * 12;
+    }
+
+    await cargarDashboard();
+  }
+
   function agruparPorPeriodo(items, per) {
     const grupos = {};
     items.forEach((item) => {
@@ -283,6 +433,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       if (inp) inp.value = "";
       const rango = getRangoFechas(periodo, periodoOffset);
       els.periodoLabels().forEach((el) => { el.textContent = rango.label; });
+      renderMobileDateStrip();
 
       // Consultas paralelas
       const [periodResult, allResult] = await Promise.all([
@@ -2869,6 +3020,8 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     document.getElementById("rep-periodo-next")?.addEventListener("click", goNextPeriodo);
     document.getElementById("mov-periodo-prev")?.addEventListener("click", goPrevPeriodo);
     document.getElementById("mov-periodo-next")?.addEventListener("click", goNextPeriodo);
+    document.getElementById("mobile-date-prev")?.addEventListener("click", () => shiftMobileDateBlock(-1));
+    document.getElementById("mobile-date-next")?.addEventListener("click", () => shiftMobileDateBlock(1));
 
     // Botón "Ver todo" en Movimientos
     document.getElementById("btn-ver-todo-movs")?.addEventListener("click", (e) => {

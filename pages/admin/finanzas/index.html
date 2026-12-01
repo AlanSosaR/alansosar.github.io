@@ -309,6 +309,27 @@
             <span>Nuevo movimiento</span>
           </button>
         </div>
+
+        <!-- SELECTOR DE FECHA CON TARJETAS HORIZONTALES (MÓVIL) -->
+        <div class="fin-mobile-date-picker" id="fin-mobile-date-picker">
+          <div class="fin-date-picker-head">
+            <div class="fin-date-month-nav">
+              <button type="button" class="fin-date-nav-btn" id="mobile-date-prev" aria-label="Período anterior">
+                <span class="material-symbols-outlined">chevron_left</span>
+              </button>
+              <span class="fin-date-month-label" id="mobile-date-context-label"></span>
+              <button type="button" class="fin-date-nav-btn" id="mobile-date-next" aria-label="Período siguiente">
+                <span class="material-symbols-outlined">chevron_right</span>
+              </button>
+            </div>
+            <div class="fin-date-mode-pills" id="mobile-periodo-segmented">
+              <button type="button" class="fin-seg-btn" data-periodo="dia">Día</button>
+              <button type="button" class="fin-seg-btn active" data-periodo="semana">Semana</button>
+              <button type="button" class="fin-seg-btn" data-periodo="mes">Mes</button>
+            </div>
+          </div>
+          <div class="fin-date-strip" id="fin-date-strip" role="listbox" aria-label="Selector de fecha"></div>
+        </div>
       </section>
 
       <div class="fin-kpi-row">
