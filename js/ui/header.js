@@ -217,66 +217,9 @@ if (!window.__HEADER_CORE_LOADED__) {
 
   function syncAttendantHeader(currentUser) {
     const clientSlot = $("header-pos-client-slot");
-    if (!clientSlot || (!document.body.classList.contains("page-carrito") && !document.body.classList.contains("page-datos-cliente"))) return;
-
-    const u = currentUser !== undefined ? currentUser : getUserCache();
-    let isCartEmpty = document.body.classList.contains("carrito-vacio");
-    if (!isCartEmpty && document.body.classList.contains("page-carrito")) {
-      try {
-        const cart = JSON.parse(localStorage.getItem("cafecortero_cart")) || [];
-        if (!cart.length) isCartEmpty = true;
-      } catch {
-        isCartEmpty = true;
-      }
-    }
-
-    if ((document.body.classList.contains("page-carrito") && isCartEmpty) || !u) {
-      clientSlot.innerHTML = "";
-      document.body.classList.remove("has-attendant-pill");
-      syncDrawerSide();
-      return;
-    }
-
-    const isAdmin = u && (String(u.rol || u.role || "").toLowerCase() === "admin");
-    const avatarUrl = u.photo_url ? u.photo_url : "/imagenes/barista.png";
-    const pillLabel = isAdmin ? "Atendido por" : "Cliente";
-    const rawName = u.name ? u.name : (isAdmin ? "Barista" : "Cliente");
-    const parts = rawName.trim().split(/\s+/);
-    const shortName = parts.length <= 2
-      ? rawName.trim()
-      : (parts.length >= 4 ? `${parts[0]} ${parts[2]}` : `${parts[0]} ${parts[1]}`);
-
-    document.body.classList.add("has-attendant-pill");
-    clientSlot.innerHTML = `
-      <button type="button" class="pos-selected-client" aria-label="Abrir menú de perfil" aria-controls="user-drawer">
-        <div class="selected-client-header">
-          <div class="pos-attendant-info">
-            <span class="pos-attendant-label"></span>
-            <span class="pos-attendant-name-row">
-              <span class="pos-attendant-name"></span>
-              <span class="pos-name-dot" aria-hidden="true"></span>
-            </span>
-          </div>
-          <div class="pos-attendant-avatar-wrap">
-            <img src="${avatarUrl}" alt="" class="pos-attendant-avatar" onerror="this.src='/imagenes/barista.png'">
-            <span class="pos-avatar-online-dot" aria-hidden="true"></span>
-          </div>
-        </div>
-      </button>
-    `;
-
-    const pillBtn = clientSlot.querySelector(".pos-selected-client");
-    const labelEl = clientSlot.querySelector(".pos-attendant-label");
-    const nameEl = clientSlot.querySelector(".pos-attendant-name");
-    const imgEl = clientSlot.querySelector(".pos-attendant-avatar");
-    if (labelEl) labelEl.textContent = pillLabel;
-    if (nameEl) nameEl.textContent = shortName;
-    if (imgEl) imgEl.alt = shortName;
-    pillBtn?.addEventListener("click", (e) => {
-      e.stopPropagation();
-      toggleDrawer(e.currentTarget);
-    });
-
+    if (!clientSlot) return;
+    clientSlot.innerHTML = "";
+    document.body.classList.remove("has-attendant-pill");
     syncDrawerSide();
   }
   window.syncAttendantHeader = syncAttendantHeader;

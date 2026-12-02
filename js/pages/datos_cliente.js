@@ -238,6 +238,28 @@ function getPrimerNombreYApellido(fullName) {
   return `${parts[0]} ${parts[1]}`;
 }
 
+let posModeIndicatorState = {
+  icon: "person_search",
+  label: "Elegir cliente",
+  active: false
+};
+
+function applyHeaderPosModeIndicator() {
+  const headerModeBtn = document.getElementById("header-pos-mode-btn");
+  if (!headerModeBtn) return;
+  const iconEl = headerModeBtn.querySelector(".material-symbols-outlined");
+  const labelEl = headerModeBtn.querySelector(".header-pos-mode-label");
+  if (iconEl) iconEl.textContent = posModeIndicatorState.icon;
+  if (labelEl) labelEl.textContent = posModeIndicatorState.label;
+  headerModeBtn.classList.toggle("has-selection", Boolean(posModeIndicatorState.active));
+  headerModeBtn.title = posModeIndicatorState.label;
+}
+
+function setHeaderPosModeIndicator({ icon = "person_search", label = "Elegir cliente", active = false } = {}) {
+  posModeIndicatorState = { icon, label, active };
+  applyHeaderPosModeIndicator();
+}
+
 function movePosElementsToHeader() {
   const header = document.getElementById("main-header") || document.querySelector("header.header-fixed");
 
@@ -248,32 +270,22 @@ function movePosElementsToHeader() {
     posHeaderSlot.appendChild(posHeader);
   }
 
-  // Píldora "Atendido por" en el header derecho (igual que en carrito)
   const posClientSlot = document.getElementById("header-pos-client-slot");
   if (posClientSlot) {
-    posClientSlot.style.display = "flex";
-    const u = (typeof userCache !== "undefined" && userCache) ? userCache : JSON.parse(localStorage.getItem("cortero_user") || "null");
-    const isAdmin = u && (String(u.rol || u.role || "").toLowerCase() === "admin");
-    const avatarUrl = (u && u.photo_url) ? u.photo_url : "/imagenes/barista.png";
-    const pillLabel = isAdmin ? "Atendido por" : "Cliente";
-    const rawName = (u && u.name) ? u.name : (isAdmin ? "Barista" : "Cliente");
-    const parts = rawName.trim().split(/\s+/);
-    const shortName = parts.length <= 2 
-      ? rawName.trim() 
-      : (parts.length >= 4 ? `${parts[0]} ${parts[2]}` : `${parts[0]} ${parts[1]}`);
-
-    posClientSlot.innerHTML = `
-      <div class="pos-selected-client">
-        <div class="selected-client-header">
-          <img src="${avatarUrl}" alt="${shortName}" class="pos-attendant-avatar" onerror="this.src='/imagenes/barista.png'">
-          <div class="pos-attendant-info">
-            <span class="pos-attendant-label">${pillLabel}</span>
-            <span class="pos-attendant-name">${shortName}</span>
-          </div>
-        </div>
-      </div>
-    `;
+    posClientSlot.innerHTML = "";
+    posClientSlot.style.display = "none";
   }
+
+  const headerModeBtn = document.getElementById("header-pos-mode-btn");
+  if (headerModeBtn && !headerModeBtn.dataset.bound) {
+    headerModeBtn.dataset.bound = "1";
+    headerModeBtn.addEventListener("click", () => {
+      if (typeof window.__openPosModeSheet === "function") {
+        window.__openPosModeSheet();
+      }
+    });
+  }
+  applyHeaderPosModeIndicator();
 }
 
 function initAdminPOS() {
@@ -302,6 +314,11 @@ function initAdminPOS() {
   const btnNuevo = document.getElementById("pos-btn-nuevo");
   const btnExistente = document.getElementById("pos-btn-existente");
   const btnRapida = document.getElementById("pos-btn-rapida");
+  const modeSheet = document.getElementById("pos-client-mode-sheet");
+  const sheetBtnRapida = document.getElementById("pos-sheet-btn-rapida");
+  const sheetBtnNuevo = document.getElementById("pos-sheet-btn-nuevo");
+  const sheetBtnExistente = document.getElementById("pos-sheet-btn-existente");
+  const modeSheetCloseBtn = document.getElementById("pos-mode-sheet-close-btn");
   const createBtn = document.getElementById("pos-create-client-btn");
   const createBtnOriginal = document.getElementById("pos-create-client-btn-original");
 
@@ -309,6 +326,13 @@ function initAdminPOS() {
   try { localStorage.removeItem("pos_local_clients"); } catch (_) {}
 
   const isMobile = () => window.innerWidth <= 768;
+
+  const isClientRapida = (client) => Boolean(
+    client && (
+      client.mode === "rapida" ||
+      (!client.mode && String(client.name || "").toLowerCase().includes("(venta"))
+    )
+  );
 
   function openNewClientBottomSheet() {
     closeExistingClientBottomSheet(false);
@@ -341,10 +365,13 @@ function initAdminPOS() {
     }, 300);
 
     if (restorePrevious && isMobile()) {
-      if (selectedClient && !selectedClient.name?.includes("Venta rápida") && !selectedClient.name?.includes("Venta rapida")) {
+      const isRapida = isClientRapida(selectedClient);
+      if (selectedClient && !isRapida) {
         activarModoExistente({ openSheet: false });
-      } else {
+      } else if (isRapida) {
         activarModoRapida();
+      } else {
+        clearPosSelection();
       }
     }
   }
@@ -385,44 +412,114 @@ function initAdminPOS() {
       }
     }, 280);
 
+    const isRapida = isClientRapida(selectedClient);
     const hasRealClient = Boolean(
       selectedClient &&
       selectedClient.name &&
-      !selectedClient.name.toLowerCase().includes("venta")
+      !isRapida
     );
     if (restoreIfEmpty && !hasRealClient) {
-      activarModoRapida();
+      if (isRapida) {
+        activarModoRapida();
+      } else {
+        clearPosSelection();
+      }
     }
+  }
+
+  function openPosModeSheet() {
+    if (!modeSheet) return;
+    closeNewClientBottomSheet(false);
+    closeExistingClientBottomSheet(false);
+    const backdrop = document.getElementById("pos-sheet-backdrop");
+    if (backdrop) backdrop.classList.add("active");
+    modeSheet.classList.remove("hidden");
+    requestAnimationFrame(() => {
+      modeSheet.classList.add("sheet-open");
+    });
+    document.body.style.overflow = "hidden";
+  }
+
+  function closePosModeSheet() {
+    if (!modeSheet) return;
+    modeSheet.classList.remove("sheet-open");
+    const backdrop = document.getElementById("pos-sheet-backdrop");
+    if (backdrop && !newForm.classList.contains("sheet-open") && !searchSection.classList.contains("sheet-open")) {
+      backdrop.classList.remove("active");
+    }
+    if (!newForm.classList.contains("sheet-open") && !searchSection.classList.contains("sheet-open")) {
+      document.body.style.overflow = "";
+    }
+    setTimeout(() => {
+      if (!modeSheet.classList.contains("sheet-open")) {
+        modeSheet.classList.add("hidden");
+      }
+    }, 280);
+  }
+
+  window.__openPosModeSheet = openPosModeSheet;
+
+  function syncModeSheetActive(mode) {
+    if (sheetBtnRapida) sheetBtnRapida.classList.toggle("active", mode === "rapida");
+    if (sheetBtnNuevo) sheetBtnNuevo.classList.toggle("active", mode === "nuevo");
+    if (sheetBtnExistente) sheetBtnExistente.classList.toggle("active", mode === "existente");
   }
 
   function updateBtnExistenteLabel(clientName) {
-    if (!btnExistente) return;
-    const icon = btnExistente.querySelector(".material-symbols-outlined");
-    const labelSpan = btnExistente.querySelector("span:last-child");
-    if (clientName) {
-      if (icon) icon.textContent = "person";
-      if (labelSpan) labelSpan.textContent = clientName;
-      btnExistente.title = clientName;
-    } else {
-      if (icon) icon.textContent = "person_search";
-      if (labelSpan) labelSpan.textContent = "Cliente existente";
-      btnExistente.title = "Cliente existente";
-    }
+    const targets = [btnExistente, sheetBtnExistente].filter(Boolean);
+    targets.forEach((el) => {
+      const icon = el.querySelector(".material-symbols-outlined");
+      const labelSpan = el.querySelector("span:last-child");
+      if (clientName) {
+        if (icon) icon.textContent = "person";
+        if (labelSpan) labelSpan.textContent = clientName;
+        el.title = clientName;
+      } else {
+        if (icon) icon.textContent = "person_search";
+        if (labelSpan) labelSpan.textContent = "Cliente existente";
+        el.title = "Cliente existente";
+      }
+    });
+  }
+
+  function clearPosSelection() {
+    selectedClient = null;
+    try { sessionStorage.removeItem("pos_client"); } catch (_) {}
+    btnRapida.classList.remove("active");
+    btnNuevo.classList.remove("active");
+    btnExistente.classList.remove("active");
+    syncModeSheetActive(null);
+    updateBtnExistenteLabel(null);
+    setHeaderPosModeIndicator({ icon: "person_search", label: "Elegir cliente", active: false });
+    newForm.classList.add("hidden");
+    if (selectedEl) selectedEl.classList.add("hidden");
+    createBtn.classList.add("hidden");
+    if (createBtnOriginal) createBtnOriginal.classList.add("hidden");
+    continuarBtn.classList.remove("hidden");
+    continuarBtn.disabled = true;
+    stepConfirmar.classList.add("hidden");
   }
 
   function activarModoNuevo() {
+    closePosModeSheet();
     closeExistingClientBottomSheet(false);
     btnNuevo.classList.add("active");
     btnExistente.classList.remove("active");
     btnRapida.classList.remove("active");
+    syncModeSheetActive("nuevo");
     updateBtnExistenteLabel(null);
-    try { sessionStorage.removeItem("pos_client"); } catch (_) {}
     searchSection.classList.add("hidden");
     newForm.classList.remove("hidden");
     createBtn.classList.remove("hidden");
     if (createBtnOriginal) createBtnOriginal.classList.remove("hidden");
     if (selectedEl) selectedEl.classList.add("hidden");
-    continuarBtn.classList.add("hidden");
+    if (!isMobile()) {
+      selectedClient = null;
+      try { sessionStorage.removeItem("pos_client"); } catch (_) {}
+      setHeaderPosModeIndicator({ icon: "person_add", label: "Cliente nuevo", active: false });
+      continuarBtn.classList.remove("hidden");
+      continuarBtn.disabled = true;
+    }
     stepConfirmar.classList.add("hidden");
 
     if (isMobile()) {
@@ -431,22 +528,31 @@ function initAdminPOS() {
   }
 
   function activarModoExistente({ openSheet = true } = {}) {
+    closePosModeSheet();
     closeNewClientBottomSheet(false);
     btnExistente.classList.add("active");
     btnNuevo.classList.remove("active");
     btnRapida.classList.remove("active");
+    syncModeSheetActive("existente");
     newForm.classList.add("hidden");
     createBtn.classList.add("hidden");
     if (createBtnOriginal) createBtnOriginal.classList.add("hidden");
 
-    const hasRealClient = Boolean(selectedClient && !selectedClient.name?.toLowerCase().includes("venta"));
+    const hasRealClient = Boolean(selectedClient && !isClientRapida(selectedClient));
     if (hasRealClient) {
       if (selectedEl) selectedEl.classList.remove("hidden");
       continuarBtn.classList.remove("hidden");
+      continuarBtn.disabled = false;
       updateBtnExistenteLabel(selectedClient.name);
+      setHeaderPosModeIndicator({
+        icon: "person_search",
+        label: getPrimerNombreYApellido(selectedClient.name),
+        active: true
+      });
     } else {
       if (selectedEl) selectedEl.classList.add("hidden");
-      continuarBtn.classList.add("hidden");
+      continuarBtn.classList.remove("hidden");
+      continuarBtn.disabled = true;
       updateBtnExistenteLabel(null);
     }
 
@@ -456,26 +562,40 @@ function initAdminPOS() {
   }
 
   function activarModoRapida() {
+    closePosModeSheet();
     closeNewClientBottomSheet(false);
     closeExistingClientBottomSheet(false);
     btnRapida.classList.add("active");
     btnNuevo.classList.remove("active");
     btnExistente.classList.remove("active");
+    syncModeSheetActive("rapida");
     updateBtnExistenteLabel(null);
     newForm.classList.add("hidden");
     if (selectedEl) selectedEl.classList.add("hidden");
     createBtn.classList.add("hidden");
     if (createBtnOriginal) createBtnOriginal.classList.add("hidden");
     const admin = JSON.parse(localStorage.getItem("cortero_user") || "{}");
-    selectedClient = { id: admin.id, name: `${admin.name || "Mostrador"} (Venta rápida)`, phone: null, email: null };
+    const adminFullName = admin.name || "Mostrador";
+    selectedClient = { id: admin.id, name: `${adminFullName} (Venta rápida)`, phone: null, email: null, mode: "rapida" };
     try { sessionStorage.setItem("pos_client", JSON.stringify(selectedClient)); } catch (_) {}
+    setHeaderPosModeIndicator({
+      icon: "bolt",
+      label: getPrimerNombreYApellido(adminFullName),
+      active: true
+    });
     continuarBtn.classList.remove("hidden");
+    continuarBtn.disabled = false;
     stepConfirmar.classList.add("hidden");
   }
 
   btnRapida.onclick = activarModoRapida;
   btnNuevo.onclick = activarModoNuevo;
   btnExistente.onclick = () => activarModoExistente({ openSheet: true });
+
+  if (sheetBtnRapida) sheetBtnRapida.addEventListener("click", activarModoRapida);
+  if (sheetBtnNuevo) sheetBtnNuevo.addEventListener("click", activarModoNuevo);
+  if (sheetBtnExistente) sheetBtnExistente.addEventListener("click", () => activarModoExistente({ openSheet: true }));
+  if (modeSheetCloseBtn) modeSheetCloseBtn.addEventListener("click", closePosModeSheet);
 
   // Listeners para Bottom Sheets en POS
   const closeBtn = document.getElementById("pos-sheet-close-btn");
@@ -491,6 +611,7 @@ function initAdminPOS() {
   const sheetBackdrop = document.getElementById("pos-sheet-backdrop");
   if (sheetBackdrop) {
     sheetBackdrop.addEventListener("click", () => {
+      if (modeSheet && modeSheet.classList.contains("sheet-open")) closePosModeSheet();
       if (newForm.classList.contains("sheet-open")) closeNewClientBottomSheet(true);
       if (searchSection.classList.contains("sheet-open")) closeExistingClientBottomSheet(true);
     });
@@ -498,6 +619,7 @@ function initAdminPOS() {
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      if (modeSheet && modeSheet.classList.contains("sheet-open")) closePosModeSheet();
       if (newForm.classList.contains("sheet-open")) closeNewClientBottomSheet(true);
       if (searchSection.classList.contains("sheet-open")) closeExistingClientBottomSheet(true);
     }
@@ -603,22 +725,19 @@ function initAdminPOS() {
 
   let hadPreselectedClient = Boolean(preselectedClient && preselectedClient.name);
 
-  if (savedPosClient && savedPosClient.name && !savedPosClient.name.toLowerCase().includes("venta")) {
+  if (savedPosClient && savedPosClient.name && !isClientRapida(savedPosClient)) {
     seleccionarCliente(savedPosClient);
-  } else {
-    updateBtnExistenteLabel(null);
+  } else if (savedPosClient && savedPosClient.name && isClientRapida(savedPosClient)) {
     activarModoRapida();
+  } else {
+    clearPosSelection();
   }
 
   window.addEventListener("pageshow", (event) => {
     const p = new URLSearchParams(window.location.search);
     const fromRec = p.get("from") === "recibo" || p.get("from") === "clientes" || (document.referrer && (document.referrer.includes("recibo.html") || document.referrer.includes("recibo")));
     if (event.persisted && !fromRec && !hadPreselectedClient && !sessionStorage.getItem("pos_preselected_client")) {
-      try {
-        sessionStorage.removeItem("pos_client");
-      } catch (_) {}
-      updateBtnExistenteLabel(null);
-      activarModoRapida();
+      clearPosSelection();
     }
   });
 
@@ -713,13 +832,14 @@ function initAdminPOS() {
   }
 
   function seleccionarCliente(user) {
-    selectedClient = user;
+    selectedClient = { ...user, mode: user.mode || "existente" };
     try {
       sessionStorage.setItem("pos_client", JSON.stringify({
         id: user.id,
         name: user.name,
         phone: user.phone,
-        email: user.email
+        email: user.email,
+        mode: user.mode || "existente"
       }));
     } catch (_) {}
     closeExistingClientBottomSheet(false);
@@ -732,8 +852,14 @@ function initAdminPOS() {
     btnExistente.classList.add("active");
     btnNuevo.classList.remove("active");
     btnRapida.classList.remove("active");
+    syncModeSheetActive("existente");
 
     const clientShortName = getPrimerNombreYApellido(user.name || "Cliente");
+    setHeaderPosModeIndicator({
+      icon: "person_search",
+      label: clientShortName,
+      active: true
+    });
     if (selectedEl) selectedEl.classList.remove("hidden");
     const headerEl = document.getElementById("pos-selected-header");
     if (headerEl) {
@@ -750,18 +876,12 @@ function initAdminPOS() {
     const changeBtn = document.getElementById("pos-change-client-btn");
     if (changeBtn) changeBtn.classList.remove("hidden");
     continuarBtn.classList.remove("hidden");
+    continuarBtn.disabled = false;
   }
 
   const posChangeBtn = document.getElementById("pos-change-client-btn");
   if (posChangeBtn) posChangeBtn.onclick = () => {
-    selectedClient = null;
-    try { sessionStorage.removeItem("pos_client"); } catch (_) {}
-    updateBtnExistenteLabel(null);
-    selectedEl.classList.add("hidden");
-    continuarBtn.classList.add("hidden");
-    stepConfirmar.classList.add("hidden");
-    createBtn.classList.add("hidden");
-    if (createBtnOriginal) createBtnOriginal.classList.add("hidden");
+    clearPosSelection();
     activarModoExistente();
   };
 
@@ -811,12 +931,21 @@ function initAdminPOS() {
     }
 
     // Preparar sesión para el recibo
-    sessionStorage.setItem("pos_client", JSON.stringify({
+    selectedClient = {
       id: clienteGuardado.id,
       name: clienteGuardado.name,
       phone: clienteGuardado.phone,
-      email: clienteGuardado.email
-    }));
+      email: clienteGuardado.email,
+      mode: "nuevo"
+    };
+    sessionStorage.setItem("pos_client", JSON.stringify(selectedClient));
+    setHeaderPosModeIndicator({
+      icon: "person_add",
+      label: getPrimerNombreYApellido(clienteGuardado.name || "Cliente"),
+      active: true
+    });
+    continuarBtn.classList.remove("hidden");
+    continuarBtn.disabled = false;
 
     showSnack("Cliente creado correctamente", "success");
     setTimeout(() => {
@@ -829,11 +958,17 @@ function initAdminPOS() {
 
   // Continuar → guardar cliente y redirigir a recibo.html
   continuarBtn.onclick = () => {
+    if (!selectedClient) {
+      showSnack("Selecciona un cliente o Venta rápida primero");
+      if (isMobile()) openPosModeSheet();
+      return;
+    }
     sessionStorage.setItem("pos_client", JSON.stringify({
       id: selectedClient.id,
       name: selectedClient.name,
       phone: selectedClient.phone,
-      email: selectedClient.email
+      email: selectedClient.email,
+      mode: selectedClient.mode || (String(selectedClient.name || "").toLowerCase().includes("venta") ? "rapida" : "existente")
     }));
     window.location.href = "/pages/shop/recibo.html";
   };

@@ -1013,9 +1013,6 @@ function mostrarExito({ order, orderNumber, isPOS, isVentaRapida, orderUserId, c
   await cargarResumen();
   renderCarrito();
 
-  if (window.POS_CLIENT) {
-    metodoPago.value = "cash";
-  }
   validarBoton();
 
   metodoPago.onchange = actualizarPago;

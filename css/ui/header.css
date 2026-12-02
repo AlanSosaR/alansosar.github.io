@@ -160,6 +160,26 @@ header.header-fixed.navbar-transparent,
     display: none !important;
   }
 
+  /* CARRITO, DATOS CLIENTE y RECIBO MÓVIL: mostrar solo el avatar circular en la esquina derecha */
+  body.page-carrito.logged .header-auth-group,
+  body.page-carrito.logged .header-avatar-button,
+  body.page-carrito.logged #btn-header-user,
+  body.page-datos-cliente.logged .header-auth-group,
+  body.page-datos-cliente.logged .header-avatar-button,
+  body.page-datos-cliente.logged #btn-header-user,
+  body.page-recibo.logged .header-auth-group,
+  body.page-recibo.logged .header-avatar-button,
+  body.page-recibo.logged #btn-header-user {
+    display: inline-flex !important;
+  }
+
+  body.page-carrito.logged #btn-header-user,
+  body.page-datos-cliente.logged #btn-header-user,
+  body.page-recibo.logged #btn-header-user {
+    width: 40px !important;
+    height: 40px !important;
+  }
+
   /* VISTA HOME: Ocultar Logo en Móvil */
   body:not([class*="page-"]) .header-logo-link {
     display: none !important;
@@ -402,8 +422,8 @@ body.page-carrito .header-cart-title .cart-count-pill {
   align-items: center;
   padding: 3px 10px;
   border-radius: 999px;
-  background: rgba(141, 110, 99, 0.14);
-  color: #512615;
+  background: rgba(55, 123, 76, 0.12);
+  color: #377b4c;
   font-family: "Poppins", sans-serif;
   font-size: 12px;
   font-weight: 600;
@@ -429,6 +449,12 @@ body.page-carrito .header-cart-title .cart-title-tagline {
     margin: 0 8px 0 10px;
   }
 
+  body.page-carrito .header-cart-title .cart-title-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+
   body.page-carrito .header-cart-title .cart-title-text {
     font-size: 16px;
   }
@@ -439,8 +465,7 @@ body.page-carrito .header-cart-title .cart-title-tagline {
   }
 
   body.page-carrito .header-cart-title .cart-title-tagline {
-    font-size: 11px;
-    max-width: 100%;
+    display: none;
   }
 }
 
@@ -492,6 +517,66 @@ body.page-datos-cliente .header-logo-link {
 body.page-datos-cliente .unipro-card > .back-btn-alt,
 body.page-datos-cliente .mobile-back-summary {
   display: none !important;
+}
+
+/* Botón Paso 2: Cliente POS en header (solo visible en móvil POS) */
+.header-pos-mode-btn {
+  display: none;
+}
+
+@media (max-width: 1050px) {
+  body.page-datos-cliente.is-pos .header-auth-group,
+  body.page-datos-cliente.is-pos .header-avatar-button,
+  body.page-datos-cliente.is-pos #btn-header-user {
+    display: none !important;
+  }
+
+  body.page-datos-cliente.is-pos .header-pos-mode-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    height: 38px !important;
+    max-width: 190px !important;
+    border-radius: 999px !important;
+    background: #FFFFFF !important;
+    border: 1.5px solid #D5DFD8 !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05) !important;
+    color: #2B2B2B !important;
+    padding: 0 12px 0 10px !important;
+    font-family: var(--font-main, 'Poppins', sans-serif) !important;
+    font-size: 0.84rem !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+    flex-shrink: 0 !important;
+    transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease !important;
+  }
+
+  body.page-datos-cliente.is-pos .header-pos-mode-btn.has-selection {
+    background: rgba(55, 123, 76, 0.1) !important;
+    border-color: #377b4c !important;
+    color: #2B2B2B !important;
+  }
+
+  body.page-datos-cliente.is-pos .header-pos-mode-btn:hover {
+    background: #F5F7F6 !important;
+  }
+
+  body.page-datos-cliente.is-pos .header-pos-mode-btn:active {
+    transform: scale(0.95);
+  }
+
+  body.page-datos-cliente.is-pos .header-pos-mode-btn .material-symbols-outlined {
+    font-size: 20px !important;
+    color: #377b4c !important;
+    flex-shrink: 0 !important;
+  }
+
+  body.page-datos-cliente.is-pos .header-pos-mode-btn .header-pos-mode-label {
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
 }
 
 /* Slots de POS en Header */
@@ -622,17 +707,6 @@ body.page-datos-cliente .header-right-stitch {
   border: 2px solid rgba(55, 123, 76, 0.22) !important;
 }
 
-.header-pos-client-slot .pos-avatar-online-dot {
-  position: absolute !important;
-  right: 0 !important;
-  bottom: 0 !important;
-  width: 9px !important;
-  height: 9px !important;
-  border-radius: 50% !important;
-  background: #377b4c !important;
-  border: 2px solid #FFFFFF !important;
-}
-
 .header-pos-client-slot .pos-client-avatar-badge {
   width: 32px !important;
   height: 32px !important;
@@ -670,12 +744,6 @@ body.page-datos-cliente .header-right-stitch {
   margin-bottom: 2px !important;
 }
 
-.header-pos-client-slot .pos-attendant-name-row {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-}
-
 .header-pos-client-slot .pos-attendant-name {
   font-family: "Poppins", sans-serif !important;
   font-size: 13.5px !important;
@@ -686,14 +754,6 @@ body.page-datos-cliente .header-right-stitch {
   overflow: hidden !important;
   text-overflow: ellipsis !important;
   max-width: 140px !important;
-}
-
-.header-pos-client-slot .pos-name-dot {
-  width: 7px !important;
-  height: 7px !important;
-  border-radius: 50% !important;
-  background: #377b4c !important;
-  flex-shrink: 0 !important;
 }
 
 .header-pos-client-slot .pos-client-info {
@@ -777,11 +837,6 @@ body.page-datos-cliente .header-right-stitch {
     width: 30px !important;
     height: 30px !important;
     min-width: 30px !important;
-  }
-
-  .header-pos-client-slot .pos-avatar-online-dot {
-    width: 8px !important;
-    height: 8px !important;
   }
 
   .header-pos-client-slot .pos-attendant-label {
@@ -990,7 +1045,7 @@ body[class*="page-admin-"] .header-right-new {
   align-items: center;
   justify-content: center;
 
-  background: #f0f0f0;
+  background: transparent;
   border: none;
   padding: 0 !important;
   cursor: pointer;
@@ -1025,7 +1080,7 @@ body[class*="page-admin-"] .header-right-new {
   object-fit: cover !important;
   /* 🔑 forzar el llenado */
   object-position: center;
-  transform: scale(0.85);
+  transform: none;
 
   border-radius: 50% !important;
   display: block;
@@ -1485,7 +1540,7 @@ body.page-datos-cliente #login-desktop {
   border-radius: 50% !important;
   overflow: hidden !important;
 
-  background: #f0f0f0;
+  background: transparent;
   border: none;
   padding: 0 !important;
 
@@ -1870,11 +1925,14 @@ body.page-carrito.no-user #login-desktop {
 
 /* Logueado → mostrar avatar */
 body.page-carrito.logged #btn-header-user,
-body.page-carrito.logged .header-avatar-button {
+body.page-carrito.logged .header-avatar-button,
+body.page-datos-cliente.logged #btn-header-user,
+body.page-datos-cliente.logged .header-avatar-button {
   display: inline-flex !important;
 }
 
-body.page-carrito.logged #login-desktop {
+body.page-carrito.logged #login-desktop,
+body.page-datos-cliente.logged #login-desktop {
   display: none !important;
 }
 
@@ -2263,9 +2321,47 @@ body.page-recibo .header-right-stitch {
   gap: 10px !important;
 }
 
-/* Mostrar atendido por en recibo */
+/* Ocultar píldora ATENDIDO POR en recibo: solo mostrar avatar o píldora POS */
 body.page-recibo #header-pos-client-slot {
-  display: flex !important;
+  display: none !important;
+}
+
+body.page-recibo.is-pos .header-auth-group,
+body.page-recibo.is-pos .header-avatar-button,
+body.page-recibo.is-pos #btn-header-user {
+  display: none !important;
+}
+
+body.page-recibo.is-pos .header-pos-mode-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  height: 38px !important;
+  max-width: 210px !important;
+  border-radius: 999px !important;
+  background: rgba(55, 123, 76, 0.1) !important;
+  border: 1.5px solid #377b4c !important;
+  color: #2B2B2B !important;
+  padding: 0 12px 0 10px !important;
+  font-family: var(--font-main, 'Poppins', sans-serif) !important;
+  font-size: 0.84rem !important;
+  font-weight: 600 !important;
+  pointer-events: none !important;
+  cursor: default !important;
+  flex-shrink: 0 !important;
+}
+
+body.page-recibo.is-pos .header-pos-mode-btn .material-symbols-outlined {
+  font-size: 20px !important;
+  color: #377b4c !important;
+  flex-shrink: 0 !important;
+}
+
+body.page-recibo.is-pos .header-pos-mode-btn .header-pos-mode-label {
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
 }
 
 @media (max-width: 768px) {

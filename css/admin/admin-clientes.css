@@ -1599,18 +1599,72 @@ body.page-admin-users .admin-footer {
 
 /* SNACKBAR DE ACCIÓN (CONFIRMAR) */
 .confirm-snack {
-    position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
-    background: #191C1C; color: white; padding: 12px 24px; border-radius: 16px;
-    display: flex; align-items: center; gap: 24px; z-index: 6000;
-    box-shadow: 0 10px 40px rgba(0,0,0,0.4);
-    opacity: 0; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translate(-50%, 16px);
+    background: #191C1C;
+    color: white;
+    padding: 14px 20px;
+    border-radius: 16px;
+    width: max-content;
+    max-width: min(560px, calc(100vw - 32px));
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    z-index: 99999;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.2, 0, 0, 1);
 }
-.confirm-snack.active { opacity: 1; bottom: 40px; }
-.confirm-content { display: flex; align-items: center; gap: 24px; width: 100%; white-space: nowrap; }
-.confirm-actions { display: flex; gap: 8px; }
+.confirm-snack.active {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(-50%, 0);
+}
+.confirm-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    width: 100%;
+    white-space: normal;
+}
+#confirm-text {
+    font-size: 14px;
+    line-height: 1.4;
+    word-break: break-word;
+}
+.confirm-actions {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+}
 .btn-snack-ghost { background: transparent; border: none; color: #9E9E9E; font-weight: 700; padding: 8px 16px; cursor: pointer; border-radius: 8px; }
 .btn-snack-ghost:hover { background: rgba(255,255,255,0.1); }
 .btn-snack-primary { background: var(--principal); color: white; border: none; font-weight: 700; padding: 8px 16px; cursor: pointer; border-radius: 8px; }
+
+@media (max-width: 768px) {
+    .confirm-snack {
+        width: calc(100vw - 24px);
+        max-width: 440px;
+        bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+        padding: 14px 16px;
+    }
+    .confirm-content {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+    #confirm-text {
+        font-size: 13.5px;
+    }
+    .confirm-actions {
+        justify-content: flex-end;
+        width: 100%;
+    }
+}
 
 /* Animación de Carga */
 @keyframes rotar {

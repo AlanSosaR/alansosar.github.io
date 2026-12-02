@@ -120,7 +120,7 @@
                   <span class="material-symbols-outlined">account_balance</span>
                   <span>Depósito bancario</span>
                 </button>
-                <button class="pago-chip active" data-value="cash" type="button">
+                <button class="pago-chip" data-value="cash" type="button">
                   <span class="material-symbols-outlined">payments</span>
                   <span>Pago en efectivo</span>
                 </button>
@@ -152,7 +152,7 @@
             </div>
 
             <!-- EFECTIVO -->
-            <div id="pago-efectivo" class="pago-bloque" style="margin-top:14px;">
+            <div id="pago-efectivo" class="pago-bloque hidden" style="margin-top:14px;">
               <div class="deposito-box">
                 <p class="deposito-desc" style="margin:0;font-weight:500;color:var(--espresso);">
                   <span class="material-symbols-outlined" style="vertical-align:middle;font-size:18px;color:var(--primary);margin-right:4px;">payments</span>
@@ -212,8 +212,42 @@
     window.IS_READ_ONLY = Boolean(window.ORDER_ID);
     try {
       const pos = sessionStorage.getItem("pos_client");
-      if (pos) window.POS_CLIENT = JSON.parse(pos);
+      if (pos) {
+        window.POS_CLIENT = JSON.parse(pos);
+        document.body.classList.add("is-pos");
+      }
     } catch {}
+
+    (function initReciboPosHeaderPill() {
+      if (!window.POS_CLIENT) return;
+      function shortName(fullName) {
+        const parts = String(fullName || "").trim().split(/\s+/).filter(Boolean);
+        if (parts.length <= 1) return parts[0] || "Cliente";
+        if (parts.length === 2) return parts.join(" ");
+        if (parts.length === 3) return `${parts[0]} ${parts[1]}`;
+        return `${parts[0]} ${parts[2]}`;
+      }
+      function syncPill() {
+        const btn = document.getElementById("header-pos-mode-btn");
+        if (!btn) return;
+        const pos = window.POS_CLIENT || {};
+        const isRapida = pos.mode === "rapida" || String(pos.name || "").toLowerCase().includes("venta");
+        const icon = isRapida ? "bolt" : (pos.mode === "nuevo" ? "person_add" : "person_search");
+        const cleanName = isRapida
+          ? (String(pos.name || "").replace(/\s*\(venta r[aá]pida\)\s*/i, "").trim() || "Mostrador")
+          : (pos.name || "Cliente");
+        const iconEl = btn.querySelector(".material-symbols-outlined");
+        const labelEl = btn.querySelector(".header-pos-mode-label");
+        if (iconEl) iconEl.textContent = icon;
+        if (labelEl) labelEl.textContent = shortName(cleanName);
+        btn.classList.add("has-selection");
+        btn.title = cleanName;
+      }
+      document.addEventListener("header:ready", syncPill);
+      document.addEventListener("DOMContentLoaded", syncPill);
+      setTimeout(syncPill, 150);
+      setTimeout(syncPill, 500);
+    })();
   </script>
 
   <script src="/js/pages/recibo.core.js?v=6"></script>
@@ -254,10 +288,6 @@
           selectPayment(chip.dataset.value);
         });
       });
-
-      if (window.POS_CLIENT) {
-        selectPayment("cash");
-      }
 
       window.selectMetodoPago = selectPayment;
     });
