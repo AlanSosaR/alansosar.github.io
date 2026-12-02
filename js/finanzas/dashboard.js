@@ -2468,12 +2468,16 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     if (deleteBtn) {
       deleteBtn.onclick = async () => {
         closeMovementBottomSheet();
-        if (!await showConfirmSnackbar("¿Eliminar este movimiento?")) return;
-        const { error } = await sb.from("finanzas_movimientos").delete().eq("id", item.id);
+        const confirmMsg = item.order_id
+          ? "¿Eliminar este movimiento y su pedido asociado de todo el sistema?"
+          : "¿Eliminar este movimiento?";
+        if (!await showConfirmSnackbar(confirmMsg)) return;
+        const { error } = await sb.rpc("delete_finanzas_movement_cascade", { p_movement_id: item.id });
         if (!error) {
-          showSnackbar("Movimiento eliminado");
+          showSnackbar(item.order_id ? "Movimiento y pedido eliminados" : "Movimiento eliminado");
           window.dispatchEvent(new CustomEvent("fin:refresh"));
         } else {
+          console.error("Error al eliminar en cascada:", error);
           showSnackbar("Error al eliminar");
         }
       };

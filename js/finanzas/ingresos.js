@@ -386,13 +386,17 @@ console.log("📈 finanzas/ingresos.js — INIT");
     });
 
     btns[1].addEventListener("click", async () => {
-      if (!await showConfirmSnackbar("¿Eliminar este ingreso?")) return;
-      const { error } = await sb.from("finanzas_movimientos").delete().eq("id", item.id);
+      const confirmMsg = item.order_id
+        ? "¿Eliminar este ingreso y su pedido asociado de todo el sistema?"
+        : "¿Eliminar este ingreso?";
+      if (!await showConfirmSnackbar(confirmMsg)) return;
+      const { error } = await sb.rpc("delete_finanzas_movement_cascade", { p_movement_id: item.id });
       if (!error) {
         el.remove();
         div.remove();
-        showSnackbar("Ingreso eliminado");
+        showSnackbar(item.order_id ? "Ingreso y pedido eliminados" : "Ingreso eliminado");
       } else {
+        console.error("Error al eliminar en cascada:", error);
         showSnackbar("Error al eliminar");
       }
     });

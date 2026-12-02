@@ -1337,6 +1337,16 @@ body.page-admin-orders {
     background: #F5F7F6 !important;
 }
 
+.order-card-item-stitch.order-unseen,
+.order-card-item-stitch:has(.order-unseen-dot) {
+    background: rgba(55, 123, 76, 0.10) !important;
+}
+
+.order-card-item-stitch.order-unseen:hover,
+.order-card-item-stitch:has(.order-unseen-dot):hover {
+    background: rgba(55, 123, 76, 0.15) !important;
+}
+
 .order-card-item-stitch.active {
     background: rgba(55, 123, 76, 0.08) !important;
     border-left: none !important;

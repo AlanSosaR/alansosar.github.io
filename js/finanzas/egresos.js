@@ -376,12 +376,13 @@ console.log("📉 finanzas/egresos.js — INIT");
 
     btns[1].addEventListener("click", async () => {
       if (!await showConfirmSnackbar("¿Eliminar este egreso?")) return;
-      const { error } = await sb.from("finanzas_movimientos").delete().eq("id", item.id);
+      const { error } = await sb.rpc("delete_finanzas_movement_cascade", { p_movement_id: item.id });
       if (!error) {
         el.remove();
         div.remove();
         showSnackbar("Egreso eliminado");
       } else {
+        console.error("Error al eliminar:", error);
         showSnackbar("Error al eliminar");
       }
     });

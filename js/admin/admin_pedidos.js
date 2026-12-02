@@ -587,6 +587,7 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
         filtered.forEach(o => {
             const clone = tpl.content.cloneNode(true);
             const card = clone.querySelector(".order-card-item-stitch");
+            if (card) card.dataset.orderId = String(o.id);
             const thumbnail = card.querySelector(".order-row-icon");
             const coffee = o.items?.find(({ products }) => products?.image_url
                 && (products.category || "").trim().toLowerCase() !== "servicios"
@@ -602,11 +603,14 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
                 thumbnail.appendChild(photo);
             }
 
-            if (thumbnail && unseenSet.has(String(o.id))) {
-                const unseenDot = document.createElement("span");
-                unseenDot.className = "order-unseen-dot";
-                unseenDot.setAttribute("aria-label", "Sin revisar");
-                thumbnail.appendChild(unseenDot);
+            if (unseenSet.has(String(o.id))) {
+                card?.classList.add("order-unseen");
+                if (thumbnail) {
+                    const unseenDot = document.createElement("span");
+                    unseenDot.className = "order-unseen-dot";
+                    unseenDot.setAttribute("aria-label", "Sin revisar");
+                    thumbnail.appendChild(unseenDot);
+                }
             }
             
             card.querySelector(".card-order-number").textContent = `Pedido #${o.order_number}`;
@@ -652,6 +656,11 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
         selectedOrder = order;
         if (markSeen && order?.id) {
             markOrderSeen(sb, getActiveAdminId(), order.id);
+            const matchedCard = document.querySelector(`.order-card-item-stitch[data-order-id="${CSS.escape(String(order.id))}"]`);
+            if (matchedCard) {
+                matchedCard.classList.remove("order-unseen");
+                matchedCard.querySelector(".order-unseen-dot")?.remove();
+            }
         }
 
         const detailEl = document.getElementById("order-detail");
