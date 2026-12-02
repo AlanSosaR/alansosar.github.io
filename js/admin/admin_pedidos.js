@@ -586,6 +586,7 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
 
         filtered.forEach(o => {
             const clone = tpl.content.cloneNode(true);
+            const wrap = clone.querySelector(".order-swipe-wrap");
             const card = clone.querySelector(".order-card-item-stitch");
             if (card) card.dataset.orderId = String(o.id);
             const thumbnail = card.querySelector(".order-row-icon");
@@ -642,11 +643,154 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
                 card.classList.add("active");
             }
 
+            let didSwipe = false;
+            if (wrap && card) {
+                attachOrderSwipeToDelete(wrap, card, o, () => { didSwipe = true; }, () => { didSwipe = false; });
+            }
+
             card.onclick = () => {
+                if (didSwipe) {
+                    didSwipe = false;
+                    return;
+                }
                 selectOrder(o, { markSeen: true });
             };
             container.appendChild(clone);
         });
+    }
+
+    function showConfirmDeleteOrder(order) {
+        return new Promise((resolve) => {
+            document.querySelector(".order-confirm-snackbar")?.remove();
+            const snack = document.createElement("div");
+            snack.className = "order-confirm-snackbar";
+            snack.setAttribute("role", "alertdialog");
+            snack.innerHTML = `
+                <span class="order-confirm-snackbar-text">¿Eliminar el <strong>Pedido #${order.order_number}</strong> de todo el sistema?</span>
+                <div class="order-confirm-snackbar-actions">
+                    <button type="button" class="order-confirm-btn-cancel">Cancelar</button>
+                    <button type="button" class="order-confirm-btn-delete">Eliminar</button>
+                </div>
+            `;
+            document.body.appendChild(snack);
+            requestAnimationFrame(() => snack.classList.add("show"));
+
+            const cleanup = (result) => {
+                snack.classList.remove("show");
+                setTimeout(() => snack.remove(), 200);
+                resolve(result);
+            };
+
+            snack.querySelector(".order-confirm-btn-cancel")?.addEventListener("click", () => cleanup(false));
+            snack.querySelector(".order-confirm-btn-delete")?.addEventListener("click", () => cleanup(true));
+        });
+    }
+
+    async function deleteOrderCascade(order) {
+        const { error: rpcErr } = await sb.rpc("delete_order_cascade", { p_order_id: order.id });
+        if (!rpcErr) return true;
+
+        const msg = String(rpcErr?.message || "").toLowerCase();
+        const isMissingFn = rpcErr?.code === "PGRST202" || rpcErr?.code === "42883" || msg.includes("could not find the function");
+        if (!isMissingFn) {
+            throw rpcErr;
+        }
+
+        // Fallback si el RPC aún no se ha aplicado en BD
+        await sb.from("order_items").delete().eq("order_id", order.id);
+        await sb.from("payment_receipts").delete().eq("order_id", order.id);
+        await sb.from("reviews").delete().eq("order_id", order.id);
+        await sb.from("finanzas_movimientos").delete().eq("order_id", order.id);
+        const { error: delErr } = await sb.from("orders").delete().eq("id", order.id);
+        if (delErr) throw delErr;
+        return true;
+    }
+
+    function attachOrderSwipeToDelete(wrap, card, order, onSwipeStart, onSwipeReset) {
+        let startX = 0;
+        let startY = 0;
+        let lastDx = 0;
+        let activePointerId = null;
+        let locked = false;
+        let aborted = false;
+
+        card.addEventListener("pointerdown", (e) => {
+            if (e.button !== 0 && e.pointerType === "mouse") return;
+            activePointerId = e.pointerId;
+            startX = e.clientX;
+            startY = e.clientY;
+            lastDx = 0;
+            locked = false;
+            aborted = false;
+            onSwipeReset();
+        });
+
+        card.addEventListener("pointermove", (e) => {
+            if (e.pointerId !== activePointerId || aborted) return;
+            const dx = e.clientX - startX;
+            const dy = e.clientY - startY;
+
+            if (!locked) {
+                if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+                    aborted = true;
+                    return;
+                }
+                if (dx > 12 && Math.abs(dx) > Math.abs(dy)) {
+                    locked = true;
+                    onSwipeStart();
+                    wrap.classList.add("swiping");
+                    try { card.setPointerCapture(e.pointerId); } catch (_) {}
+                } else {
+                    return;
+                }
+            }
+
+            const maxSlide = Math.max(120, wrap.offsetWidth * 0.65);
+            lastDx = Math.max(0, Math.min(dx, maxSlide));
+            card.style.transform = `translateX(${lastDx}px)`;
+        });
+
+        const finishSwipe = async (e) => {
+            if (e.pointerId !== activePointerId) return;
+            activePointerId = null;
+            wrap.classList.remove("swiping");
+            if (!locked) return;
+
+            const threshold = Math.min(105, Math.max(76, wrap.offsetWidth * 0.28));
+            if (lastDx >= threshold) {
+                card.style.transform = "translateX(96px)";
+                const confirmed = await showConfirmDeleteOrder(order);
+                if (!confirmed) {
+                    card.style.transform = "";
+                    setTimeout(onSwipeReset, 50);
+                    return;
+                }
+
+                try {
+                    card.style.transform = "translateX(100%)";
+                    await deleteOrderCascade(order);
+                    orders = orders.filter(item => item.id !== order.id);
+                    if (selectedOrder && selectedOrder.id === order.id) {
+                        selectedOrder = null;
+                        closeMobileDetailSheet();
+                        showNoSelection();
+                    }
+                    updateOrdersNavBadges();
+                    renderList(false);
+                    showSnack("success", `Pedido #${order.order_number} eliminado`);
+                } catch (err) {
+                    console.error("Error al eliminar pedido:", err);
+                    card.style.transform = "";
+                    showSnack("error", "No se pudo eliminar el pedido");
+                }
+            } else {
+                card.style.transform = "";
+            }
+            setTimeout(onSwipeReset, 50);
+        };
+
+        card.addEventListener("pointerup", finishSwipe);
+        card.addEventListener("pointercancel", finishSwipe);
     }
 
     /* =========================
