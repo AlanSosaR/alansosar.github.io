@@ -13,11 +13,17 @@ let orders = [];
 let filteredOrders = [];
 let activeIndex = -1;
 let currentSearch = "";
-let currentTab = "active"; // "active" (En curso) | "history" (Historial)
+let currentTab = "pending"; // "pending" | "preparing" | "shipped" | "delivered" | "cancelled"
 let currentPage = 1;
 const itemsPerPage = 8;
 
-const ACTIVE_STATUSES = new Set(["pending", "payment_review", "confirmed", "processing", "preparing", "shipped"]);
+const STATUS_BUCKETS = {
+  pending: new Set(["pending", "confirmed"]),
+  preparing: new Set(["payment_review", "processing", "preparing"]),
+  shipped: new Set(["shipped"]),
+  delivered: new Set(["delivered"]),
+  cancelled: new Set(["cancelled"])
+};
 const HISTORY_STATUSES = new Set(["delivered", "cancelled"]);
 
 const $id = (id) => document.getElementById(id);
@@ -100,8 +106,14 @@ let currentCustomerInfo = { name: "Cliente", email: "—", phone: "—" };
 
 async function init() {
   await esperarSupabase();
+  bindTabNavEvents();
+  bindHeaderEvents();
   const { data } = await sb().auth.getSession();
-  if (!data?.session) return;
+  if (!data?.session) {
+    syncTabNavUI();
+    renderEmpty(currentTab);
+    return;
+  }
 
   const authUser = data.session.user;
   currentCustomerInfo = {
@@ -125,16 +137,18 @@ async function init() {
   } catch (_) {}
 
   await loadOrders(authUser.id);
-  bindTabNavEvents();
-  bindHeaderEvents();
 
   const tabParam = new URLSearchParams(location.search).get("tab");
   if (tabParam === "history") {
-    currentTab = "history";
-  } else if (tabParam === "active") {
-    currentTab = "active";
+    currentTab = "delivered";
+  } else if (tabParam && STATUS_BUCKETS[tabParam]) {
+    currentTab = tabParam;
   } else {
-    currentTab = "active";
+    const tabPriority = ["pending", "preparing", "shipped", "delivered", "cancelled"];
+    const firstWithOrders = tabPriority.find((t) =>
+      orders.some((o) => STATUS_BUCKETS[t].has(o.status))
+    );
+    currentTab = firstWithOrders || "pending";
   }
 
   syncTabNavUI();
@@ -172,7 +186,7 @@ async function init() {
 function bindTabNavEvents() {
   document.querySelectorAll("#customer-orders-bottom-nav .m3-nav-item").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const nextTab = btn.dataset.tab || "active";
+      const nextTab = btn.dataset.tab || "pending";
       if (currentTab === nextTab && !document.body.classList.contains("detail-view-active")) return;
       currentTab = nextTab;
       document.body.classList.remove("detail-view-active");
@@ -192,12 +206,18 @@ function syncTabNavUI() {
 }
 
 function updateTabBadges() {
-  const activeCount = orders.filter((o) => ACTIVE_STATUSES.has(o.status)).length;
-  const badgeActive = $id("badge-tab-active");
-  if (badgeActive) {
-    badgeActive.textContent = String(activeCount);
-    badgeActive.classList.toggle("hidden", activeCount === 0);
-  }
+  const activeBadgeTabs = new Set(["pending", "preparing", "shipped"]);
+  Object.keys(STATUS_BUCKETS).forEach((tab) => {
+    const badgeEl = $id(`badge-tab-${tab}`);
+    if (!badgeEl) return;
+    if (!activeBadgeTabs.has(tab)) {
+      badgeEl.classList.add("hidden");
+      return;
+    }
+    const count = orders.filter((o) => STATUS_BUCKETS[tab].has(o.status)).length;
+    badgeEl.textContent = count > 99 ? "99+" : String(count);
+    badgeEl.classList.toggle("hidden", count === 0);
+  });
 }
 
 /* =========================
@@ -214,7 +234,7 @@ function bindHeaderEvents() {
    FILTERS
 ========================= */
 function applyLocalFilters() {
-  const targetSet = currentTab === "history" ? HISTORY_STATUSES : ACTIVE_STATUSES;
+  const targetSet = STATUS_BUCKETS[currentTab] || STATUS_BUCKETS.pending;
 
   filteredOrders = orders.filter((o) => {
     const matchStatus = targetSet.has(o.status);
@@ -267,17 +287,39 @@ function renderEmpty(tab) {
   const cubeSvg = $id("empty-cube-svg");
   const historyIcon = $id("empty-history-icon");
 
-  if (tab === "history") {
-    if (title) title.textContent = "Sin historial aún";
-    if (text) text.textContent = "Cuando recibas o canceles un pedido, aparecerá aquí.";
-    cubeSvg?.classList.add("hidden");
-    historyIcon?.classList.remove("hidden");
-  } else {
-    if (title) title.textContent = "Sin pedidos en curso";
-    if (text) text.textContent = "Cuando hagas un pedido, podrás seguirlo aquí hasta que llegue.";
-    cubeSvg?.classList.remove("hidden");
-    historyIcon?.classList.add("hidden");
-  }
+  const emptyCopy = {
+    pending: {
+      title: "Sin pedidos pendientes",
+      text: "Cuando hagas un pedido nuevo, aparecerá aquí mientras se confirma.",
+      isHistory: false
+    },
+    preparing: {
+      title: "Sin pedidos en preparación",
+      text: "Aquí verás los pedidos que ya estamos preparando en finca.",
+      isHistory: false
+    },
+    shipped: {
+      title: "Sin pedidos enviados",
+      text: "Cuando tu pedido salga en camino, podrás seguirlo aquí.",
+      isHistory: false
+    },
+    delivered: {
+      title: "Sin pedidos entregados",
+      text: "Cuando recibas un pedido, aparecerá en esta sección.",
+      isHistory: true
+    },
+    cancelled: {
+      title: "Sin pedidos cancelados",
+      text: "Los pedidos cancelados se mostrarán aquí.",
+      isHistory: true
+    }
+  };
+
+  const info = emptyCopy[tab] || emptyCopy.pending;
+  if (title) title.textContent = info.title;
+  if (text) text.textContent = info.text;
+  cubeSvg?.classList.toggle("hidden", info.isHistory);
+  historyIcon?.classList.toggle("hidden", !info.isHistory);
 
   empty.classList.remove("hidden");
 }

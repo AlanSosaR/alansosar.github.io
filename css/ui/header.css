@@ -2198,7 +2198,15 @@ body.page-carrito #header-cart-title {
 }
 
 /* DATOS DEL CLIENTE */
-body.page-datos-cliente #header-datos-title {
+#header-datos-title {
+  display: none;
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: #512615;
+  white-space: nowrap;
+}
+
+body.page-datos-cliente.is-customer-checkout #header-datos-title {
   display: block !important;
 }
 

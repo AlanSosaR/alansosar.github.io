@@ -1320,7 +1320,7 @@ body.page-admin-orders {
     position: relative;
     overflow: hidden;
     width: 100%;
-    background: #C62828;
+    background: transparent;
 }
 
 .order-swipe-bg {
@@ -1436,12 +1436,12 @@ body.page-admin-orders {
 
 .order-card-item-stitch.order-unseen,
 .order-card-item-stitch:has(.order-unseen-dot) {
-    background: rgba(55, 123, 76, 0.10) !important;
+    background: #EAF4ED !important;
 }
 
 .order-card-item-stitch.order-unseen:hover,
 .order-card-item-stitch:has(.order-unseen-dot):hover {
-    background: rgba(55, 123, 76, 0.15) !important;
+    background: #DFEFE4 !important;
 }
 
 .order-card-item-stitch.active {
@@ -2289,7 +2289,382 @@ body.page-admin-orders {
     }
 
     .order-detail-section-stitch .detail-scroll-area {
-        padding: 16px 16px calc(28px + env(safe-area-inset-bottom, 0px)) !important;
+        padding: 12px 20px calc(108px + env(safe-area-inset-bottom, 0px)) !important;
         background: #FFFFFF !important;
+    }
+}
+
+/* =====================================================
+   MATERIAL 3 EXPRESSIVE — DETALLE DEL PEDIDO
+   ===================================================== */
+#order-detail .detail-header-stitch-alt {
+    background: rgba(255, 255, 255, 0.94) !important;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid #EFECE8 !important;
+    padding: 14px 20px !important;
+}
+
+#order-detail .order-number-stitch {
+    font-size: 22px !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.025em !important;
+    color: #512615 !important;
+}
+
+#order-detail .order-sheet-close-btn {
+    width: 42px !important;
+    height: 42px !important;
+    border-radius: 50% !important;
+    background: #F5F3F0 !important;
+    color: #512615 !important;
+}
+
+#order-detail .header-section {
+    padding: 10px 0 20px !important;
+    border-bottom: 1px solid #EFECE8 !important;
+    margin-bottom: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+}
+
+#order-detail .document-info {
+    text-align: right;
+    line-height: 1;
+}
+
+#order-detail .document-info .order-watermark {
+    font-size: 22px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.03em !important;
+    text-transform: uppercase !important;
+    color: #E6DFD8 !important;
+    margin: 0 !important;
+}
+
+#order-detail .document-info .number {
+    font-size: 30px !important;
+    color: #512615 !important;
+    margin-top: 3px !important;
+    line-height: 1 !important;
+    font-variant-numeric: tabular-nums;
+}
+
+#order-detail .document-info .number .prefix {
+    font-weight: 800 !important;
+}
+
+#order-detail .document-info .number .digits {
+    font-weight: 400 !important;
+}
+
+#order-detail .meta-grid {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0 !important;
+    margin: 0 !important;
+}
+
+#order-detail .box-card {
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid #EFECE8 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 20px 0 !important;
+    margin: 0 !important;
+}
+
+#order-detail .box-card .lbl,
+#order-detail .m3-products-eyebrow,
+#order-detail #metodo-pago-section .lbl {
+    display: block !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.08em !important;
+    text-transform: uppercase !important;
+    color: #377b4c !important;
+    margin-bottom: 8px !important;
+}
+
+#order-detail #nombreCliente {
+    font-size: 20px !important;
+    font-weight: 700 !important;
+    color: #512615 !important;
+    letter-spacing: -0.015em;
+    margin-bottom: 12px !important;
+}
+
+#order-detail .box-card .divider {
+    display: none !important;
+}
+
+#order-detail .status-block {
+    background: transparent !important;
+    border: none !important;
+    padding: 16px 0 0 !important;
+    margin: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 14px !important;
+}
+
+#order-detail #f-pay-icon {
+    position: relative !important;
+    width: 48px !important;
+    height: 48px !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+}
+
+#order-detail #f-pay-title {
+    font-size: 15.5px !important;
+    font-weight: 700 !important;
+    color: #512615 !important;
+}
+
+#order-detail #f-pay-subtitle {
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.06em !important;
+    text-transform: uppercase !important;
+    color: #8D6E63 !important;
+}
+
+#order-detail .items-area {
+    padding: 20px 0 !important;
+    border-bottom: 1px solid #EFECE8 !important;
+    margin: 0 !important;
+}
+
+#order-detail .invoice-table thead {
+    display: none !important;
+}
+
+#order-detail .invoice-table,
+#order-detail .invoice-table tbody,
+#order-detail .invoice-table tr,
+#order-detail .invoice-table td {
+    display: block !important;
+    width: 100% !important;
+    border: none !important;
+    padding: 0 !important;
+    background: transparent !important;
+}
+
+#order-detail .m3-product-row + .m3-product-row {
+    margin-top: 14px !important;
+}
+
+#order-detail .m3-product-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+#order-detail .m3-product-thumb-wrap {
+    position: relative;
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background-color: #F5F3F0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+#order-detail .m3-product-thumb-wrap img {
+    width: 42px;
+    height: 42px;
+    object-fit: contain;
+}
+
+#order-detail .m3-qty-badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 24px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background-color: #377b4c;
+    color: #FFFFFF;
+    border: 2px solid #FFFFFF;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+
+#order-detail .m3-product-info {
+    flex: 1;
+    min-width: 0;
+}
+
+#order-detail .m3-product-title {
+    margin: 0 !important;
+    font-size: 15.5px !important;
+    font-weight: 700 !important;
+    color: #512615 !important;
+    line-height: 1.25 !important;
+}
+
+#order-detail .m3-product-desc {
+    margin: 2px 0 0 !important;
+    font-size: 12.5px !important;
+    font-style: italic !important;
+    color: #6F5B53 !important;
+}
+
+#order-detail .m3-product-price-col {
+    text-align: right;
+    flex-shrink: 0;
+}
+
+#order-detail .m3-product-unit-price {
+    font-size: 15px;
+    font-weight: 700;
+    color: #512615;
+    font-variant-numeric: tabular-nums;
+}
+
+#order-detail .m3-product-line-total {
+    font-size: 11.5px;
+    color: #8D6E63;
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+}
+
+#order-detail .bottom-section {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0 !important;
+    margin: 0 !important;
+}
+
+#order-detail #metodo-pago-section {
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid #EFECE8 !important;
+    border-radius: 0 !important;
+    padding: 20px 0 !important;
+}
+
+#order-detail #metodoPagoTexto {
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    color: #512615 !important;
+}
+
+#order-detail .bottom-right {
+    width: 100% !important;
+    padding: 20px 0 8px !important;
+}
+
+#order-detail .bottom-right .tot-row {
+    font-size: 13.5px !important;
+    color: #6F5B53 !important;
+    padding: 5px 0 !important;
+}
+
+#order-detail .bottom-right .tot-row.grand {
+    border-top: 2px solid #377b4c !important;
+    margin-top: 12px !important;
+    padding-top: 16px !important;
+    align-items: baseline !important;
+}
+
+#order-detail .bottom-right .tot-row.grand > span:first-child {
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.06em !important;
+    color: #377b4c !important;
+}
+
+#order-detail .bottom-right .tot-row.grand .val {
+    font-size: 32px !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.025em !important;
+    color: #512615 !important;
+    font-variant-numeric: tabular-nums;
+}
+
+#order-detail #status-actions-footer {
+    background: #FFFFFF !important;
+    border-top: 1px solid #EFECE8 !important;
+    padding: 12px 20px calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+    margin: 0 !important;
+}
+
+#order-detail #status-actions-footer .action-label-stitch {
+    display: none !important;
+}
+
+#order-detail #status-actions-footer .status-actions-grid {
+    display: flex !important;
+    flex-direction: row-reverse !important;
+    align-items: center !important;
+    gap: 10px !important;
+    width: 100% !important;
+}
+
+#order-detail #status-actions-footer .m3-pill-btn {
+    height: 52px !important;
+    border: none !important;
+    border-radius: 999px !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    cursor: pointer !important;
+    padding: 0 18px !important;
+}
+
+#order-detail #status-actions-footer .m3-pill-btn.hidden {
+    display: none !important;
+}
+
+#order-detail #status-actions-footer .m3-btn-cancel {
+    flex: 1 !important;
+    background: #FCE8E6 !important;
+    color: #8C1D18 !important;
+}
+
+#order-detail #status-actions-footer .m3-btn-primary {
+    flex: 1.7 !important;
+    background: #377b4c !important;
+    color: #FFFFFF !important;
+}
+
+#order-detail #status-actions-footer .m3-btn-delivered {
+    flex: 1.7 !important;
+    background: #E4F0E7 !important;
+    color: #173F24 !important;
+}
+
+#order-detail #status-actions-footer .m3-btn-restore {
+    flex: 1 !important;
+    background: #F5F3F0 !important;
+    color: #512615 !important;
+}
+
+@media (max-width: 768px) {
+    #order-detail #status-actions-footer {
+        position: fixed !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        z-index: 35 !important;
     }
 }

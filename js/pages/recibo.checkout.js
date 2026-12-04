@@ -290,8 +290,18 @@ async function cargarResumen() {
     const paySub = document.getElementById("f-pay-subtitle");
     const payIcon = document.getElementById("f-pay-icon");
     if (payTitle) payTitle.textContent = "Pedido POS";
-    if (paySub) paySub.textContent = "Venta en mostrador";
-    if (payIcon) payIcon.innerHTML = '<span class="material-symbols-outlined" style="font-variation-settings: \'FILL\' 1;">point_of_sale</span>';
+    if (paySub) {
+      paySub.textContent = "Venta en mostrador";
+      paySub.style.display = "";
+    }
+    if (payIcon) {
+      payIcon.innerHTML = `
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="position:absolute;inset:0;width:100%;height:100%;">
+          <path fill="#E4F0E7" d="M50 3 C59 3 63 11 71 13 C79 15 88 12 92 20 C96 28 90 36 92 44 C94 52 99 60 95 68 C91 76 82 76 76 83 C70 90 68 97 59 97 C50 97 45 91 37 93 C29 95 21 93 16 85 C11 77 14 69 9 62 C4 55 2 46 6 38 C10 30 19 29 24 22 C29 15 32 6 41 4 C44 3.3 47 3 50 3 Z" />
+        </svg>
+        <span class="material-symbols-outlined" style="position:relative;z-index:1;font-size:20px;color:#377b4c;font-variation-settings:'FILL' 1;">point_of_sale</span>
+      `;
+    }
 
     const isVentaRapida = String(window.POS_CLIENT.name || "").toLowerCase().includes("venta rápida") ||
                           String(window.POS_CLIENT.name || "").toLowerCase().includes("venta rapida");
@@ -345,6 +355,14 @@ async function cargarResumen() {
     return;
   }
 
+  const payTitle = document.getElementById("f-pay-title");
+  const paySub = document.getElementById("f-pay-subtitle");
+  if (payTitle) payTitle.textContent = "Pedido Web";
+  if (paySub) {
+    paySub.textContent = "";
+    paySub.style.display = "none";
+  }
+
   const { data: userRow } = await sb
     .from("users")
     .select("name,email,phone")
@@ -387,18 +405,23 @@ function renderCarrito() {
     const imgSrc = resolveImgUrl(it.img);
     const desc = [it.category, it.grind, it.presentation?.replace('1lb','1 lb (454 g)'), it.weight ? it.weight + 'g' : ''].filter(Boolean).join(' • ') || 'Café';
     lista.innerHTML += `
-      <tr>
-        <td class="left col-prod">
-          <div class="prod-info-cell" style="display:flex;align-items:center;gap:12px;">
-            <img src="${imgSrc}" alt="${it.name}" style="width:60px;height:60px;object-fit:contain;flex-shrink:0;background:transparent;border:none;" onerror="this.onerror=null;this.src='/imagenes/no-image.png'">
-            <div>
-              <p class="item-name">${it.name}</p>
-              <p class="item-desc">${desc}</p>
+      <tr class="m3-product-row">
+        <td class="left col-prod" colspan="3">
+          <div class="m3-product-item">
+            <div class="m3-product-thumb-wrap">
+              <img src="${imgSrc}" alt="${it.name}" onerror="this.onerror=null;this.src='/imagenes/no-image.png'">
+              <span class="m3-qty-badge">×${it.qty}</span>
+            </div>
+            <div class="m3-product-info">
+              <p class="item-name m3-product-title">${it.name}</p>
+              <p class="item-desc m3-product-desc">${desc}</p>
+            </div>
+            <div class="m3-product-price-col">
+              <div class="m3-product-unit-price">L ${Number(it.price).toFixed(2)}</div>
+              <div class="m3-product-line-total">L ${Number(lineTotal).toFixed(2)}</div>
             </div>
           </div>
         </td>
-        <td class="col-qty"><span class="qty-prefix">Cant: </span>${it.qty}</td>
-        <td class="right col-price" style="font-weight:700;color:var(--espresso);">L ${Number(it.price).toFixed(2)}</td>
       </tr>`;
   });
 
@@ -880,7 +903,110 @@ function mostrarExito({ order, orderNumber, isPOS, isVentaRapida, orderUserId, c
     reciboContainer.appendChild(pantallaExito);
   }
 
-  if (pantallaExito) {
+  if (pantallaExito && !isPOS) {
+    document.body.classList.add("is-customer-received");
+    const firstName = String(customerName || "Cliente").trim().split(/\s+/)[0] || "Cliente";
+    const nowStr = new Date().toLocaleString("es-HN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit"
+    });
+    const firstItem = Array.isArray(carrito) && carrito.length ? carrito[0] : null;
+    const productSummaryTitle = firstItem
+      ? `${firstItem.qty || 1} × ${firstItem.name || "Café"}${carrito.length > 1 ? ` (+${carrito.length - 1})` : ""}`
+      : "Café Cortero";
+    const productSummarySub = firstItem
+      ? [firstItem.presentation, firstItem.grind].filter(Boolean).join(" · ")
+      : "";
+    const deliveryCityState = $("zonaCliente")?.textContent?.trim() || "Danlí, El Paraíso";
+    const deliveryStreet = sessionStorage.getItem("checkout_delivery_type") === "pickup"
+      ? "Recoger en mostrador"
+      : ($("direccionCliente")?.textContent?.trim() || "Entrega a domicilio");
+    const payLabel = metodoPago.value === "cash" ? "Efectivo al recibir" : "Transferencia bancaria";
+
+    const headerTitleEl = document.getElementById("header-recibo-title-text");
+    if (headerTitleEl) headerTitleEl.textContent = "Pedido recibido";
+
+    pantallaExito.className = "customer-received-card fade-in";
+    pantallaExito.innerHTML = `
+      <div class="cr-hero">
+        <div class="cr-check-ring">
+          <span class="material-symbols-outlined">check</span>
+        </div>
+        <h2 class="cr-thanks">¡Gracias, ${firstName}!</h2>
+        <p class="cr-sub">Recibimos tu pedido N° ${orderNumber} · ${nowStr}</p>
+      </div>
+
+      <div class="cr-block">
+        <div class="cr-eyebrow">ESTADO DE TU PEDIDO</div>
+        <div class="cr-timeline">
+          <div class="cr-step done">
+            <span class="cr-step-dot"><span class="material-symbols-outlined">check</span></span>
+            <div class="cr-step-text">
+              <div class="cr-step-title">Pedido recibido</div>
+              <div class="cr-step-desc">Esperando confirmación de la tienda</div>
+            </div>
+          </div>
+          <div class="cr-step current">
+            <span class="cr-step-dot"><span class="cr-inner-dot"></span></span>
+            <div class="cr-step-text">
+              <div class="cr-step-title">En preparación</div>
+              <div class="cr-step-desc">Estamos preparando y empacando tu café</div>
+            </div>
+          </div>
+          <div class="cr-step">
+            <span class="cr-step-dot"></span>
+            <div class="cr-step-text">
+              <div class="cr-step-title">Enviado</div>
+              <div class="cr-step-desc">Va en camino a tu dirección</div>
+            </div>
+          </div>
+          <div class="cr-step">
+            <span class="cr-step-dot"></span>
+            <div class="cr-step-text">
+              <div class="cr-step-title">Entregado</div>
+              <div class="cr-step-desc">Disfruta tu café</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cr-block">
+        <div class="cr-eyebrow">RESUMEN</div>
+        <div class="cr-summary-list">
+          <div class="cr-summary-row">
+            <span class="cr-summary-lbl">Producto</span>
+            <div class="cr-summary-val">
+              <strong>${productSummaryTitle}</strong>
+              ${productSummarySub ? `<small>${productSummarySub}</small>` : ""}
+            </div>
+          </div>
+          <div class="cr-summary-row">
+            <span class="cr-summary-lbl">Entrega</span>
+            <div class="cr-summary-val">
+              <strong>${deliveryCityState}</strong>
+              <small>${deliveryStreet}</small>
+            </div>
+          </div>
+          <div class="cr-summary-row">
+            <span class="cr-summary-lbl">Pago</span>
+            <div class="cr-summary-val"><strong>${payLabel}</strong></div>
+          </div>
+        </div>
+        <div class="cr-total-row">
+          <span>TOTAL</span>
+          <strong>L ${formattedTotal}</strong>
+        </div>
+      </div>
+
+      <div class="cr-bottom-actions">
+        <a href="/pages/profile/mis-pedidos.html" class="cr-btn-primary">Ver mis pedidos</a>
+        <a href="/pages/home/index.html" class="cr-btn-link">Seguir comprando</a>
+      </div>
+    `;
+  } else if (pantallaExito) {
     pantallaExito.innerHTML = `
       <div class="success-screen-icon-wrap">
         <span class="material-symbols-outlined success-screen-icon">check_circle</span>

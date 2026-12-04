@@ -47,119 +47,241 @@
             </button>
 
             <form id="cliente-form" novalidate>
+              <!-- FLUJO UNIFICADO CLIENTE: FINALIZAR COMPRA -->
+              <div id="customer-checkout-flow" class="customer-checkout-flow">
 
-              <!-- SECCIÓN: INFORMACIÓN PERSONAL -->
-              <div class="form-group-section">
-                <div class="section-title">
-                  <span class="material-symbols-outlined">person</span>
-                  <h2>Información Personal</h2>
+                <!-- 1. TU PEDIDO -->
+                <div class="cf-section">
+                  <h2 class="cf-heading">Tu pedido</h2>
+                  <div id="customer-order-items" class="cf-order-items"></div>
                 </div>
 
-                <div class="fields-row">
-                  <div class="m3-field full">
-                    <div class="m3-input-wrapper">
-                      <span class="material-symbols-outlined input-icon">person</span>
-                      <input id="nombre" type="text" placeholder=" " required>
-                      <label class="field-label">Nombre completo</label>
-                    </div>
+                <!-- 2. ¿CÓMO LO RECIBES? -->
+                <div class="cf-section">
+                  <h2 class="cf-heading">¿Cómo lo recibes?</h2>
+                  <div class="cf-segmented" role="tablist" aria-label="Tipo de entrega">
+                    <button type="button" class="cf-seg-btn active" id="cf-delivery-btn" data-delivery="delivery" aria-selected="true">
+                      Entrega a domicilio
+                    </button>
+                    <button type="button" class="cf-seg-btn" id="cf-pickup-btn" data-delivery="pickup" aria-selected="false">
+                      Recoger en el local
+                    </button>
                   </div>
                 </div>
 
-                <div class="fields-row split">
-                  <div class="m3-field">
-                    <div class="m3-input-wrapper">
-                      <span class="material-symbols-outlined input-icon">call</span>
-                      <input id="telefono" type="tel" placeholder=" " required>
-                      <label class="field-label">Teléfono</label>
+                <!-- 3. ENTREGAR EN -->
+                <div class="cf-section" id="customer-delivery-address-block">
+                  <h2 class="cf-heading">Entregar en</h2>
+                  <div class="cf-address-row">
+                    <div class="cf-address-icon" aria-hidden="true">
+                      <span class="material-symbols-outlined">location_on</span>
                     </div>
-                  </div>
-                  <div class="m3-field">
-                    <div class="m3-input-wrapper">
-                      <span class="material-symbols-outlined input-icon">mail</span>
-                      <input id="correo" type="email" placeholder=" " required readonly>
-                      <label class="field-label">Correo electrónico</label>
+                    <div class="cf-address-text">
+                      <div id="customer-addr-city-state" class="cf-address-title">Cargando dirección...</div>
+                      <div id="customer-addr-street" class="cf-address-sub">—</div>
                     </div>
+                    <button type="button" id="btn-open-address-sheet" class="cf-text-link">Cambiar</button>
                   </div>
-                </div>
-              </div>
 
-              <hr class="section-divider">
-
-              <!-- SECCIÓN: DETALLES DE ENVÍO -->
-              <div class="form-group-section">
-                <div class="section-title">
-                  <span class="material-symbols-outlined">local_shipping</span>
-                  <h2>Detalles de Envío</h2>
-                </div>
-
-                <!-- 1. CIUDAD Y DEPARTAMENTO -->
-                <div class="fields-row split">
-                  <div class="m3-field">
-                    <div class="m3-input-wrapper">
-                      <span class="material-symbols-outlined input-icon">location_city</span>
-                      <input id="ciudad" type="text" placeholder=" " required autocomplete="off">
-                      <label class="field-label">Ciudad</label>
-                    </div>
-                  </div>
-                  <div class="m3-field">
-                    <div class="m3-input-wrapper">
-                      <span class="material-symbols-outlined input-icon">public</span>
-                      <select id="zona" required>
-                        <option value="" disabled selected></option>
-                        <option value="El Paraíso">El Paraíso</option>
-                        <option value="Francisco Morazán">Francisco Morazán</option>
-                        <option value="Choluteca">Choluteca</option>
-                        <option value="Cortés">Cortés</option>
-                        <option value="Comayagua">Comayagua</option>
-                        <option value="La Paz">La Paz</option>
-                        <option value="Olancho">Olancho</option>
-                        <option value="Yoro">Yoro</option>
-                      </select>
-                      <label class="field-label">Departamento</label>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- 2. DIRECCIÓN EXACTA -->
-                <div class="fields-row">
-                  <div class="m3-field full" style="position: relative;">
-                    <div class="m3-input-wrapper">
-                      <span class="material-symbols-outlined input-icon">map</span>
-                      <input id="direccion" type="text" placeholder=" " required autocomplete="off">
-                      <label class="field-label">Dirección exacta</label>
-                    </div>
-                    <!-- SUGERENCIAS AUTOCOMPLETE -->
-                    <ul id="direccion-suggestions" class="suggestions-list hidden"></ul>
-                  </div>
-                </div>
-
-                <!-- 3. MAPA INTERACTIVO -->
-                <div id="map-section">
-                  <div class="map-wrapper">
-                    <div class="map-toolbar">
-                      <span class="map-hint">
-                        <span class="material-symbols-outlined">info</span>
-                        Escribe tu ciudad o dirección, o haz clic en el mapa
-                      </span>
-                      <button type="button" id="btn-gps" class="gps-btn" title="Usar mi ubicación actual">
-                        <span class="material-symbols-outlined">my_location</span>
-                        Mi ubicación
-                      </button>
-                    </div>
-                    <div id="delivery-map"></div>
-                    <div id="map-status" class="map-status hidden"></div>
-                  </div>
-                </div>
-
-                <!-- 4. REFERENCIAS (OPCIONAL) -->
-                <div class="fields-row" style="margin-top: 1.5rem;">
-                  <div class="m3-field full">
+                  <div class="m3-field full cf-notes-field">
                     <div class="m3-input-wrapper">
                       <span class="material-symbols-outlined input-icon">comment</span>
                       <textarea id="nota" rows="2" placeholder=" "></textarea>
                       <label class="field-label">Referencias (opcional)</label>
                     </div>
                   </div>
+                </div>
+
+                <!-- 3B. RECOGER EN EL LOCAL (OCULTO POR DEFECTO) -->
+                <div class="cf-section hidden" id="customer-pickup-block">
+                  <h2 class="cf-heading">Recoger en</h2>
+                  <div class="cf-address-row">
+                    <div class="cf-address-icon" aria-hidden="true">
+                      <span class="material-symbols-outlined">storefront</span>
+                    </div>
+                    <div class="cf-address-text">
+                      <div class="cf-address-title">Café Cortero — Danlí</div>
+                      <div class="cf-address-sub">Danlí, El Paraíso, Honduras · Listo para entrega en mostrador</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 4. TUS DATOS -->
+                <div class="cf-section">
+                  <h2 class="cf-heading">Tus datos</h2>
+                  <div class="cf-kv-list">
+                    <div class="cf-kv-row">
+                      <span class="cf-kv-label">Nombre</span>
+                      <span id="summary-customer-name" class="cf-kv-val">—</span>
+                    </div>
+                    <div class="cf-kv-row">
+                      <span class="cf-kv-label">Teléfono</span>
+                      <span id="summary-customer-phone" class="cf-kv-val">—</span>
+                    </div>
+                    <div class="cf-kv-row">
+                      <span class="cf-kv-label">Correo</span>
+                      <span id="summary-customer-email" class="cf-kv-val">—</span>
+                    </div>
+                  </div>
+                  <div class="cf-edit-link-row">
+                    <button type="button" id="btn-open-profile-sheet" class="cf-text-link">Editar mis datos</button>
+                  </div>
+                </div>
+
+                <!-- 5. TOTALES -->
+                <div class="cf-section cf-totals-section">
+                  <div class="cf-total-row">
+                    <span>Subtotal</span>
+                    <span id="cf-subtotal">L 0.00</span>
+                  </div>
+                  <div class="cf-total-row cf-discount-row hidden" id="cf-discount-row">
+                    <span>Ahorro por productos</span>
+                    <span id="cf-discount">-L 0.00</span>
+                  </div>
+                  <div class="cf-total-row">
+                    <span>Envío</span>
+                    <span id="cf-shipping" class="cf-free-text">GRATIS</span>
+                  </div>
+                </div>
+
+                <!-- CTA FIJO INFERIOR -->
+                <div class="cf-bottom-cta-wrap">
+                  <button type="submit" id="btn-customer-confirm" class="cf-confirm-btn">
+                    <span>Confirmar pedido</span>
+                    <span class="cf-confirm-pill">
+                      <span class="sum-btn-total">L 0.00</span>
+                      <span class="material-symbols-outlined">arrow_forward</span>
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- BACKDROP PARA BOTTOM SHEETS CLIENTE -->
+              <div id="customer-sheet-backdrop" class="pos-sheet-backdrop"></div>
+
+              <!-- BOTTOM SHEET: DIRECCIÓN DE ENTREGA -->
+              <div id="customer-address-sheet" class="cf-bottom-sheet hidden" role="dialog" aria-modal="true" aria-label="Dirección de entrega">
+                <div class="pos-sheet-handle-bar">
+                  <div class="pos-sheet-handle"></div>
+                </div>
+                <div class="pos-sheet-header">
+                  <div class="pos-sheet-title">
+                    <span>Dirección de entrega</span>
+                  </div>
+                  <button type="button" id="btn-close-address-sheet" class="pos-sheet-close-btn" aria-label="Cerrar">
+                    <span class="material-symbols-outlined">close</span>
+                  </button>
+                </div>
+                <div class="pos-sheet-body cf-sheet-body">
+                  <div class="fields-row split">
+                    <div class="m3-field">
+                      <div class="m3-input-wrapper">
+                        <span class="material-symbols-outlined input-icon">location_city</span>
+                        <input id="ciudad" type="text" placeholder=" " required autocomplete="off">
+                        <label class="field-label">Ciudad</label>
+                      </div>
+                    </div>
+                    <div class="m3-field">
+                      <div class="m3-input-wrapper">
+                        <span class="material-symbols-outlined input-icon">public</span>
+                        <select id="zona" required>
+                          <option value="" disabled selected></option>
+                          <option value="El Paraíso">El Paraíso</option>
+                          <option value="Francisco Morazán">Francisco Morazán</option>
+                          <option value="Choluteca">Choluteca</option>
+                          <option value="Cortés">Cortés</option>
+                          <option value="Comayagua">Comayagua</option>
+                          <option value="La Paz">La Paz</option>
+                          <option value="Olancho">Olancho</option>
+                          <option value="Yoro">Yoro</option>
+                        </select>
+                        <label class="field-label">Departamento</label>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="fields-row">
+                    <div class="m3-field full" style="position: relative;">
+                      <div class="m3-input-wrapper">
+                        <span class="material-symbols-outlined input-icon">map</span>
+                        <input id="direccion" type="text" placeholder=" " required autocomplete="off">
+                        <label class="field-label">Dirección exacta</label>
+                      </div>
+                      <ul id="direccion-suggestions" class="suggestions-list hidden"></ul>
+                    </div>
+                  </div>
+
+                  <button type="button" id="btn-gps" class="cf-gps-btn" title="Usar mi ubicación actual">
+                    <span class="material-symbols-outlined">my_location</span>
+                    <span>Usar mi ubicación</span>
+                  </button>
+
+                  <div id="map-section" class="cf-sheet-map-section">
+                    <div class="map-wrapper">
+                      <div id="delivery-map"></div>
+                      <div id="map-status" class="map-status hidden"></div>
+                    </div>
+                    <p class="cf-map-caption">Toca el mapa para ajustar el punto de entrega.</p>
+                  </div>
+
+                  <div class="fields-row">
+                    <div class="m3-field full">
+                      <div class="m3-input-wrapper">
+                        <span class="material-symbols-outlined input-icon">comment</span>
+                        <input id="sheet-nota" type="text" placeholder=" ">
+                        <label class="field-label">Referencias (opcional)</label>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button type="button" id="btn-save-address-sheet" class="btn-primary cf-sheet-save-btn">
+                    Guardar dirección
+                  </button>
+                </div>
+              </div>
+
+              <!-- BOTTOM SHEET: TUS DATOS -->
+              <div id="customer-profile-sheet" class="cf-bottom-sheet hidden" role="dialog" aria-modal="true" aria-label="Editar mis datos">
+                <div class="pos-sheet-handle-bar">
+                  <div class="pos-sheet-handle"></div>
+                </div>
+                <div class="pos-sheet-header">
+                  <div class="pos-sheet-title">
+                    <span>Tus datos</span>
+                  </div>
+                  <button type="button" id="btn-close-profile-sheet" class="pos-sheet-close-btn" aria-label="Cerrar">
+                    <span class="material-symbols-outlined">close</span>
+                  </button>
+                </div>
+                <div class="pos-sheet-body cf-sheet-body">
+                  <div class="fields-row">
+                    <div class="m3-field full">
+                      <div class="m3-input-wrapper">
+                        <span class="material-symbols-outlined input-icon">person</span>
+                        <input id="nombre" type="text" placeholder=" " required>
+                        <label class="field-label">Nombre completo</label>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="fields-row split">
+                    <div class="m3-field">
+                      <div class="m3-input-wrapper">
+                        <span class="material-symbols-outlined input-icon">call</span>
+                        <input id="telefono" type="tel" placeholder=" " required>
+                        <label class="field-label">Teléfono</label>
+                      </div>
+                    </div>
+                    <div class="m3-field">
+                      <div class="m3-input-wrapper">
+                        <span class="material-symbols-outlined input-icon">mail</span>
+                        <input id="correo" type="email" placeholder=" " required readonly>
+                        <label class="field-label">Correo electrónico</label>
+                      </div>
+                    </div>
+                  </div>
+                  <button type="button" id="btn-save-profile-sheet" class="btn-primary cf-sheet-save-btn">
+                    Guardar datos
+                  </button>
                 </div>
               </div>
 

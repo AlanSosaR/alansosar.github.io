@@ -111,6 +111,94 @@ function renderResumen() {
     el.textContent = `L ${finalTotal.toFixed(2)}`;
   });
   summaryCouponBox.classList.add("hidden");
+
+  const cfSubtotal = document.getElementById("cf-subtotal");
+  const cfDiscountRow = document.getElementById("cf-discount-row");
+  const cfDiscount = document.getElementById("cf-discount");
+  const cfTotal = document.getElementById("cf-total");
+  if (cfSubtotal) cfSubtotal.textContent = `L ${subtotalOriginal.toFixed(2)}`;
+  if (cfDiscountRow && cfDiscount) {
+    if (ahorroItems > 0) {
+      cfDiscountRow.classList.remove("hidden");
+      cfDiscount.textContent = `-L ${ahorroItems.toFixed(2)}`;
+    } else {
+      cfDiscountRow.classList.add("hidden");
+    }
+  }
+  if (cfTotal) cfTotal.textContent = `L ${finalTotal.toFixed(2)}`;
+  renderCustomerOrderItems(cart);
+}
+
+let customerDeliveryType = "delivery";
+let customerPaymentMethod = "cash";
+
+function renderCustomerOrderItems(cart) {
+  const container = document.getElementById("customer-order-items");
+  if (!container) return;
+  container.innerHTML = "";
+  cart.forEach((item, idx) => {
+    const unitPrice = Number(item.price || 0);
+    const qty = Number(item.qty || 1);
+    const lineTotal = unitPrice * qty;
+    const metaParts = [
+      item.presentation,
+      item.grind,
+      `L ${unitPrice.toFixed(2)} c/u`
+    ].filter(Boolean).join(" · ");
+
+    const row = document.createElement("div");
+    row.className = "cf-order-item";
+    row.innerHTML = `
+      <div class="cf-item-thumb">
+        <img src="${item.img || '/imagenes/no-image.png'}" alt="${item.name || 'Café'}" onerror="this.src='/imagenes/no-image.png'">
+      </div>
+      <div class="cf-item-body">
+        <div class="cf-item-title">${item.name || "Café"}</div>
+        <div class="cf-item-meta">${metaParts}</div>
+        <div class="cf-item-controls">
+          <div class="cf-qty-capsule">
+            <button type="button" class="cf-qty-btn cf-qty-minus" aria-label="Disminuir cantidad">−</button>
+            <span class="cf-qty-val">${qty}</span>
+            <button type="button" class="cf-qty-btn cf-qty-plus" aria-label="Aumentar cantidad">+</button>
+          </div>
+          <button type="button" class="cf-del-btn" aria-label="Eliminar producto">
+            <span class="material-symbols-outlined">delete</span>
+          </button>
+        </div>
+      </div>
+      <div class="cf-item-total">L ${lineTotal.toFixed(2)}</div>
+    `;
+
+    row.querySelector(".cf-qty-minus")?.addEventListener("click", () => updateCustomerCartItemQty(idx, qty - 1));
+    row.querySelector(".cf-qty-plus")?.addEventListener("click", () => updateCustomerCartItemQty(idx, qty + 1));
+    row.querySelector(".cf-del-btn")?.addEventListener("click", () => updateCustomerCartItemQty(idx, 0));
+    container.appendChild(row);
+  });
+}
+
+function updateCustomerCartItemQty(index, newQty) {
+  const checkoutCart = getCheckoutCart();
+  if (!checkoutCart[index]) return;
+  const targetId = checkoutCart[index].product_id;
+
+  if (newQty <= 0) {
+    checkoutCart.splice(index, 1);
+  } else {
+    checkoutCart[index].qty = newQty;
+  }
+
+  localStorage.setItem("checkout_cart", JSON.stringify(checkoutCart));
+  try {
+    const mainCart = JSON.parse(localStorage.getItem("cart") || "[]");
+    const mIdx = mainCart.findIndex(p => p.product_id === targetId);
+    if (mIdx >= 0) {
+      if (newQty <= 0) mainCart.splice(mIdx, 1);
+      else mainCart[mIdx].qty = newQty;
+      localStorage.setItem("cart", JSON.stringify(mainCart));
+    }
+  } catch (_) {}
+  window.dispatchEvent(new Event("cartUpdated"));
+  renderResumen();
 }
 
 /* ============ FLUJO NORMAL (NO ADMIN) ============ */
@@ -162,7 +250,29 @@ async function cargarDatosRealtime() {
   telefonoInput.value = data.phone || "";
   activarLabel(nombreInput); activarLabel(correoInput); activarLabel(telefonoInput);
   localStorage.setItem("cortero_user", JSON.stringify(data));
+  syncCustomerSummaryUI();
   await cargarDireccion();
+}
+
+function syncCustomerSummaryUI() {
+  const nameEl = document.getElementById("summary-customer-name");
+  const phoneEl = document.getElementById("summary-customer-phone");
+  const emailEl = document.getElementById("summary-customer-email");
+  if (nameEl) nameEl.textContent = nombreInput?.value.trim() || "Sin nombre";
+  if (phoneEl) phoneEl.textContent = telefonoInput?.value.trim() || "Sin teléfono";
+  if (emailEl) emailEl.textContent = correoInput?.value.trim() || "—";
+
+  const cityStateEl = document.getElementById("customer-addr-city-state");
+  const streetEl = document.getElementById("customer-addr-street");
+  const city = ciudadInput?.value.trim() || "";
+  const state = zonaSelect?.value.trim() || "";
+  const street = direccionInput?.value.trim() || "";
+  if (cityStateEl) {
+    cityStateEl.textContent = [city, state].filter(Boolean).join(", ") || "Agrega tu dirección de entrega";
+  }
+  if (streetEl) {
+    streetEl.textContent = street || "Toca Cambiar para elegir tu ubicación";
+  }
 }
 
 async function cargarDireccion() {
@@ -172,13 +282,17 @@ async function cargarDireccion() {
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
     .limit(1);
-  if (!data || !data.length) return;
+  if (!data || !data.length) {
+    syncCustomerSummaryUI();
+    return;
+  }
   const addr = data[0];
   loadedAddressId = addr.id;
   ciudadInput.value = addr.city || "";
   zonaSelect.value = addr.state || "";
   direccionInput.value = addr.street || "";
   activarLabel(ciudadInput); activarLabel(direccionInput); activarLabel(zonaSelect);
+  syncCustomerSummaryUI();
   window.dispatchEvent(new CustomEvent("cortero:direccionCargada", {
     detail: { ciudad: addr.city || "", direccion: addr.street || "" }
   }));
@@ -209,20 +323,183 @@ async function guardarTodo() {
 
 form.addEventListener("submit", async e => {
   e.preventDefault();
-  if (!validarFormulario()) return;
-  btnSubmit.classList.add("loading");
-  btnSubmit.disabled = true;
-  const success = await guardarTodo();
-  if (!success) {
-    btnSubmit.classList.remove("loading");
-    btnSubmit.disabled = false;
-    alert("Error al guardar la información. Intenta de nuevo.");
+  const confirmBtn = document.getElementById("btn-customer-confirm") || btnSubmit;
+
+  if (!nombreInput.value.trim() || !telefonoInput.value.trim()) {
+    showSnack("Completa tu nombre y teléfono");
+    openCustomerSheet("customer-profile-sheet");
+    validarFormulario();
     return;
   }
-  sessionStorage.setItem("current_order_notes", notaInput.value.trim());
-  sessionStorage.setItem("checkout_shipping_method", "gratis");
-  setTimeout(() => window.location.href = "/pages/shop/recibo.html", 800);
+
+  if (customerDeliveryType === "delivery") {
+    if (!ciudadInput.value.trim() || !zonaSelect.value || !direccionInput.value.trim()) {
+      showSnack("Completa tu dirección de entrega");
+      openCustomerSheet("customer-address-sheet");
+      validarFormulario();
+      return;
+    }
+  }
+
+  if (confirmBtn) {
+    confirmBtn.classList.add("loading");
+    confirmBtn.disabled = true;
+  }
+
+  let success = false;
+  if (customerDeliveryType === "delivery") {
+    success = await guardarTodo();
+  } else {
+    const { error } = await window.supabaseClient.from("users").update({
+      name: nombreInput.value.trim(),
+      phone: telefonoInput.value.trim()
+    }).eq("id", userId);
+    success = !error;
+  }
+
+  if (!success) {
+    if (confirmBtn) {
+      confirmBtn.classList.remove("loading");
+      confirmBtn.disabled = false;
+    }
+    showSnack("Error al guardar la información. Intenta de nuevo.");
+    return;
+  }
+  sessionStorage.setItem("current_order_notes", notaInput?.value.trim() || "");
+  sessionStorage.setItem("checkout_shipping_method", customerDeliveryType === "pickup" ? "recoger" : "gratis");
+  sessionStorage.setItem("checkout_delivery_type", customerDeliveryType);
+  try { sessionStorage.removeItem("checkout_payment_method"); } catch (_) {}
+  setTimeout(() => window.location.href = "/pages/shop/recibo.html", 450);
 });
+
+function openCustomerSheet(sheetId) {
+  const backdrop = document.getElementById("customer-sheet-backdrop");
+  const sheet = document.getElementById(sheetId);
+  if (!sheet) return;
+  document.querySelectorAll(".cf-bottom-sheet.sheet-open").forEach(el => {
+    el.classList.remove("sheet-open");
+    el.classList.add("hidden");
+  });
+  if (sheetId === "customer-address-sheet") {
+    const sheetNota = document.getElementById("sheet-nota");
+    if (sheetNota && notaInput) {
+      sheetNota.value = notaInput.value;
+      activarLabel(sheetNota);
+    }
+    setTimeout(() => {
+      if (window.__deliveryMap) window.__deliveryMap.invalidateSize();
+    }, 260);
+  }
+  backdrop?.classList.add("active");
+  sheet.classList.remove("hidden");
+  requestAnimationFrame(() => sheet.classList.add("sheet-open"));
+  document.body.style.overflow = "hidden";
+}
+
+function closeCustomerSheets() {
+  const backdrop = document.getElementById("customer-sheet-backdrop");
+  backdrop?.classList.remove("active");
+  document.querySelectorAll(".cf-bottom-sheet.sheet-open").forEach(sheet => {
+    sheet.classList.remove("sheet-open");
+    setTimeout(() => {
+      if (!sheet.classList.contains("sheet-open")) sheet.classList.add("hidden");
+    }, 280);
+  });
+  document.body.style.overflow = "";
+}
+
+function initCustomerCheckoutUI() {
+  document.body.classList.add("is-customer-checkout");
+  const setTitle = () => {
+    const t = document.getElementById("header-datos-title");
+    if (t) t.textContent = "Finalizar compra";
+  };
+  setTitle();
+  document.addEventListener("header:ready", setTitle);
+
+  const btnDelivery = document.getElementById("cf-delivery-btn");
+  const btnPickup = document.getElementById("cf-pickup-btn");
+  const addrBlock = document.getElementById("customer-delivery-address-block");
+  const pickupBlock = document.getElementById("customer-pickup-block");
+
+  const setDeliveryMode = (mode) => {
+    customerDeliveryType = mode;
+    const isDelivery = mode === "delivery";
+    btnDelivery?.classList.toggle("active", isDelivery);
+    btnPickup?.classList.toggle("active", !isDelivery);
+    btnDelivery?.setAttribute("aria-selected", String(isDelivery));
+    btnPickup?.setAttribute("aria-selected", String(!isDelivery));
+    addrBlock?.classList.toggle("hidden", !isDelivery);
+    pickupBlock?.classList.toggle("hidden", isDelivery);
+  };
+
+  btnDelivery?.addEventListener("click", () => setDeliveryMode("delivery"));
+  btnPickup?.addEventListener("click", () => setDeliveryMode("pickup"));
+
+  const pagoEfectivoBox = document.getElementById("cf-pago-efectivo");
+  const pagoDepositoBox = document.getElementById("cf-pago-deposito");
+  document.querySelectorAll(".cf-pay-seg-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      customerPaymentMethod = btn.dataset.payment || "cash";
+      document.querySelectorAll(".cf-pay-seg-btn").forEach(b => {
+        b.classList.toggle("active", b === btn);
+      });
+      const isCash = customerPaymentMethod === "cash";
+      pagoEfectivoBox?.classList.toggle("hidden", !isCash);
+      pagoDepositoBox?.classList.toggle("hidden", isCash);
+    });
+  });
+
+  document.getElementById("btn-open-address-sheet")?.addEventListener("click", () => openCustomerSheet("customer-address-sheet"));
+  document.getElementById("btn-open-profile-sheet")?.addEventListener("click", () => openCustomerSheet("customer-profile-sheet"));
+  document.getElementById("btn-close-address-sheet")?.addEventListener("click", closeCustomerSheets);
+  document.getElementById("btn-close-profile-sheet")?.addEventListener("click", closeCustomerSheets);
+  document.getElementById("customer-sheet-backdrop")?.addEventListener("click", closeCustomerSheets);
+
+  document.getElementById("btn-save-address-sheet")?.addEventListener("click", async () => {
+    limpiarError(ciudadInput);
+    limpiarError(zonaSelect);
+    limpiarError(direccionInput);
+    let ok = true;
+    if (!ciudadInput.value.trim()) { mostrarError(ciudadInput, "La ciudad es obligatoria"); ok = false; }
+    if (!zonaSelect.value) { mostrarError(zonaSelect, "Selecciona un departamento"); ok = false; }
+    if (!direccionInput.value.trim()) { mostrarError(direccionInput, "La dirección es obligatoria"); ok = false; }
+    if (!ok) return;
+
+    const sheetNota = document.getElementById("sheet-nota");
+    if (sheetNota && notaInput) {
+      notaInput.value = sheetNota.value;
+      activarLabel(notaInput);
+    }
+    if (nombreInput.value.trim() && telefonoInput.value.trim()) {
+      await guardarTodo();
+    }
+    syncCustomerSummaryUI();
+    closeCustomerSheets();
+    showSnack("Dirección actualizada");
+  });
+
+  document.getElementById("btn-save-profile-sheet")?.addEventListener("click", async () => {
+    limpiarError(nombreInput);
+    limpiarError(telefonoInput);
+    let ok = true;
+    if (!nombreInput.value.trim()) { mostrarError(nombreInput, "El nombre es obligatorio"); ok = false; }
+    if (!telefonoInput.value.trim()) { mostrarError(telefonoInput, "El teléfono es obligatorio"); ok = false; }
+    if (!ok) return;
+
+    const { error } = await window.supabaseClient.from("users").update({
+      name: nombreInput.value.trim(),
+      phone: telefonoInput.value.trim()
+    }).eq("id", userId);
+    if (error) {
+      showSnack("No se pudieron guardar tus datos");
+      return;
+    }
+    syncCustomerSummaryUI();
+    closeCustomerSheets();
+    showSnack("Datos actualizados");
+  });
+}
 
 /* ============ FLUJO POS ADMIN ============ */
 let selectedClient = null;
@@ -987,9 +1264,10 @@ function initAdminPOS() {
   if (isAdmin) {
     initAdminPOS();
   } else {
+    initCustomerCheckoutUI();
     await cargarDatosRealtime();
     [nombreInput, telefonoInput, ciudadInput, direccionInput, zonaSelect].forEach(el => {
-      el.addEventListener("input", () => limpiarError(el));
+      el?.addEventListener("input", () => limpiarError(el));
     });
   }
 })();
@@ -1008,6 +1286,7 @@ function initAdminPOS() {
     zoomControl: true,
     scrollWheelZoom: false
   });
+  window.__deliveryMap = map;
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     maxZoom: 19

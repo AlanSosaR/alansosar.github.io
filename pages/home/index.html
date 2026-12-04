@@ -199,6 +199,52 @@
       </div>
     </section>
 
+    <!-- BARRA STICKY DE COMPRA EN PC (BAJO EL HEADER AL BAJAR DEL CARRUSEL) -->
+    <div id="pc-sticky-buy-bar" class="pc-sticky-buy-bar" aria-hidden="true">
+      <div class="pc-sticky-buy-inner">
+        <div class="pc-sticky-product-info">
+          <img id="pc-sticky-img" class="pc-sticky-img" src="/imagenes/no-image.png" alt="">
+          <div class="pc-sticky-texts">
+            <div id="pc-sticky-name" class="pc-sticky-name">Café Cortero</div>
+            <div id="pc-sticky-sub" class="pc-sticky-sub"></div>
+          </div>
+        </div>
+        <div class="pc-sticky-controls">
+          <div id="pc-sticky-price" class="pc-sticky-price">L 0.00</div>
+          <div class="quantity-container pc-sticky-qty">
+            <button type="button" class="qty-btn minus-btn" id="pc-sticky-qty-minus" disabled aria-label="Disminuir cantidad">−</button>
+            <span class="qty-number" id="pc-sticky-qty-number">1</span>
+            <button type="button" class="qty-btn plus-btn" id="pc-sticky-qty-plus" disabled aria-label="Aumentar cantidad">+</button>
+          </div>
+          <button type="button" class="product-add-btn pc-sticky-add-btn" id="pc-sticky-add" aria-label="Agregar al carrito">
+            <span class="add-label">Agregar al carrito</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- POPOVER CONFIRMACIÓN AGREGADO AL CARRITO -->
+    <div id="cart-added-popover" class="cart-added-popover" role="status" aria-live="polite" aria-hidden="true">
+      <div class="cart-added-header">
+        <span class="cart-added-check" aria-hidden="true">
+          <span class="material-symbols-outlined">check</span>
+        </span>
+        <span class="cart-added-title">Agregado al carrito</span>
+      </div>
+      <div class="cart-added-item">
+        <img id="cart-added-img" class="cart-added-img" src="/imagenes/no-image.png" alt="">
+        <div class="cart-added-info">
+          <div id="cart-added-name" class="cart-added-name">Café</div>
+          <div id="cart-added-meta" class="cart-added-meta"></div>
+        </div>
+        <div id="cart-added-price" class="cart-added-price">L 0.00</div>
+      </div>
+      <div class="cart-added-actions">
+        <a href="/pages/shop/carrito.html" id="cart-added-view-btn" class="cart-added-btn-primary">Ver carrito (1)</a>
+        <button type="button" id="cart-added-continue-btn" class="cart-added-btn-secondary">Seguir comprando</button>
+      </div>
+    </div>
+
     <!-- PRODUCTO PRINCIPAL -->
     <section id="productos" class="product-main hidden">
 

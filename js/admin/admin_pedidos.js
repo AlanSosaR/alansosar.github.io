@@ -951,9 +951,15 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
                 setTxt("f-pay-title", isPOS ? "Pedido POS" : "Pedido Web");
                 setTxt("f-pay-subtitle", isPOS ? "Venta en mostrador" : "Operación autorizada");
                 if (payIcon) {
-                    payIcon.innerHTML = isPOS
-                        ? '<span class="material-symbols-outlined" style="font-variation-settings: \'FILL\' 1;">point_of_sale</span>'
-                        : '<span class="material-symbols-outlined" style="font-variation-settings: \'FILL\' 1;">verified</span>';
+                    const innerIcon = isPOS
+                        ? '<span class="material-symbols-outlined" style="position:relative;z-index:1;font-size:20px;color:#377b4c;font-variation-settings:\'FILL\' 1;">point_of_sale</span>'
+                        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" style="position:relative;z-index:1;width:22px;height:22px;color:#377b4c;"><polyline points="20 6 9 17 4 12" /></svg>';
+                    payIcon.innerHTML = `
+                        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="position:absolute;inset:0;width:100%;height:100%;">
+                            <path fill="#E4F0E7" d="M50 3 C59 3 63 11 71 13 C79 15 88 12 92 20 C96 28 90 36 92 44 C94 52 99 60 95 68 C91 76 82 76 76 83 C70 90 68 97 59 97 C50 97 45 91 37 93 C29 95 21 93 16 85 C11 77 14 69 9 62 C4 55 2 46 6 38 C10 30 19 29 24 22 C29 15 32 6 41 4 C44 3.3 47 3 50 3 Z" />
+                        </svg>
+                        ${innerIcon}
+                    `;
                 }
             }
         }
@@ -978,18 +984,23 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
                     ].filter(Boolean).join(" • ") || "Café";
 
                     return `
-                        <tr>
-                            <td class="left col-prod">
-                                <div class="prod-info-cell" style="display:flex;align-items:center;gap:12px;">
-                                    <img src="${imgSrc}" alt="${prod.name || "Café"}" style="width:60px;height:60px;object-fit:contain;flex-shrink:0;background:transparent;border:none;" onerror="this.onerror=null;this.src='/imagenes/no-image.png'">
-                                    <div>
-                                        <p class="item-name" style="margin:0;font-weight:700;color:var(--espresso,#2A170E);font-size:14px;">${prod.name || "Café"}</p>
-                                        <p class="item-desc" style="margin:2px 0 0 0;font-size:12px;color:var(--text-secondary,#715B51);">${desc}</p>
+                        <tr class="m3-product-row">
+                            <td class="left col-prod" colspan="3">
+                                <div class="m3-product-item">
+                                    <div class="m3-product-thumb-wrap">
+                                        <img src="${imgSrc}" alt="${prod.name || "Café"}" onerror="this.onerror=null;this.src='/imagenes/no-image.png'">
+                                        <span class="m3-qty-badge">×${it.quantity}</span>
+                                    </div>
+                                    <div class="m3-product-info">
+                                        <p class="item-name m3-product-title">${prod.name || "Café"}</p>
+                                        <p class="item-desc m3-product-desc">${desc}</p>
+                                    </div>
+                                    <div class="m3-product-price-col">
+                                        <div class="m3-product-unit-price">L ${Number(it.price || 0).toFixed(2)}</div>
+                                        <div class="m3-product-line-total">L ${lineTotal.toFixed(2)}</div>
                                     </div>
                                 </div>
                             </td>
-                            <td class="col-qty" style="text-align:center;font-weight:600;"><span class="qty-prefix">Cant: </span>${it.quantity}</td>
-                            <td class="right col-price" style="text-align:right;font-weight:700;color:var(--espresso,#2A170E);">L ${Number(it.price || 0).toFixed(2)}</td>
                         </tr>
                     `;
                 }).join("");

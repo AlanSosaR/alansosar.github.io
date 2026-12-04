@@ -1248,6 +1248,34 @@ body.page-mis-pedidos {
     font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
 }
 
+.orders-nav-custom-icon {
+    width: 21px;
+    height: 21px;
+    display: inline-block;
+    background-color: currentColor;
+    -webkit-mask-image: var(--icon-url);
+    mask-image: var(--icon-url);
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+}
+
+@media (max-width: 768px) {
+    #customer-orders-bottom-nav .m3-nav-item {
+        min-width: 0;
+        flex: 1;
+        padding: 4px 2px;
+    }
+
+    #customer-orders-bottom-nav .m3-nav-label {
+        font-size: 11px;
+        white-space: nowrap;
+    }
+}
+
 .m3-nav-item.active .m3-nav-pill {
     background: rgba(55, 123, 76, 0.14);
     color: #377b4c;

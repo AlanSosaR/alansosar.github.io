@@ -1434,3 +1434,556 @@ body.page-recibo a {
     font-size: 13px;
   }
 }
+
+/* =====================================================
+   PANTALLA CLIENTE: PEDIDO RECIBIDO (M3)
+   ===================================================== */
+body.page-recibo.is-customer-received .header-auth-group,
+body.page-recibo.is-customer-received .header-avatar-button,
+body.page-recibo.is-customer-received #btn-header-user {
+  display: none !important;
+}
+
+.customer-received-card {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 16px 18px 132px;
+  background: #FFFFFF;
+  box-sizing: border-box;
+}
+
+.cr-hero {
+  text-align: center;
+  padding: 12px 0 20px;
+}
+
+.cr-check-ring {
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: #EAF4ED;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cr-check-ring .material-symbols-outlined {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #377b4c;
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  font-variation-settings: 'wght' 600;
+}
+
+.cr-thanks {
+  margin: 0 0 6px;
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #512615;
+}
+
+.cr-sub {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #6B6B6B;
+}
+
+.cr-block {
+  padding: 16px 0;
+  border-top: 1px solid #EEF2EF;
+}
+
+.cr-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #377b4c;
+  margin-bottom: 14px;
+}
+
+.cr-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: relative;
+}
+
+.cr-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  position: relative;
+}
+
+.cr-step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: 28px;
+  bottom: -16px;
+  width: 2px;
+  background: #D5DFD8;
+}
+
+.cr-step.done:not(:last-child)::after {
+  background: #377b4c;
+}
+
+.cr-step-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid #D5DFD8;
+  background: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+}
+
+.cr-step.done .cr-step-dot {
+  background: #377b4c;
+  border-color: #377b4c;
+  color: #FFFFFF;
+}
+
+.cr-step.done .cr-step-dot .material-symbols-outlined {
+  font-size: 16px;
+}
+
+.cr-step.current .cr-step-dot {
+  border-color: #377b4c;
+}
+
+.cr-inner-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #377b4c;
+}
+
+.cr-step-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #2B2B2B;
+}
+
+.cr-step-desc {
+  font-size: 0.78rem;
+  color: #6B6B6B;
+}
+
+.cr-summary-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cr-summary-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.88rem;
+}
+
+.cr-summary-lbl {
+  color: #6B6B6B;
+}
+
+.cr-summary-val {
+  text-align: right;
+  color: #2B2B2B;
+  display: flex;
+  flex-direction: column;
+}
+
+.cr-summary-val small {
+  font-size: 0.76rem;
+  color: #6B6B6B;
+}
+
+.cr-total-row {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #EEF2EF;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.cr-total-row span {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #377b4c;
+}
+
+.cr-total-row strong {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #512615;
+}
+
+.cr-bottom-actions {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #FFFFFF;
+  border-top: 1px solid #EEF2EF;
+  padding: 12px 18px calc(14px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  z-index: 900;
+}
+
+.cr-btn-primary {
+  width: 100%;
+  max-width: 484px;
+  height: 48px;
+  border-radius: 999px;
+  background: #377b4c;
+  color: #FFFFFF;
+  font-weight: 700;
+  font-size: 0.94rem;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cr-btn-link {
+  color: #377b4c;
+  font-weight: 700;
+  font-size: 0.88rem;
+  text-decoration: none;
+}
+
+/* =====================================================
+   MATERIAL 3 EXPRESSIVE — RECIBO / DETALLES DEL PEDIDO
+   ===================================================== */
+body.page-recibo {
+  background: #FFFFFF !important;
+}
+
+body.page-recibo .recibo-container {
+  max-width: 560px !important;
+  margin: 64px auto 0 !important;
+  padding: 6px 20px calc(108px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+body.page-recibo .invoice-container,
+body.page-recibo .recibo-card {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+body.page-recibo .header-section {
+  padding: 10px 0 20px !important;
+  border-bottom: 1px solid #EFECE8 !important;
+  margin-bottom: 0 !important;
+}
+
+body.page-recibo .document-info {
+  text-align: right;
+  line-height: 1;
+}
+
+body.page-recibo .document-info .order-watermark {
+  font-size: 22px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.03em !important;
+  text-transform: uppercase !important;
+  color: #E6DFD8 !important;
+  margin: 0 !important;
+}
+
+body.page-recibo .document-info .number {
+  font-size: 30px !important;
+  color: #512615 !important;
+  margin-top: 3px !important;
+  line-height: 1 !important;
+  font-variant-numeric: tabular-nums;
+}
+
+body.page-recibo .document-info .number .prefix {
+  font-weight: 800 !important;
+}
+
+body.page-recibo .document-info .number .digits {
+  font-weight: 400 !important;
+}
+
+body.page-recibo .meta-grid {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+  margin: 0 !important;
+}
+
+body.page-recibo .box-card {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid #EFECE8 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 20px 0 !important;
+  margin: 0 !important;
+}
+
+body.page-recibo .box-card .lbl,
+body.page-recibo .m3-products-eyebrow,
+body.page-recibo #metodo-pago-section .lbl {
+  display: block !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  color: #377b4c !important;
+  margin-bottom: 8px !important;
+}
+
+body.page-recibo #nombreCliente {
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  color: #512615 !important;
+  letter-spacing: -0.015em;
+  margin-bottom: 12px !important;
+}
+
+body.page-recibo .box-card .divider {
+  display: none !important;
+}
+
+body.page-recibo .status-block {
+  background: transparent !important;
+  border: none !important;
+  padding: 16px 0 0 !important;
+  margin: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+}
+
+body.page-recibo #f-pay-icon {
+  position: relative !important;
+  width: 48px !important;
+  height: 48px !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+}
+
+body.page-recibo #f-pay-title {
+  font-size: 15.5px !important;
+  font-weight: 700 !important;
+  color: #512615 !important;
+}
+
+body.page-recibo #f-pay-subtitle {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
+  color: #8D6E63 !important;
+}
+
+body.page-recibo .items-area {
+  padding: 20px 0 !important;
+  border-bottom: 1px solid #EFECE8 !important;
+  margin: 0 !important;
+}
+
+body.page-recibo .invoice-table thead {
+  display: none !important;
+}
+
+body.page-recibo .invoice-table,
+body.page-recibo .invoice-table tbody,
+body.page-recibo .invoice-table tr,
+body.page-recibo .invoice-table td {
+  display: block !important;
+  width: 100% !important;
+  border: none !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+
+body.page-recibo .m3-product-row + .m3-product-row {
+  margin-top: 14px !important;
+}
+
+body.page-recibo .m3-product-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+body.page-recibo .m3-product-thumb-wrap {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background-color: #F5F3F0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+body.page-recibo .m3-product-thumb-wrap img {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+
+body.page-recibo .m3-qty-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background-color: #377b4c;
+  color: #FFFFFF;
+  border: 2px solid #FFFFFF;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+body.page-recibo .m3-product-info {
+  flex: 1;
+  min-width: 0;
+}
+
+body.page-recibo .m3-product-title {
+  margin: 0 !important;
+  font-size: 15.5px !important;
+  font-weight: 700 !important;
+  color: #512615 !important;
+  line-height: 1.25 !important;
+}
+
+body.page-recibo .m3-product-desc {
+  margin: 2px 0 0 !important;
+  font-size: 12.5px !important;
+  font-style: italic !important;
+  color: #6F5B53 !important;
+}
+
+body.page-recibo .m3-product-price-col {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+body.page-recibo .m3-product-unit-price {
+  font-size: 15px;
+  font-weight: 700;
+  color: #512615;
+  font-variant-numeric: tabular-nums;
+}
+
+body.page-recibo .m3-product-line-total {
+  font-size: 11.5px;
+  color: #8D6E63;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+body.page-recibo .bottom-section {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+  margin: 0 !important;
+}
+
+body.page-recibo #metodo-pago-section {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid #EFECE8 !important;
+  border-radius: 0 !important;
+  padding: 20px 0 !important;
+}
+
+body.page-recibo .bottom-right {
+  width: 100% !important;
+  padding: 20px 0 8px !important;
+}
+
+body.page-recibo .bottom-right .tot-row {
+  font-size: 13.5px !important;
+  color: #6F5B53 !important;
+  padding: 5px 0 !important;
+}
+
+body.page-recibo .bottom-right .tot-row.grand {
+  border-top: 2px solid #377b4c !important;
+  margin-top: 12px !important;
+  padding-top: 16px !important;
+  align-items: baseline !important;
+}
+
+body.page-recibo .bottom-right .tot-row.grand > span:first-child {
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.06em !important;
+  color: #377b4c !important;
+}
+
+body.page-recibo .bottom-right .tot-row.grand .val {
+  font-size: 32px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.025em !important;
+  color: #512615 !important;
+  font-variant-numeric: tabular-nums;
+}
+
+body.page-recibo .recibo-botones {
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  margin-top: 0 !important;
+  padding: 12px 20px calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+  background: #FFFFFF !important;
+  border-top: 1px solid #EFECE8 !important;
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.04) !important;
+  z-index: 900 !important;
+  box-sizing: border-box !important;
+  display: flex;
+  justify-content: center;
+}
+
+body.page-recibo .recibo-botones #btnEnviar {
+  max-width: 520px;
+}
+
+body.page-recibo .recibo-botones.hidden {
+  display: none !important;
+}

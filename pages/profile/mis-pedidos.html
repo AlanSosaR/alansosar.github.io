@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="/css/ui/header.search.css">
 
   <link rel="stylesheet" href="/css/pages/recibo.css?v=1795827300" />
-  <link rel="stylesheet" href="/css/pages/mis-pedidos.css?v=7" />
+  <link rel="stylesheet" href="/css/pages/mis-pedidos.css?v=8" />
 </head>
 
 <body class="page-mis-pedidos">
@@ -218,21 +218,42 @@
 
   </main>
 
-  <!-- BARRA INFERIOR MATERIAL 3 (NAVIGATION BAR) -->
-  <nav class="m3-bottom-nav" id="customer-orders-bottom-nav" aria-label="Secciones de pedidos">
-    <button type="button" class="m3-nav-item active" data-tab="active" aria-current="page">
+  <!-- BARRA INFERIOR MATERIAL 3 (5 ESTADOS IGUAL QUE ADMIN) -->
+  <nav class="m3-bottom-nav" id="customer-orders-bottom-nav" aria-label="Estados de pedidos">
+    <button type="button" class="m3-nav-item active" data-tab="pending" aria-current="page">
       <div class="m3-nav-pill">
-        <span class="material-symbols-outlined">local_shipping</span>
-        <span class="m3-nav-badge hidden" id="badge-tab-active">0</span>
+        <span class="orders-nav-custom-icon" style="--icon-url: url('/imagenes/creado.png')" aria-hidden="true"></span>
+        <span class="m3-nav-badge hidden" id="badge-tab-pending">0</span>
       </div>
-      <span class="m3-nav-label">En curso</span>
+      <span class="m3-nav-label">Pendientes</span>
     </button>
-    <button type="button" class="m3-nav-item" data-tab="history">
+    <button type="button" class="m3-nav-item" data-tab="preparing">
       <div class="m3-nav-pill">
-        <span class="material-symbols-outlined">history</span>
-        <span class="m3-nav-badge hidden" id="badge-tab-history">0</span>
+        <span class="orders-nav-custom-icon" style="--icon-url: url('/imagenes/carretilla.png')" aria-hidden="true"></span>
+        <span class="m3-nav-badge hidden" id="badge-tab-preparing">0</span>
       </div>
-      <span class="m3-nav-label">Historial</span>
+      <span class="m3-nav-label">Preparación</span>
+    </button>
+    <button type="button" class="m3-nav-item" data-tab="shipped">
+      <div class="m3-nav-pill">
+        <span class="orders-nav-custom-icon" style="--icon-url: url('/imagenes/camion.png')" aria-hidden="true"></span>
+        <span class="m3-nav-badge hidden" id="badge-tab-shipped">0</span>
+      </div>
+      <span class="m3-nav-label">Enviados</span>
+    </button>
+    <button type="button" class="m3-nav-item" data-tab="delivered">
+      <div class="m3-nav-pill">
+        <span class="orders-nav-custom-icon" style="--icon-url: url('/imagenes/contra-reembolso.png')" aria-hidden="true"></span>
+        <span class="m3-nav-badge hidden" id="badge-tab-delivered">0</span>
+      </div>
+      <span class="m3-nav-label">Entregados</span>
+    </button>
+    <button type="button" class="m3-nav-item" data-tab="cancelled">
+      <div class="m3-nav-pill">
+        <span class="material-symbols-outlined">cancel</span>
+        <span class="m3-nav-badge hidden" id="badge-tab-cancelled">0</span>
+      </div>
+      <span class="m3-nav-label">Cancelados</span>
     </button>
   </nav>
 
@@ -264,7 +285,7 @@
   <script src="/js/core/auth-ui.js"></script>
   <script src="/js/ui/layout.js"></script>
   <script type="module" src="/js/ui/header.js"></script>
-  <script type="module" src="/js/pages/mis-pedidos.js?v=7"></script>
+  <script type="module" src="/js/pages/mis-pedidos.js?v=8"></script>
 
 </body>
 
