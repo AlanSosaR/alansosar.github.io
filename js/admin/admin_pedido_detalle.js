@@ -262,7 +262,8 @@ console.log("🛠️ admin_pedido_detalle.js — INIT");
                               customerRaw.toLowerCase().includes("venta rápida") ||
                               customerRaw.toLowerCase().includes("venta rapida");
 
-        const headerTitleText = isVentaRapida ? "Detalle de la venta" : "Detalle del pedido";
+        const isPOSOrder = !o.address_id || notesStr.includes("[POS]") || o.payment_method === "POS";
+        const headerTitleText = (isPOSOrder || isVentaRapida) ? "Detalle de venta" : "Detalle del pedido";
         if (DOM.orderNumber) DOM.orderNumber.textContent = headerTitleText;
         if (DOM.orderNumberMobile) DOM.orderNumberMobile.textContent = headerTitleText;
 
@@ -340,7 +341,7 @@ console.log("🛠️ admin_pedido_detalle.js — INIT");
                 direccionClienteEl.textContent = `POR: ${adminName}`;
             } else {
                 const addrParts = [a.street, a.city, a.state, a.country].filter(Boolean);
-                direccionClienteEl.textContent = addrParts.join(", ") || "Recogida local / Sin dirección";
+                direccionClienteEl.textContent = addrParts.join(", ") || "Recogido en local";
             }
         }
 
@@ -368,8 +369,11 @@ console.log("🛠️ admin_pedido_detalle.js — INIT");
             if (statusBlock) statusBlock.style.display = "none";
         } else {
             if (statusBlock) statusBlock.style.display = "";
-            if (payTitle) payTitle.textContent = isPOS ? "Pedido POS" : "Pedido Web";
-            if (paySub) paySub.textContent = isPOS ? "Venta en mostrador" : "Operación autorizada";
+            if (payTitle) payTitle.textContent = isPOS ? "Venta en local" : "Pedido Web";
+            if (paySub) {
+                paySub.textContent = "";
+                paySub.style.display = "none";
+            }
             if (payIcon) {
                 payIcon.innerHTML = isPOS
                     ? '<span class="material-symbols-outlined" style="font-variation-settings: \'FILL\' 1;">point_of_sale</span>'

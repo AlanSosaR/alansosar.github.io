@@ -79,10 +79,20 @@
                         <span class="material-symbols-outlined">arrow_back</span>
                     </button>
                     <div class="header-info-stitch">
-                        <h2 id="order-id-display" class="order-number-stitch">Detalle de la venta</h2>
+                        <h2 id="order-id-display" class="order-number-stitch">Detalle de venta</h2>
+                        <div id="order-date-display" class="order-header-date-stitch">—</div>
                         <span id="order-status-badge" class="status-badge-stitch">PENDIENTE</span>
                     </div>
-                    <div class="header-actions-stitch" style="display:flex;gap:8px;align-items:center">
+                    <div class="header-actions-stitch" style="display:flex;gap:12px;align-items:center">
+                        <div class="status-block">
+                            <div class="icon" id="f-pay-icon">
+                                <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">point_of_sale</span>
+                            </div>
+                            <div>
+                                <div class="status-title" id="f-pay-title">Venta en local</div>
+                                <div class="status-subtitle" id="f-pay-subtitle" style="display:none;"></div>
+                            </div>
+                        </div>
                         <button class="btn-icon-mobile" id="btnPrint" title="Imprimir" aria-label="Imprimir">
                             <span class="material-symbols-outlined">print</span>
                         </button>
@@ -104,6 +114,7 @@
                                     <h1>Café Cortero</h1>
                                     <p>Danlí, El Paraíso, Honduras</p>
                                     <p>RTN: 05019654135885</p>
+                                    <p>Tel: +504 9667-0613 / +504 9867-5101</p>
                                 </div>
                             </div>
                             <div class="document-info">
@@ -125,32 +136,21 @@
                                     <span id="telefonoCliente">—</span>
                                 </div>
                                 <div class="divider"></div>
-                                <div class="client-p" style="line-height:1.6;" id="direccionCliente">—</div>
+                                <div class="client-p" id="f-customer-address-row" style="display:flex;align-items:flex-start;gap:6px;line-height:1.6;">
+                                    <span class="material-symbols-outlined" style="font-size:14px;color:var(--primary,#377b4c);flex-shrink:0;margin-top:3px;">location_on</span>
+                                    <span id="direccionCliente">—</span>
+                                </div>
                             </div>
+                        </div>
 
-                            <div class="box-card">
-                                <div class="emision-top">
-                                    <div>
-                                        <span class="lbl">Fecha de emisión</span>
-                                        <div class="emision-val" id="fechaPedido">—</div>
-                                        <div style="font-size:12px;color:var(--text-secondary,#715B51);margin-top:2px;" id="horaPedido">—</div>
-                                    </div>
-                                    <div class="right">
-                                        <span class="lbl">Lugar</span>
-                                        <div class="emision-val">Danlí, Honduras</div>
-                                    </div>
-                                </div>
-                                <div class="status-block">
-                                    <div class="icon" id="f-pay-icon">
-                                        <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">point_of_sale</span>
-                                    </div>
-                                    <div>
-                                        <div class="status-title" id="f-pay-title">Pedido POS</div>
-                                        <div class="status-subtitle" id="f-pay-subtitle">Venta en mostrador</div>
-                                    </div>
-                                </div>
-                                <div id="estado-pildora-container" style="margin-top:14px;"></div>
+                        <div class="metodo-pago-box" id="metodo-pago-section" style="padding:14px;background:#fbfbfb;border-radius:10px;border:1px solid #eee;">
+                            <span class="lbl" style="font-size:11px;font-weight:700;color:#888;text-transform:uppercase;">Método de pago</span>
+                            <div style="display:flex;align-items:center;gap:12px;margin-top:4px;">
+                                <span id="metodoPagoIcon" style="display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;"></span>
+                                <p id="metodoPagoTexto" style="margin:0;font-weight:600;color:var(--espresso,#2A170E);">—</p>
                             </div>
+                            <p id="atendidoPorTexto" style="margin:4px 0 0 0;font-size:12px;color:#666;display:none;">Atendido por: —</p>
+                            <p id="notasOrdenTexto" style="margin:6px 0 0 0;font-size:12px;color:#888;font-style:italic;"></p>
                         </div>
 
                         <div class="items-area">
@@ -169,15 +169,6 @@
                         </div>
 
                         <div class="bottom-section">
-                            <div class="bottom-left">
-                                <div class="metodo-pago-box" id="metodo-pago-section" style="padding:14px;background:#fbfbfb;border-radius:10px;border:1px solid #eee;">
-                                    <span class="lbl" style="font-size:11px;font-weight:700;color:#888;text-transform:uppercase;">Método de pago</span>
-                                    <p id="metodoPagoTexto" style="margin:4px 0 0 0;font-weight:600;color:var(--espresso,#2A170E);">—</p>
-                                    <p id="atendidoPorTexto" style="margin:4px 0 0 0;font-size:12px;color:#666;display:none;">Atendido por: —</p>
-                                    <p id="notasOrdenTexto" style="margin:6px 0 0 0;font-size:12px;color:#888;font-style:italic;"></p>
-                                </div>
-                            </div>
-
                             <div class="bottom-right">
                                 <div class="tot-row" id="f-descuento-row" style="display:none"><span>Descuento:</span> <span id="f-descuento">-L 0.00</span></div>
                                 <div class="tot-row"><span>Importe Exento:</span> <span>L 0.00</span></div>

@@ -2360,6 +2360,15 @@ body.page-admin-orders {
     font-weight: 400 !important;
 }
 
+#order-detail .order-header-date-stitch {
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    color: #377b4c !important;
+    margin-top: 0 !important;
+    text-align: left !important;
+    white-space: nowrap !important;
+}
+
 #order-detail .meta-grid {
     display: flex !important;
     flex-direction: column !important;
@@ -2404,17 +2413,24 @@ body.page-admin-orders {
 #order-detail .status-block {
     background: transparent !important;
     border: none !important;
-    padding: 16px 0 0 !important;
+    padding: 0 !important;
     margin: 0 !important;
     display: flex !important;
     align-items: center !important;
-    gap: 14px !important;
+    gap: 10px !important;
+}
+
+#order-detail .detail-header-stitch-alt .status-block {
+    text-align: left !important;
+    flex-shrink: 0 !important;
 }
 
 #order-detail #f-pay-icon {
     position: relative !important;
-    width: 48px !important;
-    height: 48px !important;
+    width: 38px !important;
+    height: 38px !important;
+    border: none !important;
+    box-shadow: none !important;
     border-radius: 0 !important;
     background: transparent !important;
     display: flex !important;
@@ -2424,17 +2440,19 @@ body.page-admin-orders {
 }
 
 #order-detail #f-pay-title {
-    font-size: 15.5px !important;
+    font-size: 14px !important;
     font-weight: 700 !important;
     color: #512615 !important;
+    line-height: 1.2 !important;
 }
 
 #order-detail #f-pay-subtitle {
-    font-size: 11px !important;
+    font-size: 10.5px !important;
     font-weight: 600 !important;
     letter-spacing: 0.06em !important;
     text-transform: uppercase !important;
     color: #8D6E63 !important;
+    line-height: 1.2 !important;
 }
 
 #order-detail .items-area {

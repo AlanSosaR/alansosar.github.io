@@ -47,8 +47,20 @@
 
 @media (min-width: 1024px) {
     .hero-carousel {
-        height: 94vh;
+        height: 100vh;
+        height: 100dvh;
         /* Desktop */
+    }
+}
+
+@media (min-width: 1025px) {
+    body.home-page .hero-carousel {
+        height: 100vh;
+        height: 100dvh;
+    }
+
+    body.home-page .hero-slide img {
+        object-position: center 22%;
     }
 }
 

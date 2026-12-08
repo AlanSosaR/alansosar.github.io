@@ -173,7 +173,7 @@ function hydrateInvoice(o) {
             ].filter(Boolean);
             fCustomerAddress.innerHTML = `<strong style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;">Dirección de envío</strong><br>${parts.join(', ')}`;
         } else {
-            fCustomerAddress.textContent = "Recogida local / Sin dirección";
+            fCustomerAddress.textContent = "Recogido en local";
         }
     }
 

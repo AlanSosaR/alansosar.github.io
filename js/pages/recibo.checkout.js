@@ -349,7 +349,7 @@ async function cargarResumen() {
           phoneRow.classList.add("hidden");
         }
       }
-      $("direccionCliente").textContent = "Recogida local / Sin dirección";
+      $("direccionCliente").textContent = "Recogido en local";
       if ($("notaCliente")) $("notaCliente").textContent = "";
     }
     return;

@@ -72,6 +72,20 @@
 
   <!-- BLOQUE CENTRO: TÍTULOS Y BUSCADORES (RESTAURADO) -->
   <div class="header-middle-stitch" id="header-middle-slot">
+    <nav class="home-pc-nav" id="home-pc-nav" aria-label="Navegación principal">
+      <a href="/pages/home/index.html#productos" class="home-pc-nav-link active" data-section="productos">
+        <span class="home-pc-nav-mask-icon" aria-hidden="true"></span>
+        <span>Variedades de café</span>
+      </a>
+      <a href="/pages/about/sobre-nosotros.html" class="home-pc-nav-link">
+        <span class="material-symbols-outlined">info</span>
+        <span>Quiénes somos</span>
+      </a>
+      <a href="/pages/home/index.html#contacto" class="home-pc-nav-link" data-section="contacto">
+        <span class="material-symbols-outlined">mail</span>
+        <span>Contáctanos</span>
+      </a>
+    </nav>
     <div id="header-page-title" class="header-page-title"></div>
     <!-- Slot para buscador inyectado -->
     <div id="header-search-slot"></div>
@@ -112,6 +126,41 @@
       <span class="material-symbols-outlined">shopping_cart</span>
       <span id="cart-count" class="cart-badge-red">0</span>
     </button>
+
+    <!-- Menú usuario PC solo Home -->
+    <div class="home-pc-user-wrap" id="home-pc-user-wrap">
+      <button type="button" class="home-pc-user-pill" id="home-pc-user-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="home-pc-user-dropdown">
+        <span class="home-pc-user-icon-wrap" aria-hidden="true">
+          <img id="home-pc-avatar" class="home-pc-avatar hidden" src="/imagenes/barista.png" alt="Usuario" onerror="this.onerror=null;this.src='/imagenes/barista.png';">
+          <span class="material-symbols-outlined" id="home-pc-user-fallback-icon">person</span>
+        </span>
+        <span id="home-pc-user-name">Iniciar sesión</span>
+        <span class="material-symbols-outlined home-pc-user-chevron">arrow_drop_down</span>
+      </button>
+      <div class="home-pc-user-dropdown hidden" id="home-pc-user-dropdown" role="menu">
+        <a href="/pages/profile/mis-pedidos.html" class="home-pc-dd-item" role="menuitem">
+          <span class="material-symbols-outlined">receipt_long</span>
+          <span>Mis pedidos</span>
+        </a>
+        <a href="/pages/profile/perfil.html" class="home-pc-dd-item" role="menuitem">
+          <span class="material-symbols-outlined">account_circle</span>
+          <span>Mi perfil</span>
+        </a>
+        <a href="/pages/admin/admin-pedidos.html" class="home-pc-dd-item admin-only hidden" role="menuitem">
+          <span class="material-symbols-outlined">tune</span>
+          <span>Panel Admin</span>
+        </a>
+        <button type="button" id="home-pc-install-btn" class="home-pc-dd-item hidden" role="menuitem">
+          <span class="material-symbols-outlined">download</span>
+          <span>Instalar App</span>
+        </button>
+        <hr class="home-pc-dd-divider">
+        <button type="button" id="home-pc-logout-btn" class="home-pc-dd-item home-pc-dd-logout" role="menuitem">
+          <span class="material-symbols-outlined">logout</span>
+          <span>Cerrar sesión</span>
+        </button>
+      </div>
+    </div>
 
   </div>
 

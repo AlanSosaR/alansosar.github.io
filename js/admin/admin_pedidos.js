@@ -482,9 +482,6 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
                 if (silent && selectedOrder) {
                     const updatedSel = orders.find(o => o.id === selectedOrder.id);
                     if (updatedSel) selectedOrder = updatedSel;
-                } else if (filtered.length > 0 && !selectedOrder && window.innerWidth > 1024) {
-                    // Auto-seleccionar el primero en desktop sin borrar badge de revisión
-                    selectOrder(filtered[0], { markSeen: false });
                 }
             }
 
@@ -579,7 +576,9 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
         layoutEl?.classList.remove("is-empty-list");
         const orderDetailEl = document.getElementById("order-detail");
         if (!selectedOrder || !filtered.some(o => o.id === selectedOrder.id) || orderDetailEl?.classList.contains("hidden")) {
-            document.getElementById("no-selection")?.classList.remove("hidden");
+            selectedOrder = null;
+            document.body.classList.remove("detail-view-active");
+            showNoSelection();
         }
 
         const unseenSet = getUnseenOrderIds(getActiveAdminId());
@@ -614,14 +613,14 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
                 }
             }
             
-            card.querySelector(".card-order-number").textContent = `Pedido #${o.order_number}`;
+            const mostrador = isMostradorOrder(o);
+            card.querySelector(".card-order-number").textContent = `${mostrador ? "Venta" : "Pedido"} #${o.order_number}`;
             card.querySelector(".card-user-name").textContent = o.users?.name || o.address?.full_name || "Cliente";
             card.querySelector(".card-date").textContent = formatOrderDateRow(o.created_at);
             card.querySelector(".card-total").textContent = `L ${Number(o.total).toLocaleString('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
             const originEl = card.querySelector(".card-origin-badge");
             if (originEl) {
-                const mostrador = isMostradorOrder(o);
                 originEl.textContent = mostrador ? "MOSTRADOR" : "WEB";
                 originEl.classList.add(mostrador ? "origin-mostrador" : "origin-web");
             }
@@ -818,7 +817,10 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
 
         // UI de lista
         document.querySelectorAll(".order-card-item-stitch").forEach(c => c.classList.remove("active"));
-        renderList(false); // No resetear
+        if (order?.id) {
+            const activeCard = document.querySelector(`.order-card-item-stitch[data-order-id="${CSS.escape(String(order.id))}"]`);
+            activeCard?.classList.add("active");
+        }
 
         renderDetail(order);
 
@@ -863,7 +865,7 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
                               customerRaw.toLowerCase().includes("venta rapida");
 
         // Cabecera unificada
-        const titleText = isVentaRapida ? "Detalle de la venta" : "Detalle del pedido";
+        const titleText = (isPOS || isVentaRapida) ? "Detalle de venta" : "Detalle del pedido";
         const orderIdEl = document.getElementById("order-id-display");
         if (orderIdEl) orderIdEl.textContent = titleText;
 
@@ -884,11 +886,11 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
         };
 
         // Documento / Número
-        setTxt("invoiceDocType", isVentaRapida ? "Venta" : "Pedido");
+        setTxt("invoiceDocType", (isPOS || isVentaRapida) ? "Venta" : "Pedido");
         setTxt("numeroPedido", o.order_number || "—");
 
         // Bloque Cliente
-        setTxt("lblCliente", isVentaRapida ? "PEDIDO POS" : "Cliente");
+        setTxt("lblCliente", isVentaRapida ? "VENTA EN LOCAL" : "Cliente");
         setTxt("nombreCliente", isVentaRapida ? "VENTA EN MOSTRADOR" : customerRaw);
 
         const emailRow = document.getElementById("f-customer-email-row");
@@ -919,24 +921,28 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
         const direccionClienteEl = document.getElementById("direccionCliente");
         if (direccionClienteEl) {
             if (isVentaRapida) {
-                const adminName = o._posCreatorName || (u.rol === "admin" ? cleanOrderUserName : null) || cleanOrderUserName || adminUser.name || "Administrador";
+                const adminName = o._posCreatorName || (u.rol === "admin" ? cleanOrderUserName : null) || adminUser.name || "Administrador";
                 direccionClienteEl.textContent = `POR: ${adminName}`;
             } else {
                 const addrParts = [a.street, a.city, a.state, a.country].filter(Boolean);
-                direccionClienteEl.textContent = addrParts.join(", ") || "Recogida local / Sin dirección";
+                direccionClienteEl.textContent = addrParts.join(", ") || "Recogido en local";
             }
         }
 
         // Bloque Emisión / Tipo de pedido
         if (o.created_at) {
             const d = new Date(o.created_at);
-            setTxt("fechaPedido", d.toLocaleDateString("es-HN", {
+            const fechaStr = d.toLocaleDateString("es-HN", {
                 day: "2-digit", month: "2-digit", year: "numeric"
-            }));
-            setTxt("horaPedido", d.toLocaleTimeString("es-HN", {
+            });
+            const horaStr = d.toLocaleTimeString("es-HN", {
                 hour: "2-digit", minute: "2-digit"
-            }));
+            });
+            setTxt("order-date-display", `${fechaStr} • ${horaStr}`);
+            setTxt("fechaPedido", fechaStr);
+            setTxt("horaPedido", horaStr);
         } else {
+            setTxt("order-date-display", "—");
             setTxt("fechaPedido", "—");
             setTxt("horaPedido", "—");
         }
@@ -948,12 +954,16 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
                 statusBlock.style.display = "none";
             } else {
                 statusBlock.style.display = "";
-                setTxt("f-pay-title", isPOS ? "Pedido POS" : "Pedido Web");
-                setTxt("f-pay-subtitle", isPOS ? "Venta en mostrador" : "Operación autorizada");
+                setTxt("f-pay-title", isPOS ? "Venta en local" : "Pedido Web");
+                const paySub = document.getElementById("f-pay-subtitle");
+                if (paySub) {
+                    paySub.textContent = "";
+                    paySub.style.display = "none";
+                }
                 if (payIcon) {
                     const innerIcon = isPOS
                         ? '<span class="material-symbols-outlined" style="position:relative;z-index:1;font-size:20px;color:#377b4c;font-variation-settings:\'FILL\' 1;">point_of_sale</span>'
-                        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" style="position:relative;z-index:1;width:22px;height:22px;color:#377b4c;"><polyline points="20 6 9 17 4 12" /></svg>';
+                        : '<span class="material-symbols-outlined" style="position:relative;z-index:1;font-size:20px;color:#377b4c;">language</span>';
                     payIcon.innerHTML = `
                         <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="position:absolute;inset:0;width:100%;height:100%;">
                             <path fill="#E4F0E7" d="M50 3 C59 3 63 11 71 13 C79 15 88 12 92 20 C96 28 90 36 92 44 C94 52 99 60 95 68 C91 76 82 76 76 83 C70 90 68 97 59 97 C50 97 45 91 37 93 C29 95 21 93 16 85 C11 77 14 69 9 62 C4 55 2 46 6 38 C10 30 19 29 24 22 C29 15 32 6 41 4 C44 3.3 47 3 50 3 Z" />
@@ -997,7 +1007,6 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
                                     </div>
                                     <div class="m3-product-price-col">
                                         <div class="m3-product-unit-price">L ${Number(it.price || 0).toFixed(2)}</div>
-                                        <div class="m3-product-line-total">L ${lineTotal.toFixed(2)}</div>
                                     </div>
                                 </div>
                             </td>
@@ -1033,14 +1042,35 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
                            o.payment_method === "Contra Entrega" ||
                            posPaymentMethod === "Efectivo";
 
-            setTxt("metodoPagoTexto", isCash ? "Pago en efectivo / mano" : "Transferencia bancaria");
+            setTxt("metodoPagoTexto", isCash
+                ? (isPOS ? "Efectivo (Pagado en caja)" : "Pago en efectivo al recibir")
+                : "Transferencia bancaria");
+            const payMethodIcon = document.getElementById("metodoPagoIcon");
+            if (payMethodIcon) {
+                payMethodIcon.innerHTML = isCash
+                    ? (isPOS
+                        ? `<span class="material-symbols-outlined" style="color:#377b4c;font-size:24px;font-variation-settings:'FILL' 1;">payments</span>`
+                        : `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#377b4c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="6" y="3" width="14" height="8" rx="1.5" />
+                            <circle cx="13" cy="7" r="1.5" />
+                            <path d="M3 14h3.5l2.5 2h5.5a1.5 1.5 0 0 1 0 3H9.5L6 17.5H3z" />
+                            <path d="M6 14v5" />
+                          </svg>`)
+                    : `<span class="material-symbols-outlined" style="color:#377b4c;font-size:26px;">account_balance</span>`;
+            }
 
             const atendidoEl = document.getElementById("atendidoPorTexto");
             if (atendidoEl) {
-                const resolvedAdmin = posCreatorName || (u.rol === "admin" ? cleanOrderUserName : null) || cleanOrderUserName || adminUser.name || "Administrador";
+                const resolvedAdmin = posCreatorName || (u.rol === "admin" ? cleanOrderUserName : null) || adminUser.name || "Administrador";
                 if (isPOS) {
                     atendidoEl.style.display = "block";
-                    atendidoEl.textContent = `Atendido por: ${resolvedAdmin}`;
+                    atendidoEl.innerHTML = "";
+                    const lblSpan = document.createElement("span");
+                    lblSpan.style.color = "#377b4c";
+                    lblSpan.style.fontWeight = "600";
+                    lblSpan.textContent = "Atendido por: ";
+                    atendidoEl.appendChild(lblSpan);
+                    atendidoEl.appendChild(document.createTextNode(resolvedAdmin));
                 } else {
                     atendidoEl.style.display = "none";
                 }
@@ -1071,8 +1101,9 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
 
         const notasOrdenTexto = document.getElementById("notasOrdenTexto");
         if (notasOrdenTexto) {
-            if (o.order_notes) {
-                notasOrdenTexto.textContent = `Nota: ${o.order_notes}`;
+            const cleanNotes = String(o.order_notes || "").replace(/\[(POS|VENTA_RAPIDA)\]/gi, "").trim();
+            if (cleanNotes) {
+                notasOrdenTexto.textContent = `Nota: ${cleanNotes}`;
                 notasOrdenTexto.style.display = "block";
             } else {
                 notasOrdenTexto.style.display = "none";
@@ -1136,7 +1167,7 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
                 if (selectedOrder?.id === o.id) {
                     applyPaymentAndAttendant(o._posPaymentMethod, o._posCreatorName);
                     if (isVentaRapida && direccionClienteEl) {
-                        const adminName = o._posCreatorName || (u.rol === "admin" ? cleanOrderUserName : null) || cleanOrderUserName || adminUser.name || "Administrador";
+                        const adminName = o._posCreatorName || (u.rol === "admin" ? cleanOrderUserName : null) || adminUser.name || "Administrador";
                         direccionClienteEl.textContent = `POR: ${adminName}`;
                     }
                 }

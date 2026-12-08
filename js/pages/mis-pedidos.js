@@ -528,7 +528,7 @@ async function renderDetail(pedido) {
   const status = getStatusDetails(pedido.status, pedido.payment_method);
   const orderNum = normalizeOrderNumber(pedido.order_number);
 
-  $id("order-id-display").textContent = `Pedido #${orderNum}`;
+  $id("order-id-display").textContent = "Detalle del pedido";
   if ($id("numeroPedido")) $id("numeroPedido").textContent = orderNum;
 
   const badge = $id("order-status-badge");
@@ -545,34 +545,50 @@ async function renderDetail(pedido) {
   if ($id("correoCliente")) $id("correoCliente").textContent = currentCustomerInfo.email || "—";
   if ($id("telefonoCliente")) $id("telefonoCliente").textContent = a.phone || currentCustomerInfo.phone || "—";
   const addrParts = [a.street, a.city, a.state, a.country].filter(Boolean);
-  if ($id("direccionCliente")) $id("direccionCliente").textContent = addrParts.join(", ") || "Recogida local / Sin dirección";
+  if ($id("direccionCliente")) $id("direccionCliente").textContent = addrParts.join(", ") || "Recogido en local";
 
   // Emisión
   if (pedido.created_at) {
     const d = new Date(pedido.created_at);
+    const fechaStr = d.toLocaleDateString("es-HN", {
+      day: "2-digit", month: "2-digit", year: "numeric"
+    });
+    const horaStr = d.toLocaleTimeString("es-HN", {
+      hour: "2-digit", minute: "2-digit"
+    });
+    if ($id("order-date-display")) {
+      $id("order-date-display").textContent = `${fechaStr} • ${horaStr}`;
+    }
     if ($id("fechaPedido")) {
-      $id("fechaPedido").textContent = d.toLocaleDateString("es-HN", {
-        day: "2-digit", month: "2-digit", year: "numeric"
-      });
+      $id("fechaPedido").textContent = fechaStr;
     }
     if ($id("horaPedido")) {
-      $id("horaPedido").textContent = d.toLocaleTimeString("es-HN", {
-        hour: "2-digit", minute: "2-digit"
-      });
+      $id("horaPedido").textContent = horaStr;
     }
+  } else if ($id("order-date-display")) {
+    $id("order-date-display").textContent = "—";
   }
 
-  // Bloque tipo de pedido
+  // Método de pago unificado y notas
   const isCash = isCashPayment(pedido.payment_method);
-  if ($id("f-pay-title")) $id("f-pay-title").textContent = isCash ? "Pago en mano" : "Transferencia";
-  if ($id("f-pay-subtitle")) $id("f-pay-subtitle").textContent = isCash ? "Pago contra entrega" : "Transferencia bancaria";
-
-  // Método de pago y notas
-  if ($id("metodoPagoTexto")) {
-    $id("metodoPagoTexto").textContent = isCash ? "Efectivo contra entrega" : "Transferencia bancaria";
+  if ($id("f-pay-title")) $id("f-pay-title").textContent = isCash ? "Pago en efectivo al recibir" : "Transferencia bancaria";
+  if ($id("f-pay-icon")) {
+    $id("f-pay-icon").innerHTML = isCash
+      ? `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#377b4c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="6" y="3" width="14" height="8" rx="1.5" />
+          <circle cx="13" cy="7" r="1.5" />
+          <path d="M3 14h3.5l2.5 2h5.5a1.5 1.5 0 0 1 0 3H9.5L6 17.5H3z" />
+          <path d="M6 14v5" />
+        </svg>`
+      : `<span class="material-symbols-outlined" style="color:#377b4c;font-size:26px;">account_balance</span>`;
+  }
+  if ($id("f-pay-subtitle")) {
+    $id("f-pay-subtitle").textContent = "";
+    $id("f-pay-subtitle").style.display = "none";
   }
   if ($id("notasOrdenTexto")) {
     $id("notasOrdenTexto").textContent = pedido.order_notes ? `Nota: ${pedido.order_notes}` : "";
+    $id("notasOrdenTexto").style.display = pedido.order_notes ? "" : "none";
   }
 
   // Tabla de productos (recibo-card)
@@ -592,18 +608,22 @@ async function renderDetail(pedido) {
         ].filter(Boolean).join(" • ") || "Café";
 
         return `
-          <tr>
-            <td class="left col-prod">
-              <div class="prod-info-cell" style="display:flex;align-items:center;gap:12px;">
-                <img src="${imgSrc}" alt="${prod.name || "Café"}" style="width:52px;height:52px;object-fit:contain;flex-shrink:0;background:transparent;border:none;" onerror="this.onerror=null;this.src='/imagenes/no-image.png'">
-                <div>
-                  <p class="item-name" style="margin:0;font-weight:700;color:var(--espresso,#2A170E);font-size:14px;">${prod.name || "Café"}</p>
-                  <p class="item-desc" style="margin:2px 0 0 0;font-size:12px;color:var(--text-secondary,#715B51);">${desc}</p>
+          <tr class="m3-product-row">
+            <td class="left col-prod" colspan="3">
+              <div class="m3-product-item">
+                <div class="m3-product-thumb-wrap">
+                  <img src="${imgSrc}" alt="${prod.name || "Café"}" onerror="this.onerror=null;this.src='/imagenes/no-image.png'">
+                  <span class="m3-qty-badge">×${it.quantity}</span>
+                </div>
+                <div class="m3-product-info">
+                  <p class="item-name m3-product-title">${prod.name || "Café"}</p>
+                  <p class="item-desc m3-product-desc">${desc}</p>
+                </div>
+                <div class="m3-product-price-col">
+                  <div class="m3-product-unit-price">L ${Number(it.price || 0).toFixed(2)}</div>
                 </div>
               </div>
             </td>
-            <td class="col-qty" style="text-align:center;font-weight:600;"><span class="qty-prefix">Cant: </span>${it.quantity}</td>
-            <td class="right col-price" style="text-align:right;font-weight:700;color:var(--espresso,#2A170E);">L ${Number(it.price || 0).toFixed(2)}</td>
           </tr>
         `;
       }).join("");

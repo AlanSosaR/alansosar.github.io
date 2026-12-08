@@ -1023,7 +1023,7 @@ const initAdminClientes = () => {
                 direccionCliente = `POR: ${adminName}`;
             } else {
                 const addrParts = [a.street, a.city, a.state, a.country].filter(Boolean);
-                direccionCliente = addrParts.join(", ") || "Recogida local / Sin dirección";
+                direccionCliente = addrParts.join(", ") || "Recogido en local";
             }
 
             let dateStr = "—";

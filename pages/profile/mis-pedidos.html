@@ -53,12 +53,15 @@
           <!-- Header -->
           <header class="detail-header-stitch-alt">
             <div class="header-info-stitch">
-              <h2 id="order-id-display" class="order-number-stitch">Pedido #0000</h2>
+              <h2 id="order-id-display" class="order-number-stitch">Detalle del pedido</h2>
+              <div id="order-date-display" class="order-header-date-stitch">—</div>
               <span id="order-status-badge" class="status-badge-stitch">PENDIENTE</span>
             </div>
-            <button type="button" class="order-sheet-close-btn" id="btn-close-order-sheet" title="Cerrar" aria-label="Cerrar detalle">
-              <span class="material-symbols-outlined">close</span>
-            </button>
+            <div class="header-actions-stitch">
+              <button type="button" class="order-sheet-close-btn" id="btn-close-order-sheet" title="Cerrar" aria-label="Cerrar detalle">
+                <span class="material-symbols-outlined">close</span>
+              </button>
+            </div>
           </header>
 
           <div class="detail-scroll-area custom-scroll">
@@ -73,11 +76,12 @@
                     <h1>Café Cortero</h1>
                     <p>Danlí, El Paraíso, Honduras</p>
                     <p>RTN: 05019654135885</p>
+                    <p>Tel: +504 9667-0613 / +504 9867-5101</p>
                   </div>
                 </div>
                 <div class="document-info">
-                  <h2 id="invoiceDocType">Pedido</h2>
-                  <div class="number">Nº <span id="numeroPedido">—</span></div>
+                  <h2 id="invoiceDocType" class="order-watermark">PEDIDO</h2>
+                  <div class="number"><span class="prefix">N°</span> <span id="numeroPedido" class="digits">—</span></div>
                 </div>
               </div>
 
@@ -94,34 +98,29 @@
                     <span id="telefonoCliente">—</span>
                   </div>
                   <div class="divider"></div>
-                  <div class="client-p" style="line-height:1.6;" id="direccionCliente">—</div>
-                </div>
-
-                <div class="box-card">
-                  <div class="emision-top">
-                    <div>
-                      <span class="lbl">Fecha de emisión</span>
-                      <div class="emision-val" id="fechaPedido">—</div>
-                      <div style="font-size:12px;color:var(--text-secondary,#715B51);margin-top:2px;" id="horaPedido">—</div>
-                    </div>
-                    <div class="right">
-                      <span class="lbl">Lugar</span>
-                      <div class="emision-val">Danlí, Honduras</div>
-                    </div>
-                  </div>
-                  <div class="status-block">
-                    <div class="icon" id="f-pay-icon">
-                      <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">verified</span>
-                    </div>
-                    <div>
-                      <div class="status-title" id="f-pay-title">Pedido Web</div>
-                      <div class="status-subtitle" id="f-pay-subtitle">Operación autorizada</div>
-                    </div>
+                  <div class="client-p" id="f-customer-address-row" style="display:flex;align-items:flex-start;gap:6px;line-height:1.6;">
+                    <span class="material-symbols-outlined" style="font-size:14px;color:var(--primary,#377b4c);flex-shrink:0;margin-top:3px;">location_on</span>
+                    <span id="direccionCliente">—</span>
                   </div>
                 </div>
               </div>
 
+              <div class="metodo-pago-box" id="metodo-pago-section">
+                <span class="lbl">Método de pago</span>
+                <div class="status-block">
+                  <div class="icon" id="f-pay-icon">
+                    <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">verified</span>
+                  </div>
+                  <div>
+                    <div class="status-title" id="f-pay-title">Pago en mano</div>
+                    <div class="status-subtitle" id="f-pay-subtitle">Efectivo contra entrega</div>
+                  </div>
+                </div>
+                <p id="notasOrdenTexto" style="margin:8px 0 0 0;font-size:12px;color:#888;font-style:italic;"></p>
+              </div>
+
               <div class="items-area">
+                <span class="lbl m3-products-eyebrow">Productos</span>
                 <table class="invoice-table">
                   <thead>
                     <tr>
@@ -135,14 +134,6 @@
               </div>
 
               <div class="bottom-section">
-                <div class="bottom-left">
-                  <div class="metodo-pago-box" id="metodo-pago-section" style="padding:14px;background:#fbfbfb;border-radius:10px;border:1px solid #eee;">
-                    <span class="lbl" style="font-size:11px;font-weight:700;color:#888;text-transform:uppercase;">Método de pago</span>
-                    <p id="metodoPagoTexto" style="margin:4px 0 0 0;font-weight:600;color:var(--espresso,#2A170E);">—</p>
-                    <p id="notasOrdenTexto" style="margin:6px 0 0 0;font-size:12px;color:#888;font-style:italic;"></p>
-                  </div>
-                </div>
-
                 <div class="bottom-right">
                   <div class="tot-row"><span>Importe Exento:</span> <span>L 0.00</span></div>
                   <div class="tot-row"><span>Importe Gravado 15%:</span> <span id="f-gravado">L 0.00</span></div>
@@ -183,15 +174,15 @@
               <div id="rating-items-container" class="rating-items-container"></div>
             </div>
 
-            <!-- FOOTER -->
-            <div class="detail-actions-card-footer-stitch">
-              <a href="/pages/productos/productos.html" class="btn-stitch-secondary">
-                <span class="material-symbols-outlined">add_shopping_cart</span>
-                Seguir comprando
-              </a>
-            </div>
-
           </div>
+
+          <!-- FOOTER FIJO -->
+          <footer class="detail-fixed-footer-stitch" id="order-detail-footer">
+            <a href="/pages/home/index.html" class="btn-footer-shop">
+              <span class="material-symbols-outlined">add_shopping_cart</span>
+              <span>Seguir comprando</span>
+            </a>
+          </footer>
         </div>
       </section>
 
@@ -218,7 +209,7 @@
       </div>
       <h2 class="empty-title" id="empty-title">Sin pedidos en curso</h2>
       <p class="empty-text" id="empty-text">Cuando hagas un pedido, podrás seguirlo aquí hasta que llegue.</p>
-      <a href="/pages/productos/productos.html" class="btn-empty-cta-m3" id="empty-cta-btn">Ver variedades de café</a>
+      <a href="/pages/home/index.html" class="btn-empty-cta-m3" id="empty-cta-btn">Ver variedades de café</a>
     </section>
 
   </main>

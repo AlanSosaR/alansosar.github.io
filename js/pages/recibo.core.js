@@ -376,7 +376,7 @@ window.cargarPedidoExistente = async (orderId) => {
     if (pedido.addresses) {
       $id("direccionCliente").textContent = `${pedido.addresses.street || ""}, ${pedido.addresses.city || ""}`.trim().replace(/^,/, "");
     } else {
-      $id("direccionCliente").textContent = "Recogida local / Sin dirección";
+      $id("direccionCliente").textContent = "Recogido en local";
     }
   }
 

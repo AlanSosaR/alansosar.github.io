@@ -20,6 +20,10 @@ if (!window.__HEADER_CORE_LOADED__) {
     if (installBtn) {
       installBtn.classList.remove("hidden");
     }
+    const homeInstallBtn = document.getElementById("home-pc-install-btn");
+    if (homeInstallBtn) {
+      homeInstallBtn.classList.remove("hidden");
+    }
   });
 
   window.addEventListener('appinstalled', (evt) => {
@@ -27,6 +31,10 @@ if (!window.__HEADER_CORE_LOADED__) {
     const installBtn = document.getElementById("pwa-install-btn");
     if (installBtn) {
       installBtn.classList.add("hidden");
+    }
+    const homeInstallBtn = document.getElementById("home-pc-install-btn");
+    if (homeInstallBtn) {
+      homeInstallBtn.classList.add("hidden");
     }
   });
 
@@ -159,6 +167,7 @@ if (!window.__HEADER_CORE_LOADED__) {
       if (notif) notif.classList.add("hidden");
       syncAttendantHeader(null);
       syncActiveDrawerItem();
+      syncHomePcUserMenu(null);
       return;
     }
 
@@ -213,6 +222,113 @@ if (!window.__HEADER_CORE_LOADED__) {
     // -----------------------------
     syncAttendantHeader(user);
     syncActiveDrawerItem();
+    syncHomePcUserMenu(user);
+  }
+
+  function syncHomePcInstallBtnVisibility() {
+    const pwaInstallBtn = $("pwa-install-btn");
+    const homeInstallBtn = $("home-pc-install-btn");
+    if (!homeInstallBtn) return;
+    const shouldHide = !pwaInstallBtn || pwaInstallBtn.classList.contains("hidden");
+    homeInstallBtn.classList.toggle("hidden", shouldHide);
+  }
+
+  function syncHomePcUserMenu(user) {
+    const userBtn = $("home-pc-user-btn");
+    const userNameEl = $("home-pc-user-name");
+    const dropdown = $("home-pc-user-dropdown");
+    const avatarEl = $("home-pc-avatar");
+    const fallbackIconEl = $("home-pc-user-fallback-icon");
+    if (!userBtn || !userNameEl) return;
+
+    if (!user) {
+      userNameEl.textContent = "Iniciar sesión";
+      userBtn.dataset.logged = "0";
+      userBtn.setAttribute("aria-expanded", "false");
+      dropdown?.classList.add("hidden");
+      avatarEl?.classList.add("hidden");
+      fallbackIconEl?.classList.remove("hidden");
+    } else {
+      const firstName = (user.name || "Usuario").trim().split(/\s+/)[0] || "Usuario";
+      userNameEl.textContent = firstName;
+      userBtn.dataset.logged = "1";
+      if (avatarEl) {
+        avatarEl.src = user.photo_url || "/imagenes/barista.png";
+        avatarEl.classList.remove("hidden");
+      }
+      fallbackIconEl?.classList.add("hidden");
+    }
+    syncHomePcInstallBtnVisibility();
+  }
+
+  function bindHomePcHeaderEvents() {
+    const userWrap = $("home-pc-user-wrap");
+    const userBtn = $("home-pc-user-btn");
+    const dropdown = $("home-pc-user-dropdown");
+
+    if (userBtn && userBtn.dataset.bound !== "1") {
+      userBtn.dataset.bound = "1";
+      userBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (userBtn.dataset.logged !== "1") {
+          location.href = "/pages/auth/login.html";
+          return;
+        }
+        syncHomePcInstallBtnVisibility();
+        const isHidden = dropdown?.classList.toggle("hidden");
+        userBtn.setAttribute("aria-expanded", isHidden ? "false" : "true");
+      });
+    }
+
+    const closeDropdown = () => {
+      if (dropdown && !dropdown.classList.contains("hidden")) {
+        dropdown.classList.add("hidden");
+        userBtn?.setAttribute("aria-expanded", "false");
+      }
+    };
+
+    if (!window.__HOME_PC_MENU_EVENTS__) {
+      window.__HOME_PC_MENU_EVENTS__ = true;
+      document.addEventListener("click", (e) => {
+        if (!userWrap || !userWrap.contains(e.target)) {
+          closeDropdown();
+        }
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closeDropdown();
+        }
+      });
+    }
+
+    const logoutPcBtn = $("home-pc-logout-btn");
+    if (logoutPcBtn && logoutPcBtn.dataset.bound !== "1") {
+      logoutPcBtn.dataset.bound = "1";
+      logoutPcBtn.addEventListener("click", () => {
+        closeDropdown();
+        $("logout-btn")?.click();
+      });
+    }
+
+    const installPcBtn = $("home-pc-install-btn");
+    if (installPcBtn && installPcBtn.dataset.bound !== "1") {
+      installPcBtn.dataset.bound = "1";
+      installPcBtn.addEventListener("click", () => {
+        closeDropdown();
+        $("pwa-install-btn")?.click();
+      });
+    }
+
+    const homeNav = $("home-pc-nav");
+    if (homeNav && homeNav.dataset.bound !== "1") {
+      homeNav.dataset.bound = "1";
+      homeNav.querySelectorAll(".home-pc-nav-link[data-section]").forEach((link) => {
+        link.addEventListener("click", () => {
+          homeNav.querySelectorAll(".home-pc-nav-link").forEach((el) => el.classList.remove("active"));
+          link.classList.add("active");
+        });
+      });
+    }
   }
 
   function syncAttendantHeader(currentUser) {
@@ -544,6 +660,7 @@ if (!window.__HEADER_CORE_LOADED__) {
       closeDrawer();
     });
 
+    bindHomePcHeaderEvents();
     syncUserUI();
     syncActiveDrawerItem();
     updateCartCount();
