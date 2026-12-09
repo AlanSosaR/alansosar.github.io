@@ -555,6 +555,20 @@ if (!window.__HEADER_CORE_LOADED__) {
   ===================================================== */
   let HEADER_INITIALIZED = false;
 
+  async function initElectricLogo() {
+    const host = $("header-logo-electric");
+    if (!host) return;
+    const fallback = host.querySelector(".header-logo-fallback");
+    if (fallback) {
+      fallback.style.display = "block";
+      fallback.style.opacity = "";
+    }
+    host.dataset.electricMounted = "";
+    host.style.width = "";
+    host.style.height = "";
+    return;
+  }
+
   function initHeader() {
     if (HEADER_INITIALIZED) return;
     HEADER_INITIALIZED = true;
@@ -667,6 +681,9 @@ if (!window.__HEADER_CORE_LOADED__) {
     updateHeaderCartTitle();
     syncModuleHeaderTitle();
 
+    // Efecto eléctrico en logo principal (no bloqueante)
+    initElectricLogo();
+
     // Leer badge de WhatsApp desde localStorage (lo escribe admin-whatsapp.js)
     const saved = parseInt(localStorage.getItem("wa_notif_count") || "0", 10);
     if (saved > 0) setWaNotifCount(saved);
@@ -728,6 +745,13 @@ if (!window.__HEADER_CORE_LOADED__) {
   }
 
   window.initHeader = initHeader;
+
+  document.addEventListener("header:ready", () => {
+    try { initHeader(); } catch (e) { console.warn("[Header] init header:ready", e); }
+  });
+  if (document.getElementById("main-header")) {
+    try { initHeader(); } catch (e) { /* layout lo llamara */ }
+  }
 }
 
 /* =====================================================

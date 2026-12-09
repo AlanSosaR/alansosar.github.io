@@ -41,11 +41,11 @@
 }
 
 .flex-carousel[data-hover='open'] {
-  cursor: zoom-in;
+  cursor: default;
 }
 
 .flex-carousel[data-hover='close'] {
-  cursor: zoom-out;
+  cursor: default;
 }
 
 .flex-carousel[data-dragging] {

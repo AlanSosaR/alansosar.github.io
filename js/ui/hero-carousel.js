@@ -22,7 +22,7 @@ async function initHeroCarousel() {
   // Intentar montar DriftWall 3D con fallback al carrusel clásico
   if (slides.length > 0) {
     try {
-      const { createDriftWall } = await import("/js/ui/drift-wall.js");
+      const { createDriftWall } = await import("/js/ui/drift-wall.js?v=1796844000");
       const wallItems = slides.map((slide, i) => ({
         src: slide.url,
         alt: slide.titulo || `Café Cortero ${i + 1}`,
@@ -45,6 +45,26 @@ async function initHeroCarousel() {
         carousel.classList.add("has-drift-wall");
         document.body.classList.add("has-flex-hero");
         window.__heroDriftWall = wallInstance;
+        try {
+          window.__heroTextLoop?.destroy?.();
+          window.__heroParticleText?.destroy?.();
+          window.__heroMaskedHeading?.destroy?.();
+          window.__heroShinyText?.destroy?.();
+          const { createShinyText } = await import("/js/ui/shiny-text.js?v=1796826000");
+          window.__heroShinyText = createShinyText(carousel, {
+            eyebrow: "Café Cortero",
+            text: "La esencia de Honduras en cada sorbo",
+            subtitle: "Café de altura cultivado a 1100 msnm, fresco y directo de la finca.",
+            color: "#F5F7F6",
+            subtitleColor: "#FFFFFF",
+            shineColor: "#4CAF50",
+            sweep: 5,
+            rest: 1.8,
+            glow: 0.12
+          });
+        } catch (shinyErr) {
+          console.warn("ShinyText no disponible:", shinyErr);
+        }
         return;
       }
     } catch (err) {

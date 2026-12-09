@@ -339,7 +339,17 @@ export function createDriftWall(mountEl, options = {}) {
     img.decoding = 'async';
     btn.appendChild(img);
 
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', e => {
+      if (typeof e.clientY === 'number' && typeof e.clientX === 'number') {
+        const rect = mountEl.getBoundingClientRect();
+        if (
+          rect.width > 0 &&
+          rect.height > 0 &&
+          (e.clientY > rect.bottom || e.clientY < rect.top || e.clientX < rect.left || e.clientX > rect.right)
+        ) {
+          return;
+        }
+      }
       openFocus(itemIdx);
     });
 
@@ -409,7 +419,7 @@ export function createDriftWall(mountEl, options = {}) {
     const rx = tilt - curPy * parallax;
     const ry = turn + curPx * parallax;
     const rz = roll;
-    stage.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg)`;
+    stage.style.transform = `perspective(1100px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg)`;
   };
 
   const tick = now => {
@@ -450,6 +460,42 @@ export function createDriftWall(mountEl, options = {}) {
     if (raf || !visible || !alive) return;
     lastNow = performance.now();
     raf = requestAnimationFrame(tick);
+  };
+
+  const syncWallPointer = (clientX, clientY) => {
+    const rect = mountEl.getBoundingClientRect();
+    const inside =
+      rect.width > 0 &&
+      rect.height > 0 &&
+      clientX >= rect.left &&
+      clientX <= rect.right &&
+      clientY >= rect.top &&
+      clientY <= rect.bottom;
+
+    if (inside) {
+      if (wall.style.pointerEvents) wall.style.pointerEvents = '';
+      return true;
+    }
+
+    if (wall.style.pointerEvents !== 'none') {
+      wall.style.pointerEvents = 'none';
+    }
+    aimPx = 0;
+    aimPy = 0;
+    for (let i = 0; i < cols.length; i++) {
+      cols[i].hovered = false;
+    }
+    return false;
+  };
+
+  const onWindowPointerMove = e => {
+    if (e.pointerType !== 'touch') {
+      syncWallPointer(e.clientX, e.clientY);
+    }
+  };
+
+  const onWindowPointerDown = e => {
+    syncWallPointer(e.clientX, e.clientY);
   };
 
   const onPointerMove = e => {
@@ -542,6 +588,8 @@ export function createDriftWall(mountEl, options = {}) {
 
   wall.addEventListener('pointermove', onPointerMove);
   wall.addEventListener('pointerleave', onPointerLeave);
+  window.addEventListener('pointermove', onWindowPointerMove, { passive: true });
+  window.addEventListener('pointerdown', onWindowPointerDown, { capture: true, passive: true });
   focusOverlay.addEventListener('click', onFocusClick);
   focusOverlay.addEventListener('touchstart', onFocusTouchStart, { passive: true });
   focusOverlay.addEventListener('touchend', onFocusTouchEnd, { passive: true });
@@ -576,6 +624,8 @@ export function createDriftWall(mountEl, options = {}) {
       intersectionObserver.disconnect();
       wall.removeEventListener('pointermove', onPointerMove);
       wall.removeEventListener('pointerleave', onPointerLeave);
+      window.removeEventListener('pointermove', onWindowPointerMove);
+      window.removeEventListener('pointerdown', onWindowPointerDown, { capture: true });
       focusOverlay.removeEventListener('click', onFocusClick);
       focusOverlay.removeEventListener('touchstart', onFocusTouchStart);
       focusOverlay.removeEventListener('touchend', onFocusTouchEnd);

@@ -3,16 +3,29 @@
    Muro 3D interactivo + visor enfocado
    ========================================= */
 
+body.home-page .hero-m3-container {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  margin-bottom: 0;
+}
+
 .hero-carousel.has-drift-wall {
   background: #F5F7F6;
   padding-top: 0;
-  height: 540px;
+  height: calc(100vh - 184px);
+  height: calc(100dvh - 184px);
+  min-height: 380px;
   box-sizing: border-box;
   overflow: hidden;
+  overflow: clip;
+  clip-path: inset(0);
+  transform: translateZ(0);
   position: relative;
+  z-index: 1;
 }
 
-@media (min-width: 1025px) {
+@media (min-width: 1024px) {
   body.home-page .hero-m3-container {
     margin-bottom: 0;
   }
@@ -20,17 +33,28 @@
   body.home-page .hero-carousel,
   body.home-page .hero-carousel.has-drift-wall {
     padding-top: 0;
-    height: calc(100vh - 108px);
-    height: calc(100dvh - 108px);
-    min-height: 440px;
+    height: calc(100vh - 190px);
+    height: calc(100dvh - 190px);
+    min-height: 400px;
     box-sizing: border-box;
   }
 
   body.home-page .home-nav-capsule-wrap {
-    margin-top: 0;
-    margin-bottom: 24px;
-    padding: 24px 16px 0;
+    margin: 0 0 24px;
+    padding: 18px 16px 76px;
   }
+}
+
+body.home-page .home-nav-capsule-wrap {
+  position: relative;
+  z-index: 120 !important;
+  margin: 0 0 24px;
+  padding: 16px 16px 76px;
+  cursor: default;
+}
+
+body.home-page .home-tab-pill {
+  cursor: pointer !important;
 }
 
 .hero-carousel.has-drift-wall .hero-slides-wrapper,
@@ -41,10 +65,13 @@
 
 .drift-wall {
   position: relative;
+  z-index: 1;
   width: 100%;
   height: 100%;
   overflow: hidden;
-  perspective: 1100px;
+  overflow: clip;
+  clip-path: inset(0);
+  contain: layout paint;
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
@@ -52,12 +79,11 @@
 
 .drift-wall__stage {
   position: absolute;
-  inset: -20% -10%;
+  inset: -18% -10% 0 -10%;
   display: flex;
   justify-content: center;
   align-items: flex-start;
   gap: 16px;
-  transform-style: preserve-3d;
   will-change: transform;
 }
 
@@ -65,7 +91,6 @@
   flex: 1;
   min-width: 120px;
   max-width: 260px;
-  transform-style: preserve-3d;
 }
 
 .drift-wall__track {
@@ -73,7 +98,6 @@
   flex-direction: column;
   gap: 16px;
   will-change: transform;
-  transform-style: preserve-3d;
 }
 
 .drift-wall__tile {
@@ -84,12 +108,11 @@
   border: none;
   padding: 0;
   background: #EFECE8;
-  cursor: zoom-in;
+  cursor: default;
   position: relative;
   display: block;
   flex-shrink: 0;
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.12);
-  transform-style: preserve-3d;
   transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 280ms ease;
 }
 
@@ -103,7 +126,7 @@
 
 .drift-wall__tile:hover,
 .drift-wall__tile:focus-visible {
-  transform: translateZ(34px) scale(1.03);
+  transform: scale(1.03);
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.22);
   z-index: 5;
   outline: none;
@@ -117,20 +140,19 @@
   body.home-page .hero-carousel,
   body.home-page .hero-carousel.has-drift-wall {
     padding-top: 0;
-    height: calc(100vh - 96px);
-    height: calc(100dvh - 96px);
-    min-height: 440px;
+    height: calc(100vh - 176px);
+    height: calc(100dvh - 176px);
+    min-height: 360px;
     box-sizing: border-box;
   }
 
   body.home-page .home-nav-capsule-wrap {
-    margin-top: 0;
-    margin-bottom: 24px;
-    padding: 20px 16px 24px;
+    margin: 0 0 24px;
+    padding: 14px 16px 84px;
   }
 
   .drift-wall__stage {
-    inset: -12% -14%;
+    inset: -12% -14% 0 -14%;
     gap: 10px;
   }
 
@@ -159,7 +181,7 @@
   z-index: 5500;
   background: #141414;
   overflow: hidden;
-  cursor: zoom-out;
+  cursor: default;
   opacity: 0;
   pointer-events: none;
   transition: opacity 260ms ease;
@@ -238,7 +260,7 @@
   pointer-events: none;
 }
 
-@media (min-width: 1025px) {
+@media (min-width: 1024px) {
   .drift-wall__focus-content {
     padding: 0 8% 56px;
   }
@@ -277,7 +299,7 @@
   margin-top: 8px;
 }
 
-@media (min-width: 1025px) {
+@media (min-width: 1024px) {
   .drift-wall__focus-controls {
     align-self: flex-end;
   }
@@ -341,7 +363,7 @@
   display: none;
 }
 
-@media (min-width: 1025px) {
+@media (min-width: 1024px) {
   .drift-wall__focus {
     background: rgba(6, 0, 16, 0.88);
     backdrop-filter: blur(18px);
@@ -509,5 +531,109 @@
   .drift-wall__acc-title,
   .drift-wall__acc-subtitle {
     transition: none;
+  }
+}
+
+/* =========================================
+   SHINY TEXT (recorrido en serpiente sobre DriftWall)
+   ========================================= */
+.drift-shiny-hero {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 56px 32px 28px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.76) 0%, rgba(0, 0, 0, 0.38) 38%, rgba(0, 0, 0, 0) 74%);
+}
+
+.drift-shiny-hero__eyebrow {
+  font-family: "Poppins", sans-serif;
+  font-weight: 700;
+  font-size: clamp(32px, 5vw, 56px);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  margin: 0;
+  color: var(--st-color, #F5F7F6);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+}
+
+.drift-shiny-hero__title {
+  font-family: "Poppins", sans-serif;
+  font-weight: 600;
+  font-size: clamp(19px, 2.3vw, 28px);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  margin: 6px 0 0;
+  max-width: 960px;
+  text-align: left;
+  color: var(--st-color, #F5F7F6);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.58);
+}
+
+.drift-shiny-hero__subtitle {
+  font-family: "Poppins", sans-serif;
+  color: var(--st-sub-color, #FFFFFF);
+  font-size: clamp(13px, 1.4vw, 16px);
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+  max-width: 960px;
+  margin: 8px 0 0;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.72);
+}
+
+.st-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.st-char {
+  display: inline;
+  animation: shinyCharPulse var(--st-cycle, 7s) ease-in-out infinite;
+}
+
+@keyframes shinyCharPulse {
+  0% {
+    color: inherit;
+  }
+  7% {
+    color: var(--st-shine, #4CAF50);
+  }
+  14% {
+    color: inherit;
+  }
+  100% {
+    color: inherit;
+  }
+}
+
+@media (max-width: 768px) {
+  .drift-shiny-hero {
+    padding: 40px 16px 20px;
+  }
+
+  .drift-shiny-hero__eyebrow {
+    font-size: clamp(28px, 8vw, 36px);
+  }
+
+  .drift-shiny-hero__title {
+    font-size: clamp(17px, 4.6vw, 22px);
+    margin-top: 4px;
+  }
+
+  .drift-shiny-hero__subtitle {
+    font-size: 13.5px;
+    margin-top: 6px;
+    max-width: 340px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-char {
+    animation: none;
   }
 }

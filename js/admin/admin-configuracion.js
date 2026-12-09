@@ -137,11 +137,13 @@ function generarNombre() {
    RENDERIZAR SLIDES
    ============================================================ */
 function renderSlides() {
+  slidesContainer.classList.add("slides-masonry");
   slidesContainer.innerHTML = "";
   slides.forEach((slide, i) => {
     if (slide._draft && !slide.url && !slide._blob) return;
     const div = document.createElement("div");
-    div.className = "slide-item";
+    div.className = "slide-item slide-masonry-card";
+    div.style.setProperty("--m-idx", String(Math.min(i, 18)));
     div.draggable = true;
     div.tabIndex = 0;
     div.setAttribute("role", "button");
@@ -154,15 +156,18 @@ function renderSlides() {
     const subText = slide.titulo ? escapeHtml(slide.titulo) : "Toca para cambiar";
 
     div.innerHTML = `
-      <span class="material-symbols-outlined slide-drag-handle" aria-hidden="true">drag_indicator</span>
-      <div class="slide-row-thumb-wrap">${thumbHtml}</div>
-      <div class="slide-row-texts">
-        <strong>Imagen ${i + 1}</strong>
-        <span>${subText}</span>
+      <div class="slide-masonry-media">
+        ${thumbHtml}
+        <span class="slide-masonry-badge">#${i + 1}</span>
+        <span class="material-symbols-outlined slide-drag-handle slide-masonry-drag" aria-hidden="true" title="Arrastrar para reordenar">drag_indicator</span>
+        <button type="button" class="slide-row-delete slide-masonry-delete" aria-label="Eliminar imagen ${i + 1}" title="Eliminar imagen">
+          <span class="material-symbols-outlined">delete</span>
+        </button>
+        <div class="slide-masonry-caption">
+          <strong>Imagen ${i + 1}</strong>
+          <span>${subText}</span>
+        </div>
       </div>
-      <button type="button" class="slide-row-delete" aria-label="Eliminar imagen ${i + 1}" title="Eliminar imagen">
-        <span class="material-symbols-outlined">delete</span>
-      </button>
     `;
 
     // Click en la imagen: abre el bottom sheet de edición del slide

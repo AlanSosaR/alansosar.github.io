@@ -344,6 +344,16 @@
   /* ==========================================================================
      CAMBIO DE PESTAÑAS (NUESTROS CAFÉS / MAQUILA Y TUESTE)
      ========================================================================== */
+  function scrollToHomeTabsSection(targetEl) {
+    requestAnimationFrame(() => {
+      const navEl = $('homeTabsNav') || targetEl;
+      if (!navEl) return;
+      const topOffset = window.innerWidth <= 768 ? 76 : 88;
+      const targetY = Math.max(0, navEl.getBoundingClientRect().top + window.scrollY - topOffset);
+      window.scrollTo({ top: targetY, behavior: 'smooth' });
+    });
+  }
+
   function switchTab(target) {
     const tabCafes = $('tab-cafes');
     const tabMaquila = $('tab-maquila');
@@ -369,7 +379,7 @@
       maquilaBottomBar?.classList.add('active');
 
       // Scroll suave hacia la sección
-      sectionMaquila?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      scrollToHomeTabsSection(sectionMaquila);
     } else {
       state.activeTab = 'cafes';
       window.__activeHomeTab = 'cafes';
@@ -387,7 +397,7 @@
       maquilaBottomBar?.classList.remove('active');
 
       // Scroll suave hacia productos
-      sectionCafes?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      scrollToHomeTabsSection(sectionCafes);
     }
 
     // Re-evaluar visibilidad de barra sticky
@@ -396,9 +406,53 @@
     }
   }
 
+  window.switchHomeTab = switchTab;
+
   function initTabNavigation() {
-    $('tab-cafes')?.addEventListener('click', () => switchTab('cafes'));
-    $('tab-maquila')?.addEventListener('click', () => switchTab('maquila'));
+    const capsuleEl = $('homeTabsCapsule') || document.querySelector('#homeTabsNav .home-nav-capsule');
+    if (!capsuleEl) return;
+
+    let downX = 0;
+    let downY = 0;
+    let lastHandledAt = 0;
+
+    const resolveTabFromEvent = (e) => {
+      const btn = e.target.closest?.('[data-home-tab], .home-tab-pill');
+      if (btn) {
+        return btn.dataset.homeTab || btn.dataset.target || (btn.id === 'tab-maquila' ? 'maquila' : 'cafes');
+      }
+      const rect = capsuleEl.getBoundingClientRect();
+      return e.clientX < rect.left + rect.width / 2 ? 'cafes' : 'maquila';
+    };
+
+    capsuleEl.addEventListener('pointerdown', (e) => {
+      downX = e.clientX;
+      downY = e.clientY;
+    }, { passive: true });
+
+    capsuleEl.addEventListener('pointerup', (e) => {
+      if (typeof e.button === 'number' && e.button !== 0) return;
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) > 14) return;
+      const target = resolveTabFromEvent(e);
+      lastHandledAt = performance.now();
+      switchTab(target);
+    });
+
+    capsuleEl.addEventListener('click', (e) => {
+      if (performance.now() - lastHandledAt < 350) return;
+      const target = resolveTabFromEvent(e);
+      lastHandledAt = performance.now();
+      switchTab(target);
+    });
+
+    capsuleEl.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        const next = state.activeTab === 'cafes' ? 'maquila' : 'cafes';
+        switchTab(next);
+        $(next === 'maquila' ? 'tab-maquila' : 'tab-cafes')?.focus();
+      }
+    });
 
     // Sincronizar si la URL trae hash
     if (window.location.hash === '#maquila' || window.location.hash === '#tueste') {

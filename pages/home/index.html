@@ -9,18 +9,18 @@
 
   <!-- Fuentes e iconos -->
   <link
-    href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Playfair+Display:wght@600&family=Material+Symbols+Outlined"
+    href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&family=Material+Symbols+Outlined"
     rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
   <!-- CSS -->
   <link rel="stylesheet" href="/css/core/main.css?v=1796400000">
-  <link rel="stylesheet" href="/css/ui/header.css?v=1796400000"> <!-- 🔑 HEADER GLOBAL -->
+  <link rel="stylesheet" href="/css/ui/header.css?v=1796847000"> <!-- 🔑 HEADER GLOBAL -->
   <link rel="stylesheet" href="/css/ui/footer.css">
   <link rel="stylesheet" href="/css/ui/hero-carousel.css"> <!-- 🆕 HERO CAROUSEL -->
-  <link rel="stylesheet" href="/css/ui/drift-wall.css?v=1796816200"> <!-- 🆕 DRIFT WALL HERO -->
+  <link rel="stylesheet" href="/css/ui/drift-wall.css?v=1796848000"> <!-- 🆕 DRIFT WALL HERO -->
   <link rel="stylesheet" href="/css/pages/reviews.css?v=1794496424"><!-- 🆕 RESEÑAS -->
-  <link rel="stylesheet" href="/css/pages/maquila.css?v=6"><!-- 🆕 MAQUILA Y TUESTE -->
+  <link rel="stylesheet" href="/css/pages/maquila.css?v=1796848000"><!-- 🆕 MAQUILA Y TUESTE -->
   <link rel="manifest" href="/manifest.webmanifest">
   <script>
     console.log("PWA: manifest linked");
@@ -73,14 +73,14 @@
       </div>
     </section>
 
-    <!-- 🧭 CÁPSULA DE NAVEGACIÓN UNIFICADA (M3 Expressive) -->
+    <!-- 🧭 CÁPSULA DE NAVEGACIÓN UNIFICADA (M3 Segmented Pill) -->
     <nav class="home-nav-capsule-wrap" id="homeTabsNav" aria-label="Navegación de secciones">
-      <div class="home-nav-capsule" role="tablist">
-        <button type="button" class="home-tab-pill active" id="tab-cafes" data-target="cafes" role="tab" aria-selected="true" aria-controls="productos">
-          <span class="tab-pill-text">Nuestros Cafés</span>
+      <div class="home-nav-capsule" id="homeTabsCapsule" role="tablist">
+        <button type="button" class="home-tab-pill active" id="tab-cafes" data-home-tab="cafes" data-target="cafes" role="tab" aria-selected="true" aria-controls="productos">
+          Nuestros Cafés
         </button>
-        <button type="button" class="home-tab-pill" id="tab-maquila" data-target="maquila" role="tab" aria-selected="false" aria-controls="maquila-section">
-          <span class="tab-pill-text">Nuestros Servicios</span>
+        <button type="button" class="home-tab-pill" id="tab-maquila" data-home-tab="maquila" data-target="maquila" role="tab" aria-selected="false" aria-controls="maquila-section">
+          Nuestros Servicios
         </button>
       </div>
     </nav>
@@ -496,13 +496,13 @@
   <script src="/js/ui/layout.js"></script>
 
   <!-- 4️⃣ Header (define hooks + UI) -->
-  <script type="module" src="/js/ui/header.js"></script>
+  <script type="module" src="/js/ui/header.js?v=1796841200"></script>
 
   <!-- Site Settings Loader -->
   <script src="/js/ui/site-settings.js"></script>
 
   <!-- 🆕 Hero Carousel Logic -->
-  <script src="/js/ui/hero-carousel.js"></script>
+  <script src="/js/ui/hero-carousel.js?v=1796844000"></script>
 
   <!-- 5️⃣ Auth UI (listeners de sesión) -->
   <script src="/js/core/auth-ui.js"></script>
@@ -511,7 +511,7 @@
   <script src="/js/pages/main.js?v=1794496424"></script>
 
   <!-- 8️⃣ Maquila y Tueste Logic -->
-  <script src="/js/pages/maquila.js?v=7"></script>
+  <script src="/js/pages/maquila.js?v=1796848000"></script>
 
 </body>
 

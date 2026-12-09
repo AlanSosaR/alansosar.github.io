@@ -34,89 +34,84 @@
 }
 
 /* ==========================================================================
-   1. CÁPSULA DE NAVEGACIÓN UNIFICADA (Bajo el Hero)
+   1. CÁPSULA DE NAVEGACIÓN UNIFICADA (M3 Segmented Pill bajo el Hero)
    ========================================================================== */
 .home-nav-capsule-wrap {
   position: relative;
-  z-index: 30;
+  z-index: 120;
   display: flex;
   justify-content: center;
   align-items: center;
-  margin-top: -28px;
-  margin-bottom: 28px;
-  padding: 0 16px;
+  margin: 0;
+  padding: 16px 16px 76px;
   width: 100%;
   box-sizing: border-box;
 }
 
 .home-nav-capsule {
-  display: inline-flex;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
   align-items: center;
-  background: var(--m3-surface);
-  border: 1.5px solid var(--m3-border-capsule);
-  border-radius: var(--m3-radius-pill);
-  padding: 5px;
-  gap: 6px;
-  box-shadow: 0 8px 24px rgba(55, 123, 76, 0.08), 0 2px 8px rgba(0, 0, 0, 0.03);
-  max-width: 100%;
+  background: #ffffff;
+  border: 1.5px solid #D5DFD8;
+  border-radius: 999px;
+  padding: 4px;
+  gap: 0;
+  width: min(100%, 380px);
+  box-sizing: border-box;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 8px 24px rgba(55, 123, 76, 0.10), 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 
 .home-tab-pill {
+  appearance: none;
+  -webkit-appearance: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 10px 22px;
-  border-radius: var(--m3-radius-pill);
-  border: 1.5px solid transparent;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: none;
   background: transparent;
-  color: var(--m3-primary);
+  color: #377b4c;
   font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  font-size: 0.95rem;
+  font-size: 0.94rem;
   font-weight: 600;
-  cursor: pointer;
+  cursor: pointer !important;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   outline: none;
-  transition: all 0.28s var(--m3-ease-elastic);
+  transition: background-color 0.22s ease, color 0.22s ease, box-shadow 0.22s ease;
   white-space: nowrap;
   user-select: none;
 }
 
-.home-tab-pill .tab-pill-icon {
-  font-size: 1.15rem;
-  line-height: 1;
-  display: inline-block;
-  transition: transform 0.28s var(--m3-ease-elastic);
-}
-
 .home-tab-pill:hover:not(.active) {
-  background: var(--m3-surface-tonal);
-  color: var(--m3-primary);
+  background: rgba(55, 123, 76, 0.08);
+  color: #377b4c;
 }
 
-.home-tab-pill:hover:not(.active) .tab-pill-icon {
-  transform: scale(1.15);
+.home-tab-pill:focus-visible {
+  outline: 2px solid #377b4c;
+  outline-offset: 2px;
 }
 
 .home-tab-pill.active {
-  background: var(--m3-primary);
+  background: #377b4c;
   color: #ffffff;
-  border-color: var(--m3-primary);
   box-shadow: 0 4px 14px rgba(55, 123, 76, 0.28);
 }
 
-.home-tab-pill.active .tab-pill-icon {
-  transform: scale(1.08);
-}
-
 @media (max-width: 480px) {
-  .home-nav-capsule-wrap {
-    margin-top: -24px;
-    margin-bottom: 20px;
+  .home-nav-capsule {
+    width: min(100%, 344px);
   }
   .home-tab-pill {
-    padding: 8px 16px;
+    min-height: 42px;
+    padding: 8px 12px;
     font-size: 0.88rem;
-    gap: 6px;
   }
 }
 
