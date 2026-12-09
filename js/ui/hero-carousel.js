@@ -19,6 +19,39 @@ async function initHeroCarousel() {
   const settings = await window.loadSiteSettings();
   const slides = settings.hero_slides || [];
 
+  // Intentar montar DriftWall 3D con fallback al carrusel clásico
+  if (slides.length > 0) {
+    try {
+      const { createDriftWall } = await import("/js/ui/drift-wall.js");
+      const wallItems = slides.map((slide, i) => ({
+        src: slide.url,
+        alt: slide.titulo || `Café Cortero ${i + 1}`,
+        title: slide.titulo || "La esencia de Honduras en cada sorbo",
+        subtitle: slide.subtitulo || "Café de altura cultivado a 1100 msnm, fresco y directo de la finca."
+      }));
+
+      const wallInstance = createDriftWall(carousel, {
+        items: wallItems,
+        speed: 36,
+        direction: "up",
+        variance: 0.35,
+        tilt: 14,
+        turn: -10,
+        roll: -4,
+        parallax: 6
+      });
+
+      if (wallInstance) {
+        carousel.classList.add("has-drift-wall");
+        document.body.classList.add("has-flex-hero");
+        window.__heroDriftWall = wallInstance;
+        return;
+      }
+    } catch (err) {
+      console.warn("DriftWall no disponible, usando carrusel clásico:", err);
+    }
+  }
+
   // Renderizar slides
   wrapper.innerHTML = "";
   slides.forEach((slide, i) => {

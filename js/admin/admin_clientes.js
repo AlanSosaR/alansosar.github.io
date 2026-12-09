@@ -27,7 +27,6 @@ const initAdminClientes = () => {
     const tabPanelActivity = document.getElementById("tab-panel-activity");
     const tabPanelPermissions = document.getElementById("tab-panel-permissions");
     const historyList = document.getElementById("history-list");
-    const btnVerTodoHistory = document.getElementById("btn-ver-todo-history");
     const btnNewSaleForClient = document.getElementById("btnNewSaleForClient");
     const btnNewSaleText = document.getElementById("btn-new-sale-text");
 
@@ -42,6 +41,7 @@ const initAdminClientes = () => {
     const podTitle = document.getElementById("pod-title");
     const podStatusBadge = document.getElementById("pod-status-badge");
     const btnBackToClientProfile = document.getElementById("btnBackToClientProfile");
+    const btnDeleteInlineOrder = document.getElementById("btnDeleteInlineOrder");
     const optCall = document.getElementById("opt-call");
     const optEmail = document.getElementById("opt-email");
     const optPush = document.getElementById("opt-push");
@@ -99,8 +99,8 @@ const initAdminClientes = () => {
     let filteredCustomers = [];
     let posOnlyIds = new Set();
     let selectedCustomerId = null;
-    let showAllHistory = false;
     let sheetCloseTimer = null;
+    let activeInlineOrderMeta = null;
 
     let currentSearchQuery = "";
     let currentRoleFilter = "todos";
@@ -136,6 +136,16 @@ const initAdminClientes = () => {
 
     function isStaffPerson(person) {
         return Boolean(person?.rol === "admin" || (adminId && person?.id === adminId));
+    }
+
+    function isPosOrder(order, customer = null) {
+        if (!order) return false;
+        if (!order.address_id) return true;
+        const notes = String(order.order_notes || "").toUpperCase();
+        if (notes.includes("[POS]") || notes.includes("[VENTA_RAPIDA]")) return true;
+        const email = String(order.users?.email || customer?.email || "").trim().toLowerCase();
+        if (email.startsWith("pos_") || email.includes("@pos.cafecortero.com")) return true;
+        return false;
     }
 
     function getPersonKind(person) {
@@ -476,7 +486,7 @@ const initAdminClientes = () => {
         try {
             const { data: orders, error } = await window.supabase
                 .from("orders")
-                .select("id, total, status, order_number, created_at")
+                .select("id, total, status, order_number, created_at, address_id, order_notes")
                 .eq("user_id", userId)
                 .order("created_at", { ascending: false });
 
@@ -706,7 +716,6 @@ const initAdminClientes = () => {
         window.__selectCustomer = selectCustomer;
         window.__selectUser = selectCustomer;
         selectedCustomerId = customer.id;
-        showAllHistory = false;
         setActiveDetailTab(keepTab ? (tabBtnPermissions?.classList.contains("active") ? "permissions" : "activity") : "activity");
 
         try {
@@ -827,53 +836,139 @@ const initAdminClientes = () => {
         historyList.innerHTML = "";
 
         if (items.length === 0) {
-            if (btnVerTodoHistory) btnVerTodoHistory.classList.add("hidden");
             historyList.innerHTML = `<div style="text-align:center; padding: 28px 12px; color: #6B6B6B; font-size: 13px;">Sin historial registrado</div>`;
             return;
         }
 
-        if (btnVerTodoHistory) {
-            btnVerTodoHistory.classList.remove("hidden");
-            btnVerTodoHistory.textContent = (items.length > 3 && showAllHistory) ? "Ver menos" : "Ver todo";
-        }
+        const currentCustomer = allCustomers.find(c => c.id === selectedCustomerId) || null;
 
-        const visibleItems = (items.length > 3 && !showAllHistory) ? items.slice(0, 3) : items;
-        visibleItems.forEach(item => {
+        items.forEach(item => {
             const row = document.createElement("div");
             row.className = "person-order-row";
 
+            const isPOS = isAdminMode ? true : isPosOrder(item, currentCustomer);
             const title = isAdminMode
                 ? (item.order_number !== "—" ? `Venta #${item.order_number}` : "Venta rápida")
-                : `Pedido #${item.order_number || "—"}`;
+                : `${isPOS ? "Venta" : "Pedido"} #${item.order_number || "—"}`;
             const rawDate = isAdminMode ? `${item.fecha}T00:00:00` : item.created_at;
             const dateStr = formatOrderDate(rawDate);
             const amount = formatCurrencyFull(isAdminMode ? item.monto : item.total);
             const statusMeta = getOrderStatusMeta(item.status === "—" ? "" : item.status);
+            const targetOrderId = isAdminMode ? (item.hasOrder ? item.order_id : null) : item.id;
 
             row.innerHTML = `
                 <div class="person-order-icon">
                     <span class="material-symbols-outlined">receipt_long</span>
                 </div>
                 <div class="person-order-main">
-                    <div class="person-order-title">${title}</div>
-                    <div class="person-order-date">${dateStr}</div>
+                    <div class="person-order-title">${escHtml(title)}</div>
+                    <div class="person-order-date">${escHtml(dateStr)}</div>
                 </div>
                 <div class="person-order-right">
-                    <div class="person-order-amount">${amount}</div>
-                    ${statusMeta.label !== "—" ? `<span class="order-status-pill ${statusMeta.cls}">${statusMeta.label}</span>` : ""}
+                    <div class="person-order-amount">${escHtml(amount)}</div>
+                    <div class="person-order-badges">
+                        ${isPOS ? `<span class="order-status-pill pill-mostrador">MOSTRADOR</span>` : ""}
+                        ${statusMeta.label !== "—" ? `<span class="order-status-pill ${statusMeta.cls}">${escHtml(statusMeta.label)}</span>` : ""}
+                    </div>
                 </div>
+                ${targetOrderId ? `
+                <button type="button" class="person-order-delete-btn" title="Eliminar ${isPOS ? "venta" : "pedido"}" aria-label="Eliminar ${escHtml(title)}">
+                    <span class="material-symbols-outlined">delete_outline</span>
+                </button>` : ""}
             `;
 
-            const targetOrderId = isAdminMode ? (item.hasOrder ? item.order_id : null) : item.id;
             if (targetOrderId) {
                 row.onclick = () => openInlineOrderDetail(targetOrderId);
+                const delBtn = row.querySelector(".person-order-delete-btn");
+                delBtn?.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    handleDeleteHistoryOrder({
+                        orderId: targetOrderId,
+                        label: title,
+                        isPOS,
+                        fromInlineDetail: false
+                    });
+                });
             } else {
                 row.style.cursor = "default";
             }
 
-            historyList.appendChild(row);
+            const wrap = document.createElement("div");
+            wrap.className = "person-order-swipe-wrap";
+            wrap.innerHTML = `
+                <div class="person-order-swipe-bg" aria-hidden="true">
+                    <span class="material-symbols-outlined">delete</span>
+                    <span>Eliminar</span>
+                </div>`;
+            wrap.appendChild(row);
+            if (targetOrderId) {
+                attachHistorySwipeToDelete(wrap, row, () => handleDeleteHistoryOrder({
+                    orderId: targetOrderId,
+                    label: title,
+                    isPOS,
+                    fromInlineDetail: false
+                }));
+            }
+            historyList.appendChild(wrap);
         });
     };
+
+    // Móvil: deslizar a la derecha para eliminar
+    function attachHistorySwipeToDelete(wrap, row, onConfirmDelete) {
+        let startX = 0, startY = 0, lastDx = 0, pid = null, locked = false, aborted = false, swiped = false;
+
+        row.addEventListener("click", (e) => {
+            if (swiped) {
+                e.stopImmediatePropagation();
+                swiped = false;
+            }
+        }, true);
+
+        row.addEventListener("pointerdown", (e) => {
+            if (e.pointerType === "mouse") return;
+            pid = e.pointerId;
+            startX = e.clientX;
+            startY = e.clientY;
+            lastDx = 0;
+            locked = false;
+            aborted = false;
+        });
+
+        row.addEventListener("pointermove", (e) => {
+            if (e.pointerId !== pid || aborted) return;
+            const dx = e.clientX - startX;
+            const dy = e.clientY - startY;
+            if (!locked) {
+                if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { aborted = true; return; }
+                if (dx > 12 && Math.abs(dx) > Math.abs(dy)) {
+                    locked = true;
+                    swiped = true;
+                    wrap.classList.add("swiping");
+                    try { row.setPointerCapture(e.pointerId); } catch (_) {}
+                } else {
+                    return;
+                }
+            }
+            lastDx = Math.max(0, Math.min(dx, Math.max(120, wrap.offsetWidth * 0.65)));
+            row.style.transform = `translateX(${lastDx}px)`;
+        });
+
+        const finish = async (e) => {
+            if (e.pointerId !== pid) return;
+            pid = null;
+            wrap.classList.remove("swiping");
+            if (!locked) return;
+            const threshold = Math.min(105, Math.max(76, wrap.offsetWidth * 0.28));
+            if (lastDx >= threshold) {
+                row.style.transform = "translateX(96px)";
+                await onConfirmDelete();
+            }
+            row.style.transform = "";
+            setTimeout(() => { swiped = false; }, 60);
+        };
+        row.addEventListener("pointerup", finish);
+        row.addEventListener("pointercancel", finish);
+    }
 
     const escHtml = (str) => String(str || "")
         .replace(/&/g, "&amp;")
@@ -881,7 +976,49 @@ const initAdminClientes = () => {
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
 
+    async function deleteCustomerOrderCascade(orderId) {
+        const { error: rpcErr } = await window.supabase.rpc("delete_order_cascade", { p_order_id: orderId });
+        if (!rpcErr) return true;
+
+        const msg = String(rpcErr?.message || "").toLowerCase();
+        const isMissingFn = rpcErr?.code === "PGRST202" || rpcErr?.code === "42883" || msg.includes("could not find the function");
+        if (!isMissingFn) {
+            throw rpcErr;
+        }
+
+        await window.supabase.from("order_items").delete().eq("order_id", orderId);
+        await window.supabase.from("payment_receipts").delete().eq("order_id", orderId);
+        await window.supabase.from("reviews").delete().eq("order_id", orderId);
+        await window.supabase.from("finanzas_movimientos").delete().eq("order_id", orderId);
+        const { error: delErr } = await window.supabase.from("orders").delete().eq("id", orderId);
+        if (delErr) throw delErr;
+        return true;
+    }
+
+    async function handleDeleteHistoryOrder({ orderId, label, isPOS, fromInlineDetail = false }) {
+        if (!orderId) return;
+        const ok = await showActionConfirm(`¿Eliminar <strong>${escHtml(label)}</strong> de todo el sistema?`);
+        if (!ok) return;
+
+        try {
+            await deleteCustomerOrderCascade(orderId);
+            showToast(`${label} ${isPOS ? "eliminada" : "eliminado"} correctamente`, "success");
+            if (fromInlineDetail) {
+                closeInlineOrderDetail();
+            }
+            const customer = allCustomers.find(c => c.id === selectedCustomerId);
+            if (customer) {
+                await selectCustomer(customer, { keepTab: true });
+            }
+        } catch (err) {
+            console.error("❌ Error eliminando registro:", err);
+            showToast("No se pudo eliminar el registro", "error");
+        }
+    }
+
     function closeInlineOrderDetail() {
+        activeInlineOrderMeta = null;
+        btnDeleteInlineOrder?.classList.add("hidden");
         if (!personOrderDetailView) return;
         personOrderDetailView.classList.add("hidden");
         customerDetail?.querySelector(".person-topbar-wrap")?.classList.remove("hidden");
@@ -999,7 +1136,18 @@ const initAdminClientes = () => {
             }
 
             if (podTitle) {
-                podTitle.textContent = isVentaRapida ? "Detalle de la venta" : "Detalle del pedido";
+                podTitle.textContent = isPOS ? "Detalle de la venta" : "Detalle del pedido";
+            }
+
+            activeInlineOrderMeta = {
+                id: order.id,
+                label: `${isPOS ? "Venta" : "Pedido"} #${order.order_number || "—"}`,
+                isPOS
+            };
+            if (btnDeleteInlineOrder) {
+                btnDeleteInlineOrder.title = isPOS ? "Eliminar venta" : "Eliminar pedido";
+                btnDeleteInlineOrder.setAttribute("aria-label", `Eliminar ${activeInlineOrderMeta.label}`);
+                btnDeleteInlineOrder.classList.remove("hidden");
             }
 
             const statusMeta = getOrderStatusMeta(order.status);
@@ -1010,8 +1158,8 @@ const initAdminClientes = () => {
 
             const adminUser = JSON.parse(localStorage.getItem("cortero_user") || "{}");
             const cleanOrderUserName = customerRaw.replace(/\s*\(Venta\s+r[aá]pida\)/i, "").trim();
-            const docTypeText = isVentaRapida ? "Venta" : "Pedido";
-            const lblCliente = isVentaRapida ? "PEDIDO POS" : "Cliente";
+            const docTypeText = isPOS ? "Venta" : "Pedido";
+            const lblCliente = isVentaRapida ? "VENTA POS" : "Cliente";
             const nombreCliente = isVentaRapida ? "VENTA EN MOSTRADOR" : customerRaw;
             const phoneVal = a.phone || u.phone || "";
             const hasRealEmail = !isVentaRapida && u.email && !isSyntheticPosEmail(u.email);
@@ -1141,7 +1289,7 @@ const initAdminClientes = () => {
                                     <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">${isPOS ? "point_of_sale" : "verified"}</span>
                                 </div>
                                 <div>
-                                    <div class="status-title">${isPOS ? "Pedido POS" : "Pedido Web"}</div>
+                                    <div class="status-title">${isPOS ? "Venta POS" : "Pedido Web"}</div>
                                     <div class="status-subtitle">${isPOS ? "Venta en mostrador" : "Operación autorizada"}</div>
                                 </div>
                             </div>` : ""}
@@ -1219,6 +1367,15 @@ const initAdminClientes = () => {
     }
 
     btnBackToClientProfile?.addEventListener("click", closeInlineOrderDetail);
+    btnDeleteInlineOrder?.addEventListener("click", () => {
+        if (!activeInlineOrderMeta) return;
+        handleDeleteHistoryOrder({
+            orderId: activeInlineOrderMeta.id,
+            label: activeInlineOrderMeta.label,
+            isPOS: activeInlineOrderMeta.isPOS,
+            fromInlineDetail: true
+        });
+    });
 
     const backToList = () => {
         closeInlineOrderDetail();
@@ -1310,18 +1467,6 @@ const initAdminClientes = () => {
     document.addEventListener("click", (e) => {
         if (uRoleDropdown?.classList.contains("open") && !uRoleDropdown.contains(e.target)) {
             closeRoleDropdown();
-        }
-    });
-
-    btnVerTodoHistory?.addEventListener("click", () => {
-        const customer = allCustomers.find(c => c.id === selectedCustomerId);
-        if (!customer) return;
-        const ordersArr = customer.fetchedOrders || [];
-        if (ordersArr.length > 3) {
-            showAllHistory = !showAllHistory;
-            renderHistory(ordersArr, isStaffPerson(customer));
-        } else if (customer.name) {
-            window.location.href = `/pages/admin/admin-pedidos.html?q=${encodeURIComponent(customer.name)}`;
         }
     });
 

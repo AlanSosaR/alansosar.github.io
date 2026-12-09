@@ -1,0 +1,506 @@
+/* =========================================
+   MASONRY — Café Cortero Edition
+   Grilla asimétrica interactiva + Lightbox
+   ========================================= */
+
+.masonry-grid {
+  position: relative;
+  width: 100%;
+  min-height: 200px;
+}
+
+.masonry-grid__item {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: var(--masonry-radius, 12px);
+  overflow: hidden;
+  background: #141414;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  will-change: transform, opacity, filter;
+  transition:
+    transform var(--masonry-duration, 0.6s) var(--masonry-ease, cubic-bezier(0.22, 1.15, 0.36, 1)),
+    opacity var(--masonry-duration, 0.6s) ease,
+    filter var(--masonry-duration, 0.6s) ease,
+    box-shadow 300ms ease;
+}
+
+.masonry-grid:not(.is-revealed) .masonry-grid__item {
+  opacity: 0;
+}
+
+.masonry-grid.has-blur-to-focus:not(.is-revealed) .masonry-grid__item {
+  filter: blur(10px);
+}
+
+.masonry-grid.has-blur-to-focus.is-revealed .masonry-grid__item {
+  filter: blur(0px);
+}
+
+.masonry-grid__item:hover:not(.is-dragging) {
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.22);
+}
+
+.masonry-grid__item.is-dragging {
+  z-index: 40;
+  cursor: grabbing;
+  transition: box-shadow 200ms ease;
+  box-shadow: 0 24px 52px rgba(0, 0, 0, 0.34);
+}
+
+.masonry-grid__item:focus-visible {
+  outline: 3px solid #377b4c;
+  outline-offset: 2px;
+}
+
+.masonry-grid__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.masonry-grid.has-hover-zoom .masonry-grid__item:hover:not(.is-dragging) .masonry-grid__img {
+  transform: scale(1.07);
+}
+
+.masonry-grid__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    to top,
+    rgba(6, 0, 16, 0.88) 0%,
+    rgba(6, 0, 16, 0.32) 48%,
+    rgba(6, 0, 16, 0.08) 100%
+  );
+  pointer-events: none;
+  transition: opacity 280ms ease;
+}
+
+.masonry-grid__chip {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: calc(100% - 20px);
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(6, 0, 16, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #ffffff;
+  font-family: "Poppins", sans-serif;
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  transition: opacity 220ms ease, background-color 220ms ease;
+}
+
+.masonry-grid__chip .material-symbols-outlined {
+  font-size: 16px;
+  color: #4CAF50;
+  flex-shrink: 0;
+}
+
+.masonry-grid__caption {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 3;
+  padding: 14px 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #ffffff;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 260ms ease,
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.masonry-grid.has-hover-captions .masonry-grid__item:hover:not(.is-dragging) .masonry-grid__caption,
+.masonry-grid.has-always-captions .masonry-grid__caption {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.masonry-grid.has-hover-captions .masonry-grid__item:hover:not(.is-dragging) .masonry-grid__chip {
+  background: rgba(55, 123, 76, 0.9);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.masonry-grid__title {
+  font-family: "Poppins", sans-serif;
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.25;
+  margin: 0;
+  color: #ffffff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+.masonry-grid__desc {
+  font-family: "Poppins", sans-serif;
+  font-size: 0.8rem;
+  font-weight: 400;
+  line-height: 1.45;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+}
+
+.masonry-grid__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.masonry-grid__tags span {
+  font-family: "Poppins", sans-serif;
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: #ffffff;
+  background: rgba(55, 123, 76, 0.88);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+@media (hover: none), (max-width: 768px) {
+  .masonry-grid__caption {
+    opacity: 1;
+    transform: none;
+    padding: 10px 10px 12px;
+  }
+
+  .masonry-grid__title {
+    font-size: 0.88rem;
+  }
+
+  .masonry-grid__desc {
+    font-size: 0.72rem;
+    line-height: 1.35;
+  }
+
+  .masonry-grid__chip {
+    top: 8px;
+    left: 8px;
+    right: auto;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .masonry-grid__chip span:not(.material-symbols-outlined) {
+    display: none;
+  }
+}
+
+/* =========================================
+   LIGHTBOX MODAL (Full-bleed móvil / centrado PC)
+   ========================================= */
+.masonry-lightbox {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  padding: 0;
+  z-index: 9999;
+  background: #000000;
+  display: block;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 260ms ease;
+}
+
+.masonry-lightbox.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.masonry-lightbox__close {
+  position: absolute;
+  top: calc(16px + env(safe-area-inset-top, 0px));
+  right: 16px;
+  z-index: 12;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.92);
+  color: #512615;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+  transition: transform 160ms ease, background-color 160ms ease;
+}
+
+.masonry-lightbox__close:hover {
+  background: #FFFFFF;
+  transform: scale(1.06);
+}
+
+.masonry-lightbox__close .material-symbols-outlined {
+  font-size: 22px;
+}
+
+.masonry-lightbox__stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: block;
+}
+
+.masonry-lightbox__img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 25%;
+  border-radius: 0;
+  transform: scale(1.03);
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.masonry-lightbox.is-open .masonry-lightbox__img {
+  transform: scale(1);
+}
+
+.masonry-lightbox__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.28) 0%,
+    rgba(0, 0, 0, 0.14) 45%,
+    rgba(0, 0, 0, 0.78) 100%
+  );
+  pointer-events: none;
+}
+
+.masonry-lightbox__info {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 10;
+  max-width: none;
+  padding: 0 24px calc(32px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.masonry-lightbox__info-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.masonry-lightbox__info-head .material-symbols-outlined {
+  font-size: 24px;
+  color: #4CAF50;
+}
+
+.masonry-lightbox__title {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(28px, 6.2vw, 42px);
+  font-weight: 700;
+  line-height: 1.12;
+  margin: 0;
+  color: #FFFFFF;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+}
+
+.masonry-lightbox__desc {
+  font-family: "Poppins", sans-serif;
+  font-size: clamp(14px, 2.2vw, 17px);
+  line-height: 1.45;
+  margin: 0 0 4px;
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.4);
+  max-width: 640px;
+}
+
+.masonry-lightbox__tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.masonry-lightbox__tags span {
+  font-family: "Poppins", sans-serif;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #FFFFFF;
+  background: rgba(55, 123, 76, 0.9);
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+.masonry-lightbox__controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  align-self: center;
+  margin-top: 8px;
+  pointer-events: auto;
+}
+
+.masonry-lightbox__nav {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.masonry-lightbox__nav:hover {
+  background: rgba(255, 255, 255, 0.28);
+  transform: scale(1.05);
+}
+
+.masonry-lightbox__nav .material-symbols-outlined {
+  font-size: 22px;
+}
+
+.masonry-lightbox__progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #FFFFFF;
+  font-family: "Poppins", sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.masonry-lightbox__bar {
+  width: 90px;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.masonry-lightbox__fill {
+  height: 100%;
+  width: 0%;
+  background: #4CAF50;
+  transition: width 260ms ease;
+}
+
+@media (min-width: 1025px) {
+  .masonry-lightbox {
+    background: rgba(6, 0, 16, 0.9);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 24px;
+    box-sizing: border-box;
+  }
+
+  .masonry-lightbox__close {
+    top: 20px;
+    right: 20px;
+    background: #FFFFFF;
+    color: #2B2B2B;
+  }
+
+  .masonry-lightbox__stage {
+    position: relative;
+    inset: auto;
+    width: auto;
+    height: auto;
+    max-width: min(920px, 88vw);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .masonry-lightbox__scrim {
+    display: none;
+  }
+
+  .masonry-lightbox__img {
+    position: relative;
+    inset: auto;
+    width: auto;
+    height: auto;
+    max-width: min(860px, 82vw);
+    max-height: 62dvh;
+    border-radius: 16px;
+    object-fit: contain;
+    object-position: center;
+    transform: none;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  }
+
+  .masonry-lightbox__info {
+    position: relative;
+    inset: auto;
+    max-width: min(640px, 90vw);
+    padding: 0;
+    align-items: center;
+    text-align: center;
+    gap: 8px;
+  }
+
+  .masonry-lightbox__title {
+    font-family: "Poppins", sans-serif;
+    font-size: 1.35rem;
+    line-height: 1.25;
+  }
+
+  .masonry-lightbox__desc {
+    font-size: 0.96rem;
+    margin: 0;
+  }
+
+  .masonry-lightbox__tags {
+    justify-content: center;
+  }
+}

@@ -2937,6 +2937,30 @@ body.header-clean-search.page-fin-unified-registro .header-fin-search-btn {
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
   }
 
+  body.home-page.has-flex-hero:not(.pc-sticky-bar-visible) .home-pc-nav {
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    padding: 4px;
+    border-radius: 999px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+  }
+
+  body.home-page.has-flex-hero:not(.pc-sticky-bar-visible) .home-pc-nav-link {
+    color: #2B2B2B;
+    text-shadow: none;
+  }
+
+  body.home-page.has-flex-hero:not(.pc-sticky-bar-visible) .home-pc-nav-link:hover {
+    background: #FFFFFF;
+    color: #377b4c;
+  }
+
+  body.home-page.has-flex-hero:not(.pc-sticky-bar-visible) .home-pc-nav-link.active {
+    background: #E8F5E9;
+    color: #377b4c;
+  }
+
   body.home-page #menu-toggle,
   body.home-page .header-auth-group {
     display: none !important;

@@ -11,14 +11,21 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap">
 
   <link rel="stylesheet" href="/css/core/main.css">
   <link rel="stylesheet" href="/css/ui/header.css">
   <link rel="stylesheet" href="/css/ui/footer.css">
-  <link rel="stylesheet" href="/css/pages/sobre-nosotros.css?v=20261113h">
+  <link rel="stylesheet" href="/css/pages/sobre-nosotros.css?v=20261113l">
+  <link rel="stylesheet" href="/css/ui/infinite-spiral.css">
+  <link rel="stylesheet" href="/css/ui/accordion-gallery.css">
+  <link rel="stylesheet" href="/css/ui/depth-carousel.css">
+  <link rel="stylesheet" href="/css/ui/masonry.css">
+  <link rel="stylesheet" href="/css/ui/dome-gallery.css">
+  <link rel="stylesheet" href="/css/ui/infinite-menu.css">
+  <link rel="stylesheet" href="/css/ui/gallery-focus-viewer.css">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="/imagenes/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/imagenes/icon-192.png">
@@ -26,7 +33,7 @@
   <meta name="apple-mobile-web-app-title" content="Café Cortero">
 </head>
 
-<body>
+<body class="sobre-nosotros-page">
 
   <main>
 
@@ -34,9 +41,10 @@
          1. HERO — FULL SCREEN
     ====================================================== -->
     <section class="ns-hero">
-      <div class="ns-hero-bg">
-        <div class="ns-hero-overlay"></div>
+      <div class="ns-hero-dome-wrap" aria-label="Galería interactiva en domo 3D de Finca La Rosa">
+        <div id="heroDomeGallery" class="ns-hero-dome-host"></div>
       </div>
+      <div class="ns-hero-overlay"></div>
       <div class="ns-hero-content">
         <h1 class="ns-hero-title">
           <span class="ns-title-line">La esencia de Honduras</span>
@@ -139,8 +147,8 @@
     <section class="ns-section ns-land-v2" style="background: var(--verde); overflow: hidden;">
       <div class="ns-container">
         <div class="ns-land-v2-row">
-          <div class="ns-land-v2-image ns-reveal">
-            <img src="/imagenes/origen1.jpg" alt="Montañas hondureñas">
+          <div class="ns-land-v2-spiral-wrap ns-reveal">
+            <div id="landInfiniteSpiral" class="ns-land-spiral-host" aria-label="Galería espiral 3D de Finca La Rosa"></div>
           </div>
           <div class="ns-land-v2-text ns-reveal ns-reveal-d1">
             <span class="ns-label">Nuestra Tierra</span>
@@ -160,33 +168,21 @@
             </p>
           </div>
         </div>
-        <div class="ns-land-v2-strip ns-reveal ns-reveal-d2">
-          <div class="ns-land-v2-strip-item ns-strip-item-mobile">
-            <img src="/imagenes/origen1.jpg" alt="Montañas hondureñas">
-          </div>
-          <div class="ns-land-v2-strip-item">
-            <img src="/imagenes/cosecha2.jpg" alt="Cosecha">
-          </div>
-          <div class="ns-land-v2-strip-item">
-            <img src="/imagenes/cosecha4.jpg" alt="Cosecha">
-          </div>
-          <div class="ns-land-v2-strip-item">
-            <img src="/imagenes/origen2.jpg" alt="Origen">
-          </div>
-        </div>
       </div>
     </section>
 
     <!-- =====================================================
-         5. OUR PEOPLE — v2 Editorial full-width
+         5. OUR PEOPLE — v2 Editorial full-width + InfiniteMenu 3D
     ====================================================== -->
     <section class="ns-section ns-people-v2">
       <div class="ns-container">
-        <div class="ns-people-v2-row">
-          <div class="ns-people-v2-text ns-reveal">
+        <div class="ns-people-v2-header ns-reveal">
+          <div class="ns-people-v2-text">
             <span class="ns-label">Nuestra Familia</span>
             <h2 class="ns-people-v2-heading">El corazón de Café Cortero</h2>
             <div class="ns-divider"></div>
+          </div>
+          <div class="ns-people-v2-copy">
             <p>
               Detrás de Café Cortero estamos nosotros: una familia que
               convirtió décadas de trabajo en la finca en algo que hoy
@@ -200,314 +196,34 @@
               cosas como se deben hacer.
             </p>
           </div>
-          <div class="ns-people-v2-image ns-reveal ns-reveal-d1">
-            <img src="/imagenes/cosecha3.jpg" alt="Productor de café">
-          </div>
         </div>
-        <div class="ns-people-v2-strip ns-reveal ns-reveal-d2">
-          <div class="ns-people-v2-strip-item">
-            <img src="/imagenes/cosecha1.jpg" alt="Seleccionando café">
-          </div>
-          <div class="ns-people-v2-strip-item ns-people-v2-strip-text">
-            <p class="ns-people-v2-closing">
-              Porque más que vender café, compartimos una parte de quiénes
-              somos en cada taza.
-            </p>
-          </div>
+      </div>
+      <div class="ns-people-menu-wrap ns-reveal ns-reveal-d1">
+        <div id="peopleInfiniteMenu" class="ns-people-menu-host" aria-label="Galería esférica 3D de Nuestra Familia"></div>
+      </div>
+      <div class="ns-container">
+        <div class="ns-people-v2-quote-wrap ns-reveal ns-reveal-d2">
+          <p class="ns-people-v2-closing">
+            Porque más que vender café, compartimos una parte de quiénes
+            somos en cada taza.
+          </p>
         </div>
       </div>
     </section>
 
     <!-- =====================================================
-         6. PROCESS — Hero carousel full-width
+         6. PROCESS — Accordion Gallery
     ====================================================== -->
-    <section class="ns-section" style="background: var(--verde); overflow: hidden;">
-      <div style="padding: 0 clamp(1rem, 3vw, 2rem); text-align: center;">
-        <span class="ns-label" style="color: rgba(255,255,255,0.8);">Nuestro Proceso</span>
-        <h2 class="ns-heading" style="color: var(--blanco);">Del origen a la taza</h2>
-      </div>
-
-      <div class="ns-hero-carousel">
-        <div class="ns-hero-active-col ns-reveal">
-          <button class="ns-hcar-arrow ns-hcar-arrow-prev" aria-label="Anterior">
-            <span class="material-symbols-outlined">chevron_left</span>
-          </button>
-          <div class="ns-hero-active-card">
-            <div class="ns-hero-active-img">
-              <div class="ns-hero-badge">01</div>
-              <img src="/imagenes/origen2.jpg" alt="Siembra">
-            </div>
-            <div class="ns-hero-active-body">
-              <span class="material-symbols-outlined">energy_savings_leaf</span>
-              <h3>Siembra</h3>
-              <p>Todo comienza con la tierra. Respetamos los ciclos naturales del café y cuidamos cada planta desde su origen.</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="ns-hero-preview-col ns-reveal ns-reveal-d1">
-          <div class="ns-hero-preview-card">
-            <div class="ns-hero-preview-img">
-              <div class="ns-hero-badge">02</div>
-              <img src="/imagenes/cosecha2.jpg" alt="Cosecha">
-            </div>
-          </div>
-          <button class="ns-hcar-arrow ns-hcar-arrow-next" aria-label="Siguiente">
-            <span class="material-symbols-outlined">chevron_right</span>
-          </button>
+    <section class="ns-section ns-process-section" style="background: var(--verde); overflow: hidden;">
+      <div class="ns-container">
+        <div class="ns-process-header">
+          <span class="ns-label" style="color: rgba(255,255,255,0.8);">Nuestro Proceso</span>
+          <h2 class="ns-heading" style="color: var(--blanco);">Del origen a la taza</h2>
         </div>
       </div>
 
-      <div class="ns-hcar-dots ns-reveal ns-reveal-d2">
-        <span class="ns-hcar-dot active" data-index="0"></span>
-        <span class="ns-hcar-dot" data-index="1"></span>
-        <span class="ns-hcar-dot" data-index="2"></span>
-        <span class="ns-hcar-dot" data-index="3"></span>
-      </div>
+      <div id="processAccordionGallery" class="ns-process-accordion-host" aria-label="Nuestro proceso del origen a la taza"></div>
     </section>
-
-    <script>
-      document.addEventListener('DOMContentLoaded', function () {
-        var currentIndex = 0;
-        var total = 4;
-        var activeImg = document.querySelector('.ns-hero-active-img');
-        var activeBadge = activeImg.querySelector('.ns-hero-badge');
-        var activeImgEl = activeImg.querySelector('img');
-        var activeBody = document.querySelector('.ns-hero-active-body');
-        var activeIcon = activeBody.querySelector('.material-symbols-outlined');
-        var activeTitle = activeBody.querySelector('h3');
-        var activeDesc = activeBody.querySelector('p');
-        var previewCard = document.querySelector('.ns-hero-preview-card');
-        var dots = document.querySelectorAll('.ns-hcar-dot');
-        var prevBtn = document.querySelector('.ns-hcar-arrow-prev');
-        var nextBtn = document.querySelector('.ns-hcar-arrow-next');
-
-        var data = [
-          { badge: '01', icon: 'energy_savings_leaf', title: 'Siembra', img: '/imagenes/origen2.jpg', desc: 'Todo comienza con la tierra. Respetamos los ciclos naturales del café y cuidamos cada planta desde su origen.' },
-          { badge: '02', icon: 'shopping_basket', title: 'Cosecha', img: '/imagenes/cosecha2.jpg', desc: 'Selección manual del grano en su punto óptimo, priorizando calidad sobre cantidad.' },
-          { badge: '03', icon: 'local_fire_department', title: 'Tueste', img: '/imagenes/tostado3.jpg', desc: 'Tueste medio controlado, diseñado para resaltar los sabores auténticos del café hondureño.' },
-          { badge: '04', icon: 'coffee', title: 'Hoy', img: '/imagenes/tostado4.jpg', desc: 'Un café honesto que llega directo a tu taza, manteniendo intacta su esencia.' }
-        ];
-
-        function render() {
-          var d = data[currentIndex];
-          activeImgEl.style.opacity = '0';
-          activeImgEl.style.transform = 'scale(0.97)';
-          activeBody.style.opacity = '0';
-          activeBody.style.transform = 'translateY(8px)';
-
-          setTimeout(function () {
-            activeBadge.textContent = d.badge;
-            activeImgEl.src = d.img;
-            activeImgEl.alt = d.title;
-            activeIcon.textContent = d.icon;
-            activeTitle.textContent = d.title;
-            activeDesc.textContent = d.desc;
-
-            activeImgEl.style.opacity = '1';
-            activeImgEl.style.transform = 'scale(1)';
-            activeBody.style.opacity = '1';
-            activeBody.style.transform = 'translateY(0)';
-          }, 200);
-
-          var previewIdx = (currentIndex + 1) % total;
-          var pd = data[previewIdx];
-          previewCard.querySelector('.ns-hero-badge').textContent = pd.badge;
-          previewCard.querySelector('img').src = pd.img;
-          previewCard.querySelector('img').alt = pd.title;
-          previewCard.setAttribute('data-index', previewIdx);
-
-          dots.forEach(function (d) { d.classList.remove('active'); });
-          dots[currentIndex].classList.add('active');
-
-          prevBtn.style.display = currentIndex === 0 ? 'none' : 'flex';
-          nextBtn.style.display = currentIndex === total - 1 ? 'none' : 'flex';
-        }
-
-        var autoTimer = null;
-        var resumeTimeout = null;
-
-        function startAuto() {
-          stopAuto();
-          autoTimer = setInterval(function () {
-            goTo((currentIndex + 1) % total);
-          }, 4000);
-        }
-
-        function stopAuto() {
-          if (autoTimer) {
-            clearInterval(autoTimer);
-            autoTimer = null;
-          }
-        }
-
-        function pauseAndRestartAuto() {
-          stopAuto();
-          clearTimeout(resumeTimeout);
-          resumeTimeout = setTimeout(startAuto, 6000);
-        }
-
-        function goTo(index) {
-          if (index < 0) index = total - 1;
-          if (index >= total) index = 0;
-          currentIndex = index;
-          render();
-        }
-
-        prevBtn.addEventListener('click', function () {
-          pauseAndRestartAuto();
-          goTo(currentIndex - 1);
-        });
-        nextBtn.addEventListener('click', function () {
-          pauseAndRestartAuto();
-          goTo(currentIndex + 1);
-        });
-
-        dots.forEach(function (dot) {
-          dot.addEventListener('click', function () {
-            pauseAndRestartAuto();
-            goTo(parseInt(dot.dataset.index));
-          });
-        });
-
-        previewCard.addEventListener('click', function () {
-          pauseAndRestartAuto();
-          goTo(parseInt(previewCard.dataset.index));
-        });
-        previewCard.style.cursor = 'pointer';
-
-        var activeCol = document.querySelector('.ns-hero-active-col');
-        var touchStartX = 0;
-        activeCol.addEventListener('touchstart', function (e) {
-          pauseAndRestartAuto();
-          touchStartX = e.changedTouches[0].screenX;
-        }, { passive: true });
-        activeCol.addEventListener('touchend', function (e) {
-          var diff = touchStartX - e.changedTouches[0].screenX;
-          if (Math.abs(diff) > 40) {
-            pauseAndRestartAuto();
-            goTo(diff > 0 ? currentIndex + 1 : currentIndex - 1);
-          }
-        }, { passive: true });
-
-        render();
-        startAuto();
-      });
-    </script>
-
-    <script>
-      // 1. Carrusel de fotos Nuestra Tierra (.ns-land-v2-strip)
-      document.addEventListener('DOMContentLoaded', function () {
-        var strip = document.querySelector('.ns-land-v2-strip');
-        if (!strip) return;
-
-        var timer = null;
-        var userInteracting = false;
-        var resumeTimeout = null;
-
-        function stepNext() {
-          if (userInteracting) return;
-          var item = strip.querySelector('.ns-land-v2-strip-item');
-          if (!item) return;
-          var step = item.offsetWidth + 12;
-          var maxScroll = strip.scrollWidth - strip.clientWidth;
-
-          if (strip.scrollLeft >= maxScroll - 15) {
-            strip.scrollTo({ left: 0, behavior: 'smooth' });
-          } else {
-            strip.scrollBy({ left: step, behavior: 'smooth' });
-          }
-        }
-
-        function startTimer() {
-          if (timer) clearInterval(timer);
-          timer = setInterval(stepNext, 3500);
-        }
-
-        function onInteraction() {
-          userInteracting = true;
-          clearTimeout(resumeTimeout);
-          resumeTimeout = setTimeout(function () {
-            userInteracting = false;
-          }, 5000);
-        }
-
-        strip.addEventListener('touchstart', onInteraction, { passive: true });
-        strip.addEventListener('mousedown', onInteraction);
-        strip.addEventListener('scroll', function () {
-          clearTimeout(resumeTimeout);
-          resumeTimeout = setTimeout(function () {
-            userInteracting = false;
-          }, 5000);
-        }, { passive: true });
-
-        startTimer();
-      });
-
-      // 2. Carrusel de imágenes Respeto por la Tierra (.ns-bento-imgs)
-      document.addEventListener('DOMContentLoaded', function () {
-        var imgs = document.querySelector('.ns-bento-imgs');
-        if (!imgs) return;
-        var prevBtn = document.querySelector('.ns-bento-arrow-prev');
-        var nextBtn = document.querySelector('.ns-bento-arrow-next');
-
-        var timer = null;
-        var userInteracting = false;
-        var resumeTimeout = null;
-
-        function scrollNext() {
-          if (userInteracting) return;
-          var maxScroll = imgs.scrollWidth - imgs.clientWidth;
-          if (imgs.scrollLeft >= maxScroll - 15) {
-            imgs.scrollTo({ left: 0, behavior: 'smooth' });
-          } else {
-            imgs.scrollBy({ left: imgs.clientWidth, behavior: 'smooth' });
-          }
-        }
-
-        function startTimer() {
-          if (timer) clearInterval(timer);
-          timer = setInterval(scrollNext, 3500);
-        }
-
-        function onInteraction() {
-          userInteracting = true;
-          clearTimeout(resumeTimeout);
-          resumeTimeout = setTimeout(function () {
-            userInteracting = false;
-          }, 5000);
-        }
-
-        if (prevBtn) {
-          prevBtn.addEventListener('click', function () {
-            onInteraction();
-            if (imgs.scrollLeft <= 10) {
-              imgs.scrollTo({ left: imgs.scrollWidth, behavior: 'smooth' });
-            } else {
-              imgs.scrollBy({ left: -imgs.clientWidth, behavior: 'smooth' });
-            }
-          });
-        }
-
-        if (nextBtn) {
-          nextBtn.addEventListener('click', function () {
-            onInteraction();
-            scrollNext();
-          });
-        }
-
-        imgs.addEventListener('touchstart', onInteraction, { passive: true });
-        imgs.addEventListener('mousedown', onInteraction);
-        imgs.addEventListener('scroll', function () {
-          clearTimeout(resumeTimeout);
-          resumeTimeout = setTimeout(function () {
-            userInteracting = false;
-          }, 5000);
-        }, { passive: true });
-
-        startTimer();
-      });
-    </script>
 
     <!-- =====================================================
          7. VALUES — BENTO GRID
@@ -520,48 +236,20 @@
           <div class="ns-divider"></div>
         </div>
         <div class="ns-bento ns-reveal">
-          <div class="ns-bento-item ns-bento-large">
-            <div class="ns-bento-imgs">
-              <img src="/imagenes/IMG-20251013-WA0029.jpg" alt="">
-              <img src="/imagenes/respetoporlatierra.jpg" alt="Respeto por la tierra">
-              <img src="/imagenes/IMG-20241002-WA0002.jpg" alt="">
-              <img src="/imagenes/IMG-20241002-WA0021.jpg" alt="">
-            </div>
-            <button class="ns-bento-arrow ns-bento-arrow-prev" aria-label="Anterior">
-              <span class="material-symbols-outlined">chevron_left</span>
-            </button>
-            <button class="ns-bento-arrow ns-bento-arrow-next" aria-label="Siguiente">
-              <span class="material-symbols-outlined">chevron_right</span>
-            </button>
-            <div class="ns-bento-bg-overlay"></div>
-            <div class="ns-bento-content">
+          <div class="ns-bento-item ns-bento-depth">
+            <div class="ns-bento-depth-header">
               <span class="material-symbols-outlined ns-bento-icon">public</span>
-              <h3 class="ns-bento-title">Respeto por la tierra</h3>
-              <p class="ns-bento-desc">Cuidamos el entorno y los recursos naturales.</p>
-            </div>
-          </div>
-          <div class="ns-bento-item ns-bento-solid">
-            <span class="material-symbols-outlined ns-bento-icon">family_home</span>
-            <h3 class="ns-bento-title">Proyecto familiar</h3>
-            <p class="ns-bento-desc">Trabajo honesto, hecho con orgullo y dedicación.</p>
-          </div>
-          <div class="ns-bento-item ns-bento-solid">
-            <span class="material-symbols-outlined ns-bento-icon">handyman</span>
-            <h3 class="ns-bento-title">Proceso artesanal</h3>
-            <p class="ns-bento-desc">Cada etapa es cuidada a mano.</p>
-          </div>
-          <div class="ns-bento-item ns-bento-wide">
-            <div class="ns-bento-wide-inner">
-              <span class="material-symbols-outlined ns-bento-icon">handshake</span>
               <div>
-                <h3 class="ns-bento-title">Comercio justo</h3>
-                <p class="ns-bento-desc">Relaciones basadas en respeto y equidad.</p>
+                <h3 class="ns-bento-title">Respeto por la tierra</h3>
+                <p class="ns-bento-desc">Cuidamos el entorno y los recursos naturales.</p>
               </div>
             </div>
-            <div class="ns-bento-tags">
-              <span>Calidad Premium</span>
-              <span>Café Hondureño</span>
+            <div class="ns-bento-depth-stage">
+              <div id="valuesDepthCarousel" class="ns-bento-depth-host" aria-label="Galería Respeto por la tierra"></div>
             </div>
+          </div>
+          <div class="ns-bento-masonry-wrap">
+            <div id="valuesMasonry" class="ns-bento-masonry-host" aria-label="Valores de Café Cortero"></div>
           </div>
         </div>
       </div>
@@ -605,9 +293,476 @@
 
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/js/core/supabase-client-core.js"></script>
+  <script src="/js/ui/site-settings.js"></script>
   <script src="/js/ui/layout.js"></script>
   <script type="module" src="/js/ui/header.js"></script>
   <script type="module" src="/js/core/notifications.js"></script>
+  <script type="module">
+    import { createInfiniteSpiral } from '/js/ui/infinite-spiral.js';
+    import { createAccordionGallery } from '/js/ui/accordion-gallery.js';
+    import { createDepthCarousel } from '/js/ui/depth-carousel.js';
+    import { createMasonry } from '/js/ui/masonry.js';
+    import { createDomeGallery } from '/js/ui/dome-gallery.js';
+    import { createInfiniteMenu } from '/js/ui/infinite-menu.js';
+    import { createGalleryFocusViewer } from '/js/ui/gallery-focus-viewer.js';
+
+    const fallbackDomeImages = [
+      { src: '/imagenes/hero-finca-cosecha.jpg', alt: 'Cosecha de café en Finca La Rosa, Danlí' },
+      { src: '/imagenes/cosecha1.jpg', alt: 'Selección manual del grano maduro' },
+      { src: '/imagenes/cosecha2.jpg', alt: 'Recolección artesanal en montaña' },
+      { src: '/imagenes/cosecha3.jpg', alt: 'Productor inspeccionando cafetales en El Paraíso' },
+      { src: '/imagenes/cosecha4.jpg', alt: 'Cerezas maduras de altura' },
+      { src: '/imagenes/cosecha5.jpg', alt: 'Canasto tradicional de café cosechado' },
+      { src: '/imagenes/origen1.jpg', alt: 'Paisaje cafetalero a más de 1,100 metros' },
+      { src: '/imagenes/origen2.jpg', alt: 'Plantación bajo sombra natural' },
+      { src: '/imagenes/origen3.jpg', alt: 'Brote joven de café cuidado en finca' },
+      { src: '/imagenes/nosotros.jpg', alt: 'Granos de Café Cortero recién tostados' },
+      { src: '/imagenes/tostado1.jpg', alt: 'Tueste artesanal en pequeños lotes' },
+      { src: '/imagenes/tostado2.jpg', alt: 'Control preciso de temperatura y tueste' },
+      { src: '/imagenes/tostado3.jpg', alt: 'Cata y evaluación en mesa de sabor' },
+      { src: '/imagenes/tostado4.jpg', alt: 'Preparación del grano listo para moler' },
+      { src: '/imagenes/respetoporlatierra.jpg', alt: 'Biodiversidad y respeto por la tierra' },
+      { src: '/imagenes/IMG-20260507-WA0020.jpg', alt: 'Cafetal rodeado de neblina en Danlí' },
+      { src: '/imagenes/IMG-20251013-WA0029.jpg', alt: 'Biodiversidad en Finca La Rosa' },
+      { src: '/imagenes/IMG-20241002-WA0002.jpg', alt: 'Entorno natural del cafetal' },
+      { src: '/imagenes/IMG-20241002-WA0021.jpg', alt: 'Cuidado ambiental en la finca' }
+    ];
+
+    const fallbackPeopleItems = [
+      {
+        image: '/imagenes/cosecha3.jpg',
+        link: '/pages/home/index.html#productos',
+        title: 'Nuestra Familia',
+        description: 'Generaciones unidas por Finca La Rosa desde 1990.'
+      },
+      {
+        image: '/imagenes/cosecha1.jpg',
+        link: '/pages/home/index.html#productos',
+        title: 'Manos Dedicadas',
+        description: 'Cada cereza se elige a mano en su punto óptimo.'
+      },
+      {
+        image: '/imagenes/hero-finca-cosecha.jpg',
+        link: '/pages/home/index.html#productos',
+        title: 'Madrugadas en Finca',
+        description: 'El trabajo inicia temprano entre montaña y neblina.'
+      },
+      {
+        image: '/imagenes/nosotros.jpg',
+        link: '/pages/home/index.html#productos',
+        title: 'Grano con Historia',
+        description: 'Pequeños lotes que preservan el aroma de Danlí.'
+      },
+      {
+        image: '/imagenes/cosecha2.jpg',
+        link: '/pages/home/index.html#productos',
+        title: 'Tradición Viva',
+        description: 'Oficio familiar transmitido de abuelos a hijos.'
+      },
+      {
+        image: '/imagenes/cosecha4.jpg',
+        link: '/pages/home/index.html#productos',
+        title: 'Maduración Lenta',
+        description: 'Cerezas rojas de altura ricas en azúcares naturales.'
+      },
+      {
+        image: '/imagenes/cosecha5.jpg',
+        link: '/pages/home/index.html#productos',
+        title: 'Cosecha del Día',
+        description: 'Del surco en El Paraíso directo hacia tu mesa.'
+      },
+      {
+        image: '/imagenes/tostado1.jpg',
+        link: '/pages/home/index.html#productos',
+        title: 'Tueste en Familia',
+        description: 'Curva precisa para despertar notas dulces y cuerpo.'
+      },
+      {
+        image: '/imagenes/tostado2.jpg',
+        link: '/pages/home/index.html#productos',
+        title: 'Punto Exacto',
+        description: 'Observación constante del grano en cada tueste.'
+      },
+      {
+        image: '/imagenes/tostado3.jpg',
+        link: '/pages/home/index.html#productos',
+        title: 'Mesa de Cata',
+        description: 'Validamos limpieza y fragancia en cada lote.'
+      },
+      {
+        image: '/imagenes/tostado4.jpg',
+        link: '/pages/home/index.html#productos',
+        title: 'Frescura Real',
+        description: 'Molido al pedido para cuidar su perfil aromático.'
+      },
+      {
+        image: '/imagenes/origen1.jpg',
+        link: '/pages/home/index.html#productos',
+        title: 'Montañas de Danlí',
+        description: 'Suelos nobles a más de 1,100 msnm en Honduras.'
+      },
+      {
+        image: '/imagenes/origen2.jpg',
+        link: '/pages/home/index.html#productos',
+        title: 'Cultivo Bajo Sombra',
+        description: 'Árboles protectores que equilibran cada planta.'
+      },
+      {
+        image: '/imagenes/origen3.jpg',
+        link: '/pages/home/index.html#productos',
+        title: 'Nuevas Raíces',
+        description: 'Semillas del vivero que aseguran nuestro mañana.'
+      },
+      {
+        image: '/imagenes/respetoporlatierra.jpg',
+        link: '/pages/home/index.html#productos',
+        title: 'Polinización Natural',
+        description: 'Ecosistema vivo que nutre cada flor de café.'
+      },
+      {
+        image: '/imagenes/IMG-20260507-WA0020.jpg',
+        link: '/pages/home/index.html#productos',
+        title: 'Camino al Valle',
+        description: 'Laderas fértiles bañadas por lluvia de montaña.'
+      },
+      {
+        image: '/imagenes/IMG-20251013-WA0029.jpg',
+        link: '/pages/home/index.html#productos',
+        title: 'Vida Silvestre',
+        description: 'Flora y fauna en armonía dentro del cafetal.'
+      },
+      {
+        image: '/imagenes/IMG-20241002-WA0002.jpg',
+        link: '/pages/home/index.html#productos',
+        title: 'Sombra Generosa',
+        description: 'Aire puro y fresco en cada rincón de la finca.'
+      },
+      {
+        image: '/imagenes/IMG-20241002-WA0021.jpg',
+        link: '/pages/home/index.html#productos',
+        title: 'Legado Verde',
+        description: 'Cuidamos la tierra con respeto para quienes vienen.'
+      }
+    ];
+
+    async function loadIndexHeroSlides() {
+      try {
+        if (typeof window.loadSiteSettings !== 'function') return [];
+        const settings = await Promise.race([
+          window.loadSiteSettings(),
+          new Promise((resolve) => setTimeout(() => resolve(null), 4000))
+        ]);
+        const raw = Array.isArray(settings?.hero_slides) ? settings.hero_slides : [];
+        const sorted = raw
+          .filter((s) => s && typeof s.url === 'string' && s.url.trim())
+          .slice()
+          .sort((a, b) => Number(a.orden ?? 0) - Number(b.orden ?? 0));
+
+        const seen = new Set();
+        return sorted.filter((slide) => {
+          const cleanUrl = slide.url.trim();
+          if (seen.has(cleanUrl)) return false;
+          seen.add(cleanUrl);
+          return true;
+        });
+      } catch (_) {
+        return [];
+      }
+    }
+
+    (async () => {
+      const heroSlides = await loadIndexHeroSlides();
+      const heroDomeHost = document.getElementById('heroDomeGallery');
+      const peopleMenuHost = document.getElementById('peopleInfiniteMenu');
+
+      if (heroDomeHost) {
+        const heroDomeImages = heroSlides.length > 0
+          ? heroSlides.map((slide, i) => ({
+              src: slide.url.trim(),
+              alt: (slide.titulo && slide.titulo.trim()) || fallbackDomeImages[i % fallbackDomeImages.length].alt
+            }))
+          : fallbackDomeImages;
+
+        createDomeGallery(heroDomeHost, {
+          images: heroDomeImages,
+          fit: 0.8,
+          minRadius: 600,
+          maxVerticalRotationDeg: 0,
+          segments: 34,
+          dragDampening: 2,
+          grayscale: true,
+          enableLightbox: false
+        });
+      }
+
+      if (peopleMenuHost) {
+        const peopleItems = heroSlides.length > 0
+          ? heroSlides.map((slide, i) => ({
+              image: slide.url.trim(),
+              link: '/pages/home/index.html#productos',
+              title: (slide.titulo && slide.titulo.trim()) || fallbackPeopleItems[i % fallbackPeopleItems.length].title,
+              description: (slide.subtitulo && slide.subtitulo.trim()) || fallbackPeopleItems[i % fallbackPeopleItems.length].description
+            }))
+          : fallbackPeopleItems;
+
+        createInfiniteMenu(peopleMenuHost, {
+          items: peopleItems,
+          count: peopleItems.length * 2,
+          avoidDuplicatesOnScreen: true,
+          tileSize: 0.63,
+          roundness: 0.2,
+          zoom: 1.65,
+          pullBack: 1,
+          stretch: 0.6,
+          inertia: 0.6,
+          autoplay: 3,
+          grayscale: true,
+          dim: 0.5,
+          intro: true,
+          showInfo: true,
+          theme: 'dark',
+          accentColor: '#ffffff'
+        });
+      }
+    })();
+
+    const landSpiralHost = document.getElementById('landInfiniteSpiral');
+    if (landSpiralHost) {
+      const landImages = [
+        {
+          src: '/imagenes/origen1.jpg',
+          alt: 'Montañas de Finca La Rosa, Danlí',
+          title: 'Finca La Rosa, Danlí',
+          subtitle: 'Más de 1,100 msnm en las montañas de El Paraíso, donde el clima fresco da carácter a cada grano.'
+        },
+        {
+          src: '/imagenes/cosecha2.jpg',
+          alt: 'Cosecha selectiva de café maduro',
+          title: 'Cosecha Selectiva',
+          subtitle: 'Recolección manual en el punto óptimo de maduración para preservar dulzor y limpieza en taza.'
+        },
+        {
+          src: '/imagenes/cosecha4.jpg',
+          alt: 'Fruto maduro de café en la finca',
+          title: 'Cereza en su Punto',
+          subtitle: 'Cuidado diario planta por planta para respetar los tiempos naturales de nuestra tierra.'
+        },
+        {
+          src: '/imagenes/origen2.jpg',
+          alt: 'Plantación de café de altura',
+          title: 'Cultivo Bajo Sombra',
+          subtitle: 'Suelos fértiles trabajados por décadas bajo sombra natural que protege la biodiversidad.'
+        },
+        {
+          src: '/imagenes/origen3.jpg',
+          alt: 'Planta joven de café en crecimiento',
+          title: 'Nuevas Generaciones',
+          subtitle: 'Semillas cuidadas desde el vivero que aseguran el futuro de nuestras cosechas familiares.'
+        },
+        {
+          src: '/imagenes/cosecha5.jpg',
+          alt: 'Canasto de café recién recolectado',
+          title: 'Del Corte al Beneficio',
+          subtitle: 'Granos recién cortados listos para su despulpado y lavado artesanal el mismo día.'
+        }
+      ];
+
+      let landSpiral = null;
+      const landFocusViewer = createGalleryFocusViewer(landImages, {
+        onOpen: () => landSpiral?.pause(),
+        onClose: () => landSpiral?.resume()
+      });
+
+      landSpiral = createInfiniteSpiral(landSpiralHost, {
+        items: landImages,
+        animationMode: 'auto',
+        speed: 0.55,
+        radius: 170,
+        cardWidth: 100,
+        cardHeight: 100,
+        verticalSpacing: 60,
+        perspective: 1000,
+        cardRadius: 10,
+        centerScale: 1.2,
+        edgeBlur: 6,
+        cardsPerTurn: 7,
+        pauseOnHover: true,
+        direction: 'up',
+        rotation: 0,
+        cardTilt: 0,
+        edgeFade: 0.3,
+        imageFit: 'cover',
+        grayscale: 1,
+        onSelect: (idx) => landFocusViewer.open(idx)
+      });
+    }
+
+    const processHost = document.getElementById('processAccordionGallery');
+    if (processHost) {
+      const processItems = [
+        {
+          badge: '01',
+          icon: 'energy_savings_leaf',
+          label: 'Siembra',
+          image: '/imagenes/origen2.jpg',
+          desc: 'Todo comienza con la tierra. Respetamos los ciclos naturales del café y cuidamos cada planta desde su origen.',
+          link: '#'
+        },
+        {
+          badge: '02',
+          icon: 'shopping_basket',
+          label: 'Cosecha',
+          image: '/imagenes/cosecha2.jpg',
+          desc: 'Selección manual del grano en su punto óptimo, priorizando calidad sobre cantidad.',
+          link: '#'
+        },
+        {
+          badge: '03',
+          icon: 'local_fire_department',
+          label: 'Tueste',
+          image: '/imagenes/tostado3.jpg',
+          desc: 'Tueste medio controlado, diseñado para resaltar los sabores auténticos del café hondureño.',
+          link: '#'
+        },
+        {
+          badge: '04',
+          icon: 'coffee',
+          label: 'Hoy',
+          image: '/imagenes/tostado4.jpg',
+          desc: 'Un café honesto que llega directo a tu taza, manteniendo intacta su esencia.',
+          link: '#'
+        }
+      ];
+
+      createAccordionGallery(processHost, {
+        items: processItems,
+        defaultIndex: 2,
+        expandRatio: 0.52,
+        trigger: 'hover',
+        accentColor: '#ffffff',
+        overlayColor: '#060010',
+        textColor: '#ffffff',
+        grayscale: true,
+        showLabels: true,
+        duration: 0.6,
+        ease: 'power3.out',
+        parallax: 0.5,
+        tilt: 8,
+        stagger: 0.06,
+        height: 460,
+        gap: 10,
+        radius: 16,
+        orientation: 'horizontal'
+      });
+    }
+
+    const valuesHost = document.getElementById('valuesDepthCarousel');
+    if (valuesHost) {
+      const valuesImages = [
+        { image: '/imagenes/IMG-20251013-WA0029.jpg', alt: 'Biodiversidad en Finca La Rosa' },
+        { image: '/imagenes/respetoporlatierra.jpg', alt: 'Respeto por la tierra en Café Cortero' },
+        { image: '/imagenes/IMG-20241002-WA0002.jpg', alt: 'Entorno natural del cafetal' },
+        { image: '/imagenes/IMG-20241002-WA0021.jpg', alt: 'Cuidado ambiental en la finca' }
+      ];
+
+      createDepthCarousel(valuesHost, {
+        items: valuesImages,
+        initialIndex: 0,
+        depth: 220,
+        spread: 78,
+        tilt: 22,
+        tiltDirection: 'right',
+        perspective: 1400,
+        visibleCards: 4,
+        falloff: 0.2,
+        blur: 6,
+        autoplay: false,
+        loop: true,
+        cardWidth: 348,
+        cardHeight: 442,
+        radius: 18,
+        tint: '#05060a',
+        duration: 700,
+        ease: 'power3.out',
+        autoplayDelay: 3200,
+        showControls: true,
+        showIndicators: true
+      });
+    }
+
+    const masonryHost = document.getElementById('valuesMasonry');
+    if (masonryHost) {
+      const masonryItems = [
+        {
+          id: '1',
+          img: '/imagenes/cosecha3.jpg',
+          width: 600,
+          height: 760,
+          icon: 'family_home',
+          title: 'Proyecto familiar',
+          desc: 'Trabajo honesto, hecho con orgullo y dedicación.',
+          url: '#'
+        },
+        {
+          id: '2',
+          img: '/imagenes/tostado1.jpg',
+          width: 600,
+          height: 580,
+          icon: 'handyman',
+          title: 'Proceso artesanal',
+          desc: 'Cada etapa es cuidada a mano.',
+          url: '#'
+        },
+        {
+          id: '3',
+          img: '/imagenes/cosecha1.jpg',
+          width: 600,
+          height: 780,
+          icon: 'handshake',
+          title: 'Comercio justo',
+          desc: 'Relaciones basadas en respeto y equidad.',
+          tags: ['Calidad Premium', 'Café Hondureño'],
+          url: '#'
+        },
+        {
+          id: '4',
+          img: '/imagenes/tostado2.jpg',
+          width: 600,
+          height: 600,
+          icon: 'verified',
+          title: 'Café Hondureño',
+          desc: 'Calidad Premium tostada artesanalmente en Finca La Rosa.',
+          tags: ['Calidad Premium', 'Café Hondureño'],
+          url: '#'
+        }
+      ];
+
+      const valuesFocusViewer = createGalleryFocusViewer(masonryItems);
+
+      createMasonry(masonryHost, {
+        items: masonryItems,
+        columnWidth: 240,
+        gap: 12,
+        radius: 12,
+        animateFrom: 'bottom',
+        hoverEffect: 'zoom',
+        captions: 'hover',
+        lightbox: false,
+        draggable: true,
+        columns: 'auto',
+        stagger: 0.05,
+        duration: 0.6,
+        bounce: 0.15,
+        blurToFocus: true,
+        focusOnHover: false,
+        parallax: 0,
+        revealOnScroll: true,
+        onSelect: (idx) => valuesFocusViewer.open(idx)
+      });
+    }
+  </script>
 
   <script>
     document.addEventListener('DOMContentLoaded', function () {

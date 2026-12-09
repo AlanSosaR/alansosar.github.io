@@ -1,0 +1,151 @@
+/* =========================================
+   DEPTH CAROUSEL — Café Cortero Edition
+   Carrusel 3D en profundidad (Vanilla CSS)
+   ========================================= */
+
+.depth-carousel {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+  outline: none;
+}
+
+.depth-carousel__viewport {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.depth-carousel__stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: var(--dc-perspective, 1400px);
+}
+
+.depth-carousel__card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--dc-card-w, 300px);
+  height: var(--dc-card-h, 380px);
+  margin-left: calc(var(--dc-card-w, 300px) / -2);
+  margin-top: calc(var(--dc-card-h, 380px) / -2);
+  border-radius: var(--dc-radius, 18px);
+  overflow: hidden;
+  cursor: pointer;
+  background: #141414;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.24);
+  will-change: transform, opacity, filter;
+  transition:
+    transform var(--dc-duration, 700ms) var(--dc-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity var(--dc-duration, 700ms) var(--dc-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    filter var(--dc-duration, 700ms) var(--dc-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow 300ms ease;
+}
+
+.depth-carousel__card.is-active {
+  cursor: grab;
+  border-color: rgba(255, 255, 255, 0.45);
+  box-shadow: 0 26px 56px rgba(0, 0, 0, 0.3);
+}
+
+.depth-carousel__card.is-active:active {
+  cursor: grabbing;
+}
+
+.depth-carousel__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.depth-carousel__tint {
+  position: absolute;
+  inset: 0;
+  background: var(--dc-tint, #05060a);
+  pointer-events: none;
+  transition: opacity var(--dc-duration, 700ms) var(--dc-ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.depth-carousel__nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding-top: 14px;
+  z-index: 20;
+}
+
+.depth-carousel__btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1.5px solid #D5DFD8;
+  background: #FFFFFF;
+  color: #377b4c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  transition: background-color 200ms ease, color 200ms ease, transform 200ms ease;
+}
+
+.depth-carousel__btn:hover:not(:disabled) {
+  background: #377b4c;
+  color: #FFFFFF;
+  border-color: #377b4c;
+  transform: scale(1.06);
+}
+
+.depth-carousel__btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.depth-carousel__btn .material-symbols-outlined {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.depth-carousel__indicators {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.depth-carousel__dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: rgba(55, 123, 76, 0.28);
+  cursor: pointer;
+  transition: width 260ms ease, background-color 260ms ease;
+}
+
+.depth-carousel__dot.is-active {
+  width: 24px;
+  background: #377b4c;
+}

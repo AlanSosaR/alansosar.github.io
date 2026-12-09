@@ -155,13 +155,17 @@ async function init() {
   updateTabBadges();
   applyLocalFilters();
 
-  // Restaurar pedido seleccionado antes de recargar
-  const savedId = sessionStorage.getItem("selectedOrderId");
-  if (savedId) {
-    const idx = filteredOrders.findIndex(o => String(o.id) === savedId);
+  // Solo preseleccionar si llega ?order= o ?id= en la URL; al entrar normal queda sin selección
+  const urlOrderId =
+    new URLSearchParams(location.search).get("order") ||
+    new URLSearchParams(location.search).get("id");
+  if (urlOrderId) {
+    const idx = filteredOrders.findIndex((o) => String(o.id) === String(urlOrderId));
     if (idx >= 0) {
       selectOrder(idx);
     }
+  } else {
+    sessionStorage.removeItem("selectedOrderId");
   }
 
   // Enlazar paginación de lista
@@ -189,6 +193,7 @@ function bindTabNavEvents() {
       const nextTab = btn.dataset.tab || "pending";
       if (currentTab === nextTab && !document.body.classList.contains("detail-view-active")) return;
       currentTab = nextTab;
+      sessionStorage.removeItem("selectedOrderId");
       document.body.classList.remove("detail-view-active");
       $id("order-detail")?.classList.add("hidden");
       syncTabNavUI();
@@ -265,13 +270,9 @@ function applyLocalFilters() {
   showListAndDetail();
   renderOrderList(true);
 
-  if (window.innerWidth > 768) {
-    selectOrder(0);
-  } else {
-    document.body.classList.remove("detail-view-active");
-    $id("order-detail")?.classList.add("hidden");
-    $id("no-selection")?.classList.remove("hidden");
-  }
+  document.body.classList.remove("detail-view-active");
+  $id("order-detail")?.classList.add("hidden");
+  $id("no-selection")?.classList.remove("hidden");
 }
 
 /* =========================
@@ -862,11 +863,15 @@ function esperarSupabase() {
    MOBILE SHEET CLOSE
 ========================= */
 function closeOrderSheet() {
+  activeIndex = -1;
+  document.querySelectorAll(".order-card-item-stitch").forEach((c) => c.classList.remove("active"));
   document.body.classList.remove("detail-view-active");
   if (window.innerWidth > 768) {
     $id("order-detail")?.classList.add("hidden");
+    $id("no-selection")?.classList.remove("hidden");
+  } else {
+    $id("no-selection")?.classList.add("hidden");
   }
-  $id("no-selection")?.classList.add("hidden");
   sessionStorage.removeItem("selectedOrderId");
 }
 

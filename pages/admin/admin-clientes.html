@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="/css/ui/footer.css" />
   <link rel="stylesheet" href="/css/ui/header.search.css?v=1795825500" />
   <link rel="stylesheet" href="/css/pages/recibo.css?v=1795827300" />
-  <link rel="stylesheet" href="/css/admin/admin-clientes.css?v=1795910400" />
+  <link rel="stylesheet" href="/css/admin/admin-clientes.css?v=1795910802" />
   <link rel="stylesheet" href="/css/admin/admin-usuarios.css?v=1795825500" />
   <link rel="icon" type="image/png" href="/imagenes/logo.png" />
   <link rel="manifest" href="/manifest.webmanifest">
@@ -121,7 +121,6 @@
             <section class="person-history-section">
               <div class="person-history-header">
                 <h3 id="c-history-title">Historial de compras</h3>
-                <button type="button" id="btn-ver-todo-history" class="btn-ver-todo hidden">Ver todo</button>
               </div>
               <div id="history-list" class="person-orders-list"></div>
             </section>
@@ -226,6 +225,9 @@
               <h3 class="pod-topbar-title" id="pod-title">Detalle de la venta</h3>
               <span class="order-status-pill" id="pod-status-badge">—</span>
             </div>
+            <button type="button" id="btnDeleteInlineOrder" class="pod-delete-btn hidden" title="Eliminar venta" aria-label="Eliminar venta">
+              <span class="material-symbols-outlined">delete_outline</span>
+            </button>
           </div>
           <div id="pod-body" class="pod-scroll-body"></div>
         </div>
@@ -330,7 +332,7 @@
     }
   </script>
 
-  <script src="/js/admin/admin_clientes.js?v=1795910800" type="module"></script>
+  <script src="/js/admin/admin_clientes.js?v=1795910802" type="module"></script>
 
   <!-- BOTTOM SHEET 1: ACCIONES (3 PUNTOS) -->
   <div id="modal-actions" class="modal-overlay hidden">
