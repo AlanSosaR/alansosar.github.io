@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="/css/ui/footer.css" />
   <link rel="stylesheet" href="/css/ui/header.search.css?v=1795825500" />
   <link rel="stylesheet" href="/css/pages/recibo.css?v=1795827300" />
-  <link rel="stylesheet" href="/css/admin/admin-clientes.css?v=1795910802" />
+  <link rel="stylesheet" href="/css/admin/admin-clientes.css?v=1795912800" />
   <link rel="stylesheet" href="/css/admin/admin-usuarios.css?v=1795825500" />
   <link rel="icon" type="image/png" href="/imagenes/logo.png" />
   <link rel="manifest" href="/manifest.webmanifest">
@@ -53,45 +53,51 @@
             <div class="person-topbar-profile">
               <div id="c-photo-wrapper" class="person-sheet-avatar person-topbar-avatar"></div>
               <div class="person-topbar-identity">
-                <h2 id="c-name" class="person-sheet-name person-topbar-name">—</h2>
-                <span id="c-detail-badge" class="persona-badge hidden">—</span>
+                <div class="person-topbar-name-row">
+                  <h2 id="c-name" class="person-sheet-name person-topbar-name">—</h2>
+                  <span id="c-detail-badge" class="persona-badge hidden">—</span>
+                </div>
               </div>
             </div>
             <button type="button" id="btnPersonMore" class="person-topbar-icon-btn" aria-label="Acciones" title="Acciones">
               <span class="material-symbols-outlined">more_vert</span>
             </button>
           </div>
+          <div id="customer-frequency-row" class="person-frequency-row hidden">
+            <span class="material-symbols-outlined">calendar_today</span>
+            <span id="c-frequency-text"></span>
+          </div>
         </div>
 
         <!-- Pestañas Material 3 Primary Tabs -->
         <nav class="person-detail-tabs" role="tablist" aria-label="Secciones del detalle">
-          <button type="button" id="tab-btn-activity" class="person-tab-btn active" data-tab="activity" role="tab" aria-selected="true" aria-controls="tab-panel-activity">Actividad y pedidos</button>
-          <button type="button" id="tab-btn-permissions" class="person-tab-btn" data-tab="permissions" role="tab" aria-selected="false" aria-controls="tab-panel-permissions">Datos y permisos</button>
+          <button type="button" id="tab-btn-activity" class="person-tab-btn active" data-tab="activity" role="tab" aria-selected="true" aria-controls="tab-panel-activity">Café</button>
+          <button type="button" id="tab-btn-services" class="person-tab-btn" data-tab="services" role="tab" aria-selected="false" aria-controls="tab-panel-services">Proceso de café</button>
         </nav>
 
         <!-- Cuerpo desplazable del Bottom Sheet / Panel -->
         <div class="person-sheet-scroll">
-          <!-- TAB 1: ACTIVIDAD Y PEDIDOS -->
+          <!-- TAB 1: CAFÉ / VENTAS -->
           <div id="tab-panel-activity" class="person-tab-panel" role="tabpanel" aria-labelledby="tab-btn-activity">
             <!-- KPI Hero + Sub-métricas -->
             <section class="person-kpi-section">
               <div class="person-hero-kpi">
-                <span class="stat-label" id="c-stat-label-spent">GASTO TOTAL</span>
+                <span class="stat-label" id="c-stat-label-spent">TOTAL EN CAFÉ</span>
                 <strong id="c-total-spent" class="person-hero-amount">L 0.00</strong>
               </div>
 
-              <div class="person-substats-row">
+              <div id="person-substats-row" class="person-substats-row">
                 <div class="person-substat">
-                  <span class="stat-label" id="c-stat-label-orders">PEDIDOS</span>
+                  <span class="stat-label" id="c-stat-label-orders">COMPRAS</span>
                   <strong id="c-total-orders" class="person-substat-val">0</strong>
                 </div>
                 <div class="person-substat">
-                  <span class="stat-label">PROMEDIO</span>
-                  <strong id="c-avg-ticket" class="person-substat-val">L 0</strong>
+                  <span class="stat-label" id="c-stat-label-avg">UNIDADES</span>
+                  <strong id="c-avg-ticket" class="person-substat-val">0</strong>
                 </div>
                 <div class="person-substat" id="admin-stat-reg">
-                  <span class="stat-label" id="c-stat-label-reg">DESDE</span>
-                  <strong id="c-reg-date" class="person-substat-val">—</strong>
+                  <span class="stat-label" id="c-stat-label-reg">MAQUILA</span>
+                  <strong id="c-reg-date" class="person-substat-val">0 lb</strong>
                 </div>
               </div>
 
@@ -117,6 +123,20 @@
               </div>
             </section>
 
+            <!-- Cafés que compra -->
+            <section id="customer-coffees-section" class="person-coffees-section hidden" aria-label="Café">
+              <div class="person-coffees-header">
+                <h3>Café</h3>
+                <div class="person-section-head-right">
+                  <span id="c-coffees-summary" class="person-section-summary"></span>
+                  <button type="button" id="btnToggleAllCoffees" class="person-coffees-eye-btn hidden" aria-label="Ver todos los cafés" title="Ver todos los cafés">
+                    <span class="material-symbols-outlined">visibility</span>
+                  </button>
+                </div>
+              </div>
+              <div id="customer-coffees-list" class="person-coffees-list"></div>
+            </section>
+
             <!-- Historial de compras / ventas -->
             <section class="person-history-section">
               <div class="person-history-header">
@@ -126,79 +146,39 @@
             </section>
           </div>
 
-          <!-- TAB 2: DATOS Y PERMISOS -->
-          <div id="tab-panel-permissions" class="person-tab-panel hidden" role="tabpanel" aria-labelledby="tab-btn-permissions">
-            <div class="acc-info-list">
-              <div class="acc-info-row">
-                <div class="actions-row-icon"><span class="material-symbols-outlined">badge</span></div>
-                <div class="acc-info-content">
-                  <label>ROL</label>
-                  <p id="u-role-text">Cliente</p>
+          <!-- TAB 2: SERVICIOS DE PROCESO DE CAFÉ -->
+          <div id="tab-panel-services" class="person-tab-panel hidden" role="tabpanel" aria-labelledby="tab-btn-services">
+            <section id="services-kpi-section" class="person-kpi-section">
+              <div class="person-hero-kpi">
+                <span class="stat-label">TOTAL EN SERVICIOS</span>
+                <strong id="c-services-total-spent" class="person-hero-amount">L 0.00</strong>
+              </div>
+            </section>
+
+            <!-- Servicios de proceso de café -->
+            <section id="customer-services-section" class="person-coffees-section hidden" aria-label="Servicios de proceso de café">
+              <div class="person-coffees-header">
+                <h3>Servicios de proceso de café</h3>
+                <div class="person-section-head-right">
+                  <span id="c-services-summary" class="person-section-summary"></span>
+                  <button type="button" id="btnToggleAllServices" class="person-coffees-eye-btn hidden" aria-label="Ver todos los servicios" title="Ver todos los servicios">
+                    <span class="material-symbols-outlined">visibility</span>
+                  </button>
                 </div>
               </div>
+              <div id="customer-services-list" class="person-coffees-list"></div>
+            </section>
 
-              <div class="acc-info-row">
-                <div class="actions-row-icon"><span class="material-symbols-outlined">alternate_email</span></div>
-                <div class="acc-info-content">
-                  <label>CORREO ELECTRÓNICO</label>
-                  <p id="acc-email">—</p>
-                </div>
+            <section id="services-history-section" class="person-history-section">
+              <div class="person-history-header">
+                <h3>Historial de servicios</h3>
               </div>
+              <div id="services-history-list" class="person-orders-list"></div>
+            </section>
 
-              <div class="acc-info-row">
-                <div class="actions-row-icon"><span class="material-symbols-outlined">call</span></div>
-                <div class="acc-info-content">
-                  <label>TELÉFONO</label>
-                  <p id="u-phone-text">—</p>
-                </div>
-              </div>
-
-              <div class="acc-info-row">
-                <div class="actions-row-icon"><span class="material-symbols-outlined">location_on</span></div>
-                <div class="acc-info-content">
-                  <label>DIRECCIÓN / PAÍS</label>
-                  <p id="u-address-text">—</p>
-                </div>
-              </div>
-
-              <div class="acc-info-row">
-                <div class="actions-row-icon"><span class="material-symbols-outlined">calendar_today</span></div>
-                <div class="acc-info-content">
-                  <label>FECHA DE REGISTRO</label>
-                  <p id="u-created-at">—</p>
-                </div>
-              </div>
-            </div>
-
-            <div class="u-access-block">
-              <span class="control-label">ACCESO</span>
-
-              <div id="u-access-pos-box">
-                <p class="u-access-desc">Sin cuenta: este cliente compra en el mostrador y no puede entrar al sistema.</p>
-                <button type="button" class="acc-reset-btn hidden" id="btnCreateAccess">
-                  <span class="material-symbols-outlined">lock_open</span>
-                  <span>Agregar correo y crear acceso</span>
-                </button>
-              </div>
-
-              <div id="u-access-web-box" class="hidden">
-                <div class="acc-status-row">
-                  <div class="status-info">
-                    <strong>Estado de la cuenta</strong>
-                    <p>Puede entrar al sistema</p>
-                  </div>
-                  <span class="status-label-stitch" id="u-status-label">ACTIVO</span>
-                  <label class="switch-stitch">
-                    <input type="checkbox" id="u-status-toggle" checked />
-                    <span class="slider-stitch"></span>
-                  </label>
-                </div>
-
-                <button type="button" class="acc-reset-btn" id="btnResetPass">
-                  <span class="material-symbols-outlined">lock</span>
-                  <span>Enviar enlace de restablecimiento</span>
-                </button>
-              </div>
+            <div id="services-empty-state" class="person-services-empty hidden">
+              <span class="material-symbols-outlined">coffee_maker</span>
+              <p>Sin servicios de proceso de café registrados</p>
             </div>
           </div>
         </div>
@@ -332,7 +312,7 @@
     }
   </script>
 
-  <script src="/js/admin/admin_clientes.js?v=1795910802" type="module"></script>
+  <script src="/js/admin/admin_clientes.js?v=1795912600" type="module"></script>
 
   <!-- BOTTOM SHEET 1: ACCIONES (3 PUNTOS) -->
   <div id="modal-actions" class="modal-overlay hidden">
@@ -353,6 +333,14 @@
           <div class="actions-row-icon"><span class="material-symbols-outlined">edit</span></div>
           <div class="actions-row-text">
             <strong>Editar datos</strong>
+          </div>
+        </button>
+
+        <button type="button" class="actions-sheet-row" id="opt-permissions">
+          <div class="actions-row-icon"><span class="material-symbols-outlined">manage_accounts</span></div>
+          <div class="actions-row-text">
+            <strong>Datos y permisos</strong>
+            <span>Rol, contacto y acceso</span>
           </div>
         </button>
 
@@ -405,7 +393,95 @@
     </div>
   </div>
 
-  <!-- BOTTOM SHEET 2: EDITAR DATOS DEL CLIENTE -->
+  <!-- BOTTOM SHEET 2: DATOS Y PERMISOS -->
+  <div id="modal-permissions" class="modal-overlay hidden">
+    <div class="modal-content acc-sheet-content">
+      <div class="bottom-sheet-drag-handle sheet-drag-handle-always" aria-hidden="true"></div>
+      <header class="modal-header acc-sheet-header">
+        <h3>Datos y permisos</h3>
+        <button type="button" class="btn-close-modal acc-close-btn" id="close-permissions-modal" aria-label="Cerrar">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </header>
+
+      <div class="acc-sheet-body">
+        <div class="acc-info-list">
+          <div class="acc-info-row">
+            <div class="actions-row-icon"><span class="material-symbols-outlined">badge</span></div>
+            <div class="acc-info-content">
+              <label>ROL</label>
+              <p id="u-role-text">Cliente</p>
+            </div>
+          </div>
+
+          <div class="acc-info-row">
+            <div class="actions-row-icon"><span class="material-symbols-outlined">alternate_email</span></div>
+            <div class="acc-info-content">
+              <label>CORREO ELECTRÓNICO</label>
+              <p id="acc-email">—</p>
+            </div>
+          </div>
+
+          <div class="acc-info-row">
+            <div class="actions-row-icon"><span class="material-symbols-outlined">call</span></div>
+            <div class="acc-info-content">
+              <label>TELÉFONO</label>
+              <p id="u-phone-text">—</p>
+            </div>
+          </div>
+
+          <div class="acc-info-row">
+            <div class="actions-row-icon"><span class="material-symbols-outlined">location_on</span></div>
+            <div class="acc-info-content">
+              <label>DIRECCIÓN / PAÍS</label>
+              <p id="u-address-text">—</p>
+            </div>
+          </div>
+
+          <div class="acc-info-row">
+            <div class="actions-row-icon"><span class="material-symbols-outlined">calendar_today</span></div>
+            <div class="acc-info-content">
+              <label>FECHA DE REGISTRO</label>
+              <p id="u-created-at">—</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="u-access-block">
+          <span class="control-label">ACCESO</span>
+
+          <div id="u-access-pos-box">
+            <p class="u-access-desc">Sin cuenta: este cliente compra en el mostrador y no puede entrar al sistema.</p>
+            <button type="button" class="acc-reset-btn hidden" id="btnCreateAccess">
+              <span class="material-symbols-outlined">lock_open</span>
+              <span>Agregar correo y crear acceso</span>
+            </button>
+          </div>
+
+          <div id="u-access-web-box" class="hidden">
+            <div class="acc-status-row">
+              <div class="status-info">
+                <strong>Estado de la cuenta</strong>
+                <p>Puede entrar al sistema</p>
+              </div>
+              <span class="status-label-stitch" id="u-status-label">ACTIVO</span>
+              <label class="switch-stitch">
+                <input type="checkbox" id="u-status-toggle" checked />
+                <span class="slider-stitch"></span>
+              </label>
+            </div>
+
+            <button type="button" class="acc-reset-btn" id="btnResetPass">
+              <span class="material-symbols-outlined">lock</span>
+              <span>Enviar enlace de restablecimiento</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM SHEET 3: EDITAR DATOS DEL CLIENTE -->
   <div id="modal-edit-client" class="modal-overlay hidden">
     <div class="modal-content acc-sheet-content">
       <div class="bottom-sheet-drag-handle sheet-drag-handle-always" aria-hidden="true"></div>

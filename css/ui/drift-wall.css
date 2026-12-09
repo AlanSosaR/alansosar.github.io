@@ -110,6 +110,25 @@
 }
 
 @media (max-width: 768px) {
+  body.home-page .hero-m3-container {
+    margin-bottom: 0;
+  }
+
+  body.home-page .hero-carousel,
+  body.home-page .hero-carousel.has-drift-wall {
+    padding-top: 0;
+    height: calc(100vh - 96px);
+    height: calc(100dvh - 96px);
+    min-height: 440px;
+    box-sizing: border-box;
+  }
+
+  body.home-page .home-nav-capsule-wrap {
+    margin-top: 0;
+    margin-bottom: 24px;
+    padding: 20px 16px 24px;
+  }
+
   .drift-wall__stage {
     inset: -12% -14%;
     gap: 10px;

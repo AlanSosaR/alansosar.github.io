@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="/css/ui/footer.css">
     <link rel="stylesheet" href="/css/ui/header.search.css?v=1795825500">
     <link rel="stylesheet" href="/css/pages/recibo.css?v=1795827300">
-    <link rel="stylesheet" href="/css/admin/admin-pedidos.css?v=1795910400">
+    <link rel="stylesheet" href="/css/admin/admin-pedidos.css?v=1795911200">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="/imagenes/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/imagenes/icon-192.png">
@@ -52,6 +52,11 @@
                     <h2 class="section-title">Pedidos</h2>
                     <div id="orders-count-stitch" class="count-badge-stitch">0</div>
                 </header>
+
+                <button type="button" id="admin-refund-alert-banner" class="admin-refund-alert-banner hidden">
+                    <span class="material-symbols-outlined">currency_exchange</span>
+                    <span id="admin-refund-alert-text">Devoluciones pendientes</span>
+                </button>
 
                 <div id="orders-list" class="orders-list-stitch custom-scroll">
                     <div class="loading-state">Cargando pedidos...</div>
@@ -103,7 +108,15 @@
                 </header>
 
                 <div class="detail-scroll-area custom-scroll">
-                    
+
+                    <div id="admin-refund-detail-banner" class="admin-refund-detail-banner hidden" role="alert">
+                        <span class="material-symbols-outlined">currency_exchange</span>
+                        <div class="admin-refund-detail-content">
+                            <strong>Cancelación solicitada · Devolver dinero al cliente</strong>
+                            <p id="admin-refund-detail-text">Este pedido fue pagado por depósito bancario. Realiza la devolución y confirma abajo para pasarlo a Cancelados.</p>
+                        </div>
+                    </div>
+
                     <!-- COMPROBANTE COMPLETO UNIFICADO CAFÉ CORTERO -->
                     <section class="invoice-container recibo-card">
 
@@ -303,6 +316,7 @@
                 </div>
                 <div class="card-right-col">
                     <span class="card-total">—</span>
+                    <span class="card-refund-pill hidden">DEVOLUCIÓN PENDIENTE</span>
                     <span class="card-origin-badge">—</span>
                 </div>
             </div>
@@ -515,6 +529,6 @@
             }
         });
     </script>
-    <script src="/js/admin/admin_pedidos.js?v=1795909000" type="module"></script>
+    <script src="/js/admin/admin_pedidos.js?v=1795910900" type="module"></script>
 </body>
 </html>

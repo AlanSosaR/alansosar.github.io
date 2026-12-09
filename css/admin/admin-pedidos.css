@@ -2686,3 +2686,143 @@ body.page-admin-orders {
         z-index: 35 !important;
     }
 }
+
+/* ============================================================
+   ALERTAS DE DEVOLUCIÓN (DEPÓSITO BANCARIO CANCELADO POR CLIENTE)
+   ============================================================ */
+.admin-refund-alert-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: calc(100% - 24px);
+    margin: 0 12px 10px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1.5px solid #F9A825;
+    background: rgba(249, 168, 37, 0.16);
+    color: #512615;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.16s ease;
+}
+
+.admin-refund-alert-banner:hover {
+    background: rgba(249, 168, 37, 0.25);
+}
+
+.admin-refund-alert-banner .material-symbols-outlined {
+    font-size: 20px;
+    color: #C62828;
+    flex-shrink: 0;
+}
+
+.admin-refund-alert-banner.hidden,
+.admin-refund-detail-banner.hidden,
+.card-refund-pill.hidden {
+    display: none !important;
+}
+
+.admin-refund-detail-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    border-radius: 12px;
+    border: 1.5px solid #F9A825;
+    background: rgba(249, 168, 37, 0.14);
+    color: #512615;
+}
+
+.admin-refund-detail-banner .material-symbols-outlined {
+    font-size: 22px;
+    color: #C62828;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.admin-refund-detail-content strong {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #512615;
+    margin-bottom: 3px;
+}
+
+.admin-refund-detail-content p {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: #512615;
+}
+
+.order-card-item-stitch.has-refund-pending {
+    border-left: 4px solid #F9A825 !important;
+    background: rgba(249, 168, 37, 0.05) !important;
+}
+
+.card-refund-pill {
+    display: inline-block;
+    background: rgba(249, 168, 37, 0.24);
+    color: #512615;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    padding: 2px 7px;
+    border-radius: 999px;
+    line-height: 1.2;
+}
+
+@media (max-width: 768px) {
+    #order-detail .detail-header-stitch-alt {
+        position: relative !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 0 !important;
+        padding: 14px 16px !important;
+        min-height: 106px !important;
+    }
+
+    #order-detail .header-info-stitch {
+        width: 100% !important;
+        padding-right: 52px !important;
+        min-width: 0 !important;
+    }
+
+    #order-detail .order-number-stitch {
+        white-space: nowrap !important;
+        font-size: 20px !important;
+    }
+
+    #order-detail .header-actions-stitch {
+        position: static !important;
+        width: auto !important;
+        height: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+
+    #order-detail .order-sheet-close-btn {
+        position: absolute !important;
+        top: 14px !important;
+        right: 16px !important;
+        z-index: 2 !important;
+    }
+
+    #order-detail .detail-header-stitch-alt .status-block {
+        position: absolute !important;
+        bottom: 11px !important;
+        right: 16px !important;
+        z-index: 1 !important;
+        gap: 6px !important;
+    }
+
+    #order-detail #f-pay-icon {
+        width: 30px !important;
+        height: 30px !important;
+    }
+}

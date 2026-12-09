@@ -50,6 +50,34 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
         return false;
     }
 
+    function isRefundPendingOrder(o) {
+        if (!o) return false;
+        const isPending = o.status === "pending" || o.status === "confirmed";
+        return isPending && String(o.order_notes || "").toUpperCase().includes("[CANCEL_REFUND_PENDING]");
+    }
+
+    function cleanDisplayNotes(notes) {
+        return String(notes || "")
+            .replace(/\[(CANCEL_REFUND_PENDING|REFUND_COMPLETED|POS|VENTA_RAPIDA)\]/gi, "")
+            .trim();
+    }
+
+    function updateRefundAlertBanner() {
+        const banner = document.getElementById("admin-refund-alert-banner");
+        const label = document.getElementById("admin-refund-alert-text");
+        if (!banner || !label) return;
+        const refundOrders = orders.filter(isRefundPendingOrder);
+        if (refundOrders.length === 0) {
+            banner.classList.add("hidden");
+            return;
+        }
+        const n = refundOrders.length;
+        label.textContent = n === 1
+            ? `1 devolución pendiente por depósito bancario — Pedido #${refundOrders[0].order_number || ""}`
+            : `${n} devoluciones pendientes por depósito bancario — Revisar y devolver dinero`;
+        banner.classList.remove("hidden");
+    }
+
     function formatOrderDateRow(iso) {
         if (!iso) return "—";
         const d = new Date(iso);
@@ -192,6 +220,15 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
 
         document.addEventListener("orders:realtime-change", () => {
             loadOrders({ silent: true });
+        });
+
+        document.getElementById("admin-refund-alert-banner")?.addEventListener("click", () => {
+            const target = orders.find(isRefundPendingOrder);
+            if (!target) return;
+            currentStatus = "pending";
+            syncOrdersBottomNav("pending");
+            renderList(true);
+            selectOrder(target, { markSeen: false });
         });
 
         // Paginación (Funcional si existe)
@@ -467,6 +504,7 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
             window.__selectAdminOrder = selectOrder;
             await syncUnseenOrders(sb, getActiveAdminId());
             updateOrdersNavBadges();
+            updateRefundAlertBanner();
 
             const preselectedId = !silent ? new URLSearchParams(window.location.search).get("id") : null;
             const targetOrder = preselectedId ? orders.find(o => String(o.id) === String(preselectedId)) : null;
@@ -623,6 +661,13 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
             if (originEl) {
                 originEl.textContent = mostrador ? "MOSTRADOR" : "WEB";
                 originEl.classList.add(mostrador ? "origin-mostrador" : "origin-web");
+            }
+
+            const refundPending = isRefundPendingOrder(o);
+            card.classList.toggle("has-refund-pending", refundPending);
+            const refundPill = card.querySelector(".card-refund-pill");
+            if (refundPill) {
+                refundPill.classList.toggle("hidden", !refundPending);
             }
 
             const statusLabel = card.querySelector(".card-status-label");
@@ -1101,12 +1146,22 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
 
         const notasOrdenTexto = document.getElementById("notasOrdenTexto");
         if (notasOrdenTexto) {
-            const cleanNotes = String(o.order_notes || "").replace(/\[(POS|VENTA_RAPIDA)\]/gi, "").trim();
+            const cleanNotes = cleanDisplayNotes(o.order_notes);
             if (cleanNotes) {
                 notasOrdenTexto.textContent = `Nota: ${cleanNotes}`;
                 notasOrdenTexto.style.display = "block";
             } else {
                 notasOrdenTexto.style.display = "none";
+            }
+        }
+
+        const refundPending = isRefundPendingOrder(o);
+        const refundDetailBanner = document.getElementById("admin-refund-detail-banner");
+        const refundDetailText = document.getElementById("admin-refund-detail-text");
+        if (refundDetailBanner) {
+            refundDetailBanner.classList.toggle("hidden", !refundPending);
+            if (refundPending && refundDetailText) {
+                refundDetailText.textContent = `El cliente solicitó cancelar este pedido pagado por depósito bancario (L ${Number(o.total || 0).toFixed(2)}). Devuelve el dinero y confirma abajo para pasarlo a Cancelados.`;
             }
         }
 
@@ -1119,20 +1174,27 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
         const btnShipped = document.getElementById("btn-st-shipped");
         const btnDelivered = document.getElementById("btn-st-delivered");
         const btnCancelled = document.getElementById("btn-st-cancelled");
+        const btnCancelledLabel = btnCancelled?.querySelector("span:last-child");
 
         [btnPending, btnPreparing, btnShipped, btnDelivered, btnCancelled].forEach(b => b?.classList.add("hidden"));
 
-        if (o.status === "pending" || o.status === "confirmed") {
-            btnPreparing?.classList.remove("hidden");
+        if (refundPending) {
             btnCancelled?.classList.remove("hidden");
-        } else if (o.status === "preparing") {
-            btnShipped?.classList.remove("hidden");
-            btnCancelled?.classList.remove("hidden");
-        } else if (o.status === "shipped") {
-            btnDelivered?.classList.remove("hidden");
-            btnCancelled?.classList.remove("hidden");
-        } else if (o.status === "cancelled") {
-            btnPending?.classList.remove("hidden");
+            if (btnCancelledLabel) btnCancelledLabel.textContent = "Confirmar devolución y cancelar";
+        } else {
+            if (btnCancelledLabel) btnCancelledLabel.textContent = "Anular";
+            if (o.status === "pending" || o.status === "confirmed") {
+                btnPreparing?.classList.remove("hidden");
+                btnCancelled?.classList.remove("hidden");
+            } else if (o.status === "preparing") {
+                btnShipped?.classList.remove("hidden");
+                btnCancelled?.classList.remove("hidden");
+            } else if (o.status === "shipped") {
+                btnDelivered?.classList.remove("hidden");
+                btnCancelled?.classList.remove("hidden");
+            } else if (o.status === "cancelled") {
+                btnPending?.classList.remove("hidden");
+            }
         }
 
         const anyVisibleAction = [btnPending, btnPreparing, btnShipped, btnDelivered, btnCancelled]
@@ -1180,6 +1242,16 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
     ========================= */
 
     async function confirmStatusChange(newStatus) {
+        if (newStatus === "cancelled" && isRefundPendingOrder(selectedOrder)) {
+            const totalFmt = Number(selectedOrder.total || 0).toFixed(2);
+            const okRefund = await showActionConfirm(
+                `¿Confirmas que ya devolviste <b>L ${totalFmt}</b> al cliente del Pedido #${selectedOrder.order_number}? Pasará a <b>Cancelados</b> para ambos.`
+            );
+            if (okRefund) {
+                performStatusUpdate("cancelled");
+            }
+            return;
+        }
         const label = (STATUS_MAP[newStatus]?.label || newStatus).toLowerCase();
         const ok = await showActionConfirm(`¿Cambiar pedido a <b>${label}</b>?`);
         if (ok) {
@@ -1317,9 +1389,17 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
 
     async function performStatusUpdate(newStatus) {
         try {
+            const wasRefundPending = newStatus === "cancelled" && isRefundPendingOrder(selectedOrder);
+            const updatePayload = { status: newStatus };
+            if (wasRefundPending) {
+                updatePayload.order_notes = String(selectedOrder.order_notes || "")
+                    .replace(/\[CANCEL_REFUND_PENDING\]/gi, "[REFUND_COMPLETED]")
+                    .trim();
+            }
+
             const { error } = await sb
                 .from("orders")
-                .update({ status: newStatus })
+                .update(updatePayload)
                 .eq("id", selectedOrder.id);
 
             if (error) throw error;
@@ -1333,14 +1413,14 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
                 await registrarFinanzasAnulacion(selectedOrder);
             }
 
-            showSnack("success", "Estado actualizado");
+            showSnack("success", wasRefundPending ? "Devolución confirmada y pedido cancelado" : "Estado actualizado");
             
             // Enviar notificación push
-            await sendPushNotification(selectedOrder.user_id, newStatus, selectedOrder.order_number);
+            await sendPushNotification(selectedOrder.user_id, newStatus, selectedOrder.order_number, wasRefundPending);
             // Enviar WhatsApp al cliente
             const customerPhone = selectedOrder.address?.phone || "";
             if (customerPhone && customerPhone.replace(/\D/g, "").length >= 10) {
-                await sendWhatsAppNotification(customerPhone, newStatus, selectedOrder.order_number);
+                await sendWhatsAppNotification(customerPhone, newStatus, selectedOrder.order_number, wasRefundPending);
             }
 
             // Recargar datos
@@ -1353,8 +1433,28 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
         }
     }
 
-    async function sendWhatsAppNotification(phone, status, orderNum) {
+    async function sendWhatsAppNotification(phone, status, orderNum, wasRefundCompleted = false) {
         if (!phone) return;
+        if (status === "cancelled" && wasRefundCompleted) {
+            try {
+                const cleanPhone = phone.replace(/\D/g, "");
+                const hasCountryCode = phone.trim().startsWith("+");
+                const fullNumber = hasCountryCode ? cleanPhone : `504${cleanPhone}`;
+                const waApi = "https://cafe-cortero.vercel.app/api/wa-proxy";
+                const waKey = "429683C4C977415CAAFCCE10F7D57E11";
+                await fetch(`${waApi}/message/sendText/CafeCortero`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", apikey: waKey },
+                    body: JSON.stringify({
+                        number: fullNumber,
+                        text: `💸 *Café Cortero* — Confirmamos la devolución de tu depósito del Pedido #${orderNum}. Tu pedido ha pasado a Cancelados.`
+                    })
+                });
+            } catch (err) {
+                console.error("❌ Error al enviar WhatsApp:", err);
+            }
+            return;
+        }
         const msgs = {
             processing: "☕ *Café Cortero* — ¡Recibimos tu pedido #",
             preparing: "☕ *Café Cortero* — Estamos preparando tu pedido #",
@@ -1393,14 +1493,16 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
         }
     }
 
-    async function sendPushNotification(userId, status, orderNum) {
+    async function sendPushNotification(userId, status, orderNum, wasRefundCompleted = false) {
         if (!userId) return;
         const msgs = {
             processing: "¡Hola! ☕ Recibimos tu pedido y confirmamos tu pago. Ya está siendo preparado con cuidado. Cuando esté listo para enviar, te notificaremos. ¡Gracias! Pedido #",
             preparing: "¡Hola! ☕ Recibimos tu pedido y confirmamos tu pago. Ya está siendo preparado con cuidado. Cuando esté listo para enviar, te notificaremos. ¡Gracias! Pedido #",
             shipped: "🚢 ¡Buenas noticias! Tu pedido ya va en camino. Sigue el rastro para saber cuándo disfrutarás de tu café. Pedido #",
             delivered: "☕✨ ¡Disfrútalo! Tu pedido ha sido entregado. Esperamos que cada taza sea especial. ¡Vuelve pronto! Pedido #",
-            cancelled: "❌ Tu pedido ha sido cancelado. Si tienes dudas, contáctanos. Pedido #"
+            cancelled: wasRefundCompleted
+                ? "💸 Realizamos la devolución de tu depósito bancario y completamos la cancelación de tu Pedido #"
+                : "❌ Tu pedido ha sido cancelado. Si tienes dudas, contáctanos. Pedido #"
         };
 
         const msgBase = msgs[status];
@@ -1408,12 +1510,15 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
 
         try {
             console.log("🚀 Notificando pedido #" + orderNum);
+            const pushTitle = status === "cancelled"
+                ? (wasRefundCompleted ? "💸 Café Cortero — Devolución completada" : "❌ Café Cortero — Pedido cancelado")
+                : "☕ Café Cortero — ¡Pago Confirmado!";
             
             const { error: insErr } = await sb
                 .from("notifications")
                 .insert([{
                     user_id: userId,
-                    title: "☕ Café Cortero — ¡Pago Confirmado!",
+                    title: pushTitle,
                     message: `${msgBase}${orderNum}`,
                     type: "order_status",
                     is_read: false,

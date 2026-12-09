@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="/css/ui/header.search.css">
 
   <link rel="stylesheet" href="/css/pages/recibo.css?v=1795827300" />
-  <link rel="stylesheet" href="/css/pages/mis-pedidos.css?v=8" />
+  <link rel="stylesheet" href="/css/pages/mis-pedidos.css?v=10" />
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="/imagenes/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/imagenes/icon-192.png">
@@ -65,6 +65,14 @@
           </header>
 
           <div class="detail-scroll-area custom-scroll">
+
+            <div id="customer-refund-banner" class="customer-refund-banner hidden" role="status">
+              <span class="material-symbols-outlined">currency_exchange</span>
+              <div class="customer-refund-banner-text">
+                <strong>Cancelación solicitada · Devolución pendiente</strong>
+                <p>Tu solicitud fue enviada. Una vez que realicemos la devolución de tu depósito bancario, el pedido pasará a Cancelados.</p>
+              </div>
+            </div>
 
             <!-- COMPROBANTE COMPLETO UNIFICADO CAFÉ CORTERO -->
             <section class="invoice-container recibo-card">
@@ -178,6 +186,10 @@
 
           <!-- FOOTER FIJO -->
           <footer class="detail-fixed-footer-stitch" id="order-detail-footer">
+            <button type="button" id="btn-cancel-customer-order" class="btn-footer-cancel hidden">
+              <span class="material-symbols-outlined">cancel</span>
+              <span>Cancelar pedido</span>
+            </button>
             <a href="/pages/home/index.html" class="btn-footer-shop">
               <span class="material-symbols-outlined">add_shopping_cart</span>
               <span>Seguir comprando</span>
@@ -274,6 +286,18 @@
     </div>
   </template>
 
+  <!-- Confirm Action Snackbar + Toast -->
+  <div id="customer-confirm-snackbar" class="customer-confirm-snackbar hidden" role="alertdialog" aria-modal="true" aria-labelledby="customer-confirm-text">
+    <div class="customer-confirm-content">
+      <span id="customer-confirm-text">¿Confirmar cancelación?</span>
+      <div class="customer-confirm-actions">
+        <button type="button" class="btn-customer-snack-ghost" id="btn-customer-confirm-cancel">No, volver</button>
+        <button type="button" class="btn-customer-snack-danger" id="btn-customer-confirm-ok">Sí, confirmar</button>
+      </div>
+    </div>
+  </div>
+  <div id="customer-toast" class="customer-toast" role="status" aria-live="polite"></div>
+
   <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/js/core/supabase-client-core.js"></script>
@@ -281,7 +305,7 @@
   <script src="/js/core/auth-ui.js"></script>
   <script src="/js/ui/layout.js"></script>
   <script type="module" src="/js/ui/header.js"></script>
-  <script type="module" src="/js/pages/mis-pedidos.js?v=9"></script>
+  <script type="module" src="/js/pages/mis-pedidos.js?v=10"></script>
 
 </body>
 

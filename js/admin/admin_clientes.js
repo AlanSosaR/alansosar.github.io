@@ -23,17 +23,36 @@ const initAdminClientes = () => {
     const btnPersonMore = document.getElementById("btnPersonMore");
     const btnCloseDetailSheet = document.getElementById("btnCloseDetailSheet");
     const tabBtnActivity = document.getElementById("tab-btn-activity");
-    const tabBtnPermissions = document.getElementById("tab-btn-permissions");
+    const tabBtnServices = document.getElementById("tab-btn-services");
     const tabPanelActivity = document.getElementById("tab-panel-activity");
-    const tabPanelPermissions = document.getElementById("tab-panel-permissions");
+    const tabPanelServices = document.getElementById("tab-panel-services");
     const historyList = document.getElementById("history-list");
+    const servicesHistoryList = document.getElementById("services-history-list");
+    const servicesKpiSection = document.getElementById("services-kpi-section");
+    const servicesHistorySection = document.getElementById("services-history-section");
+    const servicesEmptyState = document.getElementById("services-empty-state");
+    const cServicesTotalSpent = document.getElementById("c-services-total-spent");
     const btnNewSaleForClient = document.getElementById("btnNewSaleForClient");
     const btnNewSaleText = document.getElementById("btn-new-sale-text");
+    const personSubstatsRow = document.getElementById("person-substats-row");
+    const customerFrequencyRow = document.getElementById("customer-frequency-row");
+    const cFrequencyText = document.getElementById("c-frequency-text");
+    const customerCoffeesSection = document.getElementById("customer-coffees-section");
+    const customerCoffeesList = document.getElementById("customer-coffees-list");
+    const btnToggleAllCoffees = document.getElementById("btnToggleAllCoffees");
+    const cCoffeesSummary = document.getElementById("c-coffees-summary");
+    const customerServicesSection = document.getElementById("customer-services-section");
+    const customerServicesList = document.getElementById("customer-services-list");
+    const btnToggleAllServices = document.getElementById("btnToggleAllServices");
+    const cServicesSummary = document.getElementById("c-services-summary");
 
-    // Bottom Sheet Acciones + Tab Datos y permisos + Detalle de venta inline
+    // Bottom Sheet Acciones + Modal Datos y permisos + Detalle de venta inline
     const modalActions = document.getElementById("modal-actions");
     const optSell = document.getElementById("opt-sell");
     const optEditClient = document.getElementById("opt-edit-client");
+    const optPermissions = document.getElementById("opt-permissions");
+    const modalPermissions = document.getElementById("modal-permissions");
+    const closePermissionsModal = document.getElementById("close-permissions-modal");
     const optCreateAccess = document.getElementById("opt-create-access");
     const optWhatsApp = document.getElementById("opt-whatsapp");
     const personOrderDetailView = document.getElementById("person-order-detail-view");
@@ -108,6 +127,9 @@ const initAdminClientes = () => {
     let adminId = null;
     let adminPeriodo = "semana";
     let adminPeriodoOffset = 0;
+    let customerCoffeesExpanded = false;
+    let customerServicesExpanded = false;
+    let currentCustomerCoffeeOrders = [];
 
     // 2b. HELPERS DE CLASIFICACIÓN Y FORMATO
     function isSyntheticPosEmail(email) {
@@ -195,6 +217,14 @@ const initAdminClientes = () => {
         return d.toLocaleDateString("es-HN", { month: "short", year: "numeric" }).replace(".", "");
     }
 
+    function escHtml(str) {
+        return String(str || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    }
+
     function formatOrderDate(dateStr) {
         if (!dateStr) return "—";
         const d = new Date(dateStr);
@@ -203,6 +233,218 @@ const initAdminClientes = () => {
             .toLocaleDateString("es-HN", { day: "2-digit", month: "short", year: "numeric" })
             .replace(/\s+de\s+/gi, " ")
             .replace(/\./g, "");
+    }
+
+    function formatLastPurchaseLabel(dateStr) {
+        if (!dateStr) return "—";
+        const d = new Date(dateStr);
+        if (Number.isNaN(d.getTime())) return "—";
+        const now = new Date();
+        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        const dateStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+        const diffDays = Math.round((todayStart - dateStart) / 86400000);
+        if (diffDays <= 0) return "Hoy";
+        if (diffDays === 1) return "Ayer";
+        if (diffDays < 7) return `Hace ${diffDays} días`;
+        return formatOrderDate(dateStr);
+    }
+
+    function computePurchaseFrequency(ordersArr = []) {
+        const timestamps = (ordersArr || [])
+            .filter(o => String(o?.status || "").toLowerCase() !== "cancelled" && o?.created_at)
+            .map(o => new Date(o.created_at).getTime())
+            .filter(t => !Number.isNaN(t))
+            .sort((a, b) => a - b);
+
+        if (timestamps.length < 2) return null;
+        const avgDays = (timestamps[timestamps.length - 1] - timestamps[0]) / (timestamps.length - 1) / 86400000;
+        if (avgDays < 1) return null;
+
+        if (avgDays < 10) {
+            const days = Math.max(1, Math.round(avgDays));
+            return `Suele comprar cada ~${days} ${days === 1 ? "día" : "días"}`;
+        }
+        if (avgDays < 56) {
+            const weeks = Math.max(1, Math.round(avgDays / 7));
+            return `Suele comprar cada ~${weeks} ${weeks === 1 ? "semana" : "semanas"}`;
+        }
+        const months = Math.max(1, Math.round(avgDays / 30));
+        return `Suele comprar cada ~${months} ${months === 1 ? "mes" : "meses"}`;
+    }
+
+    function formatPresentationLabel(pres) {
+        const s = String(pres || "").trim();
+        if (!s) return "";
+        return s.replace(/(\d)(lb|lbs|g|kg|oz)\b/gi, "$1 $2");
+    }
+
+    function parsePresentationLbs(pres) {
+        const raw = String(pres || "").trim().toLowerCase();
+        if (!raw) return 1;
+        if (raw.includes("1/2") || raw.includes("media")) return 0.5;
+        if (raw.includes("1/4") || raw.includes("cuarto")) return 0.25;
+        const match = raw.match(/(\d+(?:[.,]\d+)?)\s*(lb|lbs|libra|libras|kg|kilo|kilos|g|gr|gramos|oz|onzas)?/i);
+        if (!match) return 1;
+        const val = parseFloat(match[1].replace(",", ".")) || 1;
+        const unit = (match[2] || "lb").toLowerCase();
+        if (unit.startsWith("kg") || unit.startsWith("kilo")) return (val * 1000) / 453.592;
+        if (unit === "g" || unit === "gr" || unit.startsWith("gram")) return val / 453.592;
+        if (unit.startsWith("oz") || unit.startsWith("onza")) return val / 16;
+        return val;
+    }
+
+    function isServiceProduct(prod) {
+        if (!prod) return false;
+        const cat = String(prod.category || "").trim().toLowerCase();
+        const nameLower = String(prod.name || "").trim().toLowerCase();
+        return cat === "servicios"
+            || cat === "servicio"
+            || cat === "maquila"
+            || Number(prod.stock ?? 0) >= 900000
+            || nameLower.startsWith("servicio de ");
+    }
+
+    function formatQty(val) {
+        const num = Number(val) || 0;
+        return Number.isInteger(num)
+            ? num.toLocaleString("es-HN")
+            : Number(num.toFixed(1)).toLocaleString("es-HN", { maximumFractionDigits: 1 });
+    }
+
+    function renderProductBreakdownSection({
+        ordersArr = [],
+        sectionEl,
+        listEl,
+        toggleBtn,
+        isExpanded = false,
+        isService = false
+    }) {
+        if (!sectionEl || !listEl) return;
+        listEl.innerHTML = "";
+
+        const validOrders = (ordersArr || []).filter(o => String(o?.status || "").toLowerCase() !== "cancelled");
+        const aggregated = new Map();
+        let grandItemsSpent = 0;
+
+        validOrders.forEach(order => {
+            const orderItems = Array.isArray(order.items) ? order.items : [];
+            orderItems.forEach(it => {
+                const prod = it.products || {};
+                const itemIsService = isServiceProduct(prod);
+                if (itemIsService !== isService) return;
+
+                const productId = it.product_id || prod.id || prod.name || (isService ? "service" : "coffee");
+                const name = String(prod.name || (isService ? "Servicio de proceso de café" : "Café Cortero")).trim();
+                const grind = isService ? "" : String(prod.grind_type || "").trim();
+                const pres = isService ? "" : formatPresentationLabel(prod.presentation);
+                const key = isService ? `${productId}|${name}` : `${productId}|${grind}|${pres}`;
+
+                const qty = Number(it.quantity) || 0;
+                const unitPrice = parseFloat(it.price ?? prod.price ?? 0) || 0;
+                const spent = qty * unitPrice;
+                if (qty <= 0 && spent <= 0) return;
+
+                const imageUrl = prod.image_url || "";
+
+                grandItemsSpent += spent;
+                const existing = aggregated.get(key) || { name, grind, pres, imageUrl, qty: 0, spent: 0 };
+                if (!existing.imageUrl && imageUrl) existing.imageUrl = imageUrl;
+                existing.qty += qty;
+                existing.spent += spent;
+                aggregated.set(key, existing);
+            });
+        });
+
+        const entries = Array.from(aggregated.values()).sort((a, b) => b.spent - a.spent || b.qty - a.qty);
+        if (entries.length === 0) {
+            toggleBtn?.classList.add("hidden");
+            sectionEl.classList.add("hidden");
+            return;
+        }
+
+        if (toggleBtn) {
+            if (entries.length > 1) {
+                const eyeIcon = toggleBtn.querySelector(".material-symbols-outlined");
+                if (eyeIcon) {
+                    eyeIcon.textContent = isExpanded ? "visibility_off" : "visibility";
+                }
+                const label = isService
+                    ? (isExpanded ? "Ver solo el servicio principal" : "Ver todos los servicios")
+                    : (isExpanded ? "Ver solo el café principal" : "Ver todos los cafés");
+                toggleBtn.title = label;
+                toggleBtn.setAttribute("aria-label", label);
+                toggleBtn.classList.remove("hidden");
+            } else {
+                toggleBtn.classList.add("hidden");
+            }
+        }
+
+        const visibleEntries = entries.length > 1 && !isExpanded
+            ? entries.slice(0, 1)
+            : entries;
+
+        const totalQty = entries.reduce((acc, e) => acc + e.qty, 0);
+        visibleEntries.forEach(entry => {
+            const pctRaw = grandItemsSpent > 0
+                ? (entry.spent / grandItemsSpent) * 100
+                : (totalQty > 0 ? (entry.qty / totalQty) * 100 : 0);
+            const pct = Math.min(100, Math.max(0, Math.round(pctRaw)));
+            const qtyLabel = formatQty(entry.qty);
+            const metaText = isService
+                ? `${qtyLabel} ${entry.qty === 1 ? "lb procesada" : "lb procesadas"}`
+                : [entry.grind, entry.pres, `${qtyLabel} ${entry.qty === 1 ? "unidad" : "unidades"}`].filter(Boolean).join(" · ");
+            const shareText = isService ? `${pct}% de sus servicios` : `${pct}% de su café`;
+            const visualHtml = (!isService || entry.imageUrl)
+                ? `<div class="person-coffee-icon"><img class="person-coffee-thumb" src="${escHtml(resolveProductImgUrl(entry.imageUrl))}" alt="${escHtml(entry.name)}" onerror="this.onerror=null;this.src='/imagenes/no-image.png'"></div>`
+                : `<div class="person-service-fallback-icon" aria-hidden="true"><span class="material-symbols-outlined">precision_manufacturing</span></div>`;
+
+            const row = document.createElement("div");
+            row.className = "person-coffee-row";
+            row.innerHTML = `
+                ${visualHtml}
+                <div class="person-coffee-body">
+                    <div class="person-coffee-top">
+                        <div class="person-coffee-info">
+                            <div class="person-coffee-name">${escHtml(entry.name)}</div>
+                            <div class="person-coffee-meta">${escHtml(metaText)}</div>
+                        </div>
+                        <div class="person-coffee-right">
+                            <div class="person-coffee-total">${formatCurrencyFull(entry.spent)}</div>
+                            <div class="person-coffee-share">${shareText}</div>
+                        </div>
+                    </div>
+                    <div class="person-coffee-bar-track" aria-hidden="true">
+                        <div class="person-coffee-bar-fill${isService ? " is-service" : ""}" style="width: ${pct}%"></div>
+                    </div>
+                </div>
+            `;
+            listEl.appendChild(row);
+        });
+
+        sectionEl.classList.remove("hidden");
+    }
+
+    function renderCustomerCoffees(ordersArr = []) {
+        currentCustomerCoffeeOrders = Array.isArray(ordersArr) ? ordersArr : [];
+        renderProductBreakdownSection({
+            ordersArr: currentCustomerCoffeeOrders,
+            sectionEl: customerCoffeesSection,
+            listEl: customerCoffeesList,
+            toggleBtn: btnToggleAllCoffees,
+            isExpanded: customerCoffeesExpanded,
+            isService: false
+        });
+    }
+
+    function renderCustomerServices(ordersArr = []) {
+        renderProductBreakdownSection({
+            ordersArr: Array.isArray(ordersArr) ? ordersArr : [],
+            sectionEl: customerServicesSection,
+            listEl: customerServicesList,
+            toggleBtn: btnToggleAllServices,
+            isExpanded: customerServicesExpanded,
+            isService: true
+        });
     }
 
     function getOrderStatusMeta(status) {
@@ -486,21 +728,90 @@ const initAdminClientes = () => {
         try {
             const { data: orders, error } = await window.supabase
                 .from("orders")
-                .select("id, total, status, order_number, created_at, address_id, order_notes")
+                .select(`
+                    id, total, status, order_number, created_at, address_id, order_notes,
+                    items:order_items (
+                        product_id, quantity, price,
+                        products ( id, name, category, grind_type, presentation, image_url, stock )
+                    )
+                `)
                 .eq("user_id", userId)
                 .order("created_at", { ascending: false });
 
             if (error) throw error;
 
-            const totalNum = (orders || []).reduce((acc, o) => acc + (parseFloat(o.total) || 0), 0);
+            const nonCancelled = (orders || []).filter(o => String(o?.status || "").toLowerCase() !== "cancelled");
+            const activeOrders = nonCancelled.length > 0 || (orders || []).length === 0 ? nonCancelled : [];
+            const totalNum = activeOrders.reduce((acc, o) => acc + (parseFloat(o.total) || 0), 0);
+            let coffeeOrdersCount = 0;
+            let coffeeUnits = 0;
+            let coffeeWeightLbs = 0;
+            let coffeeSpent = 0;
+            let serviceOrdersCount = 0;
+            let serviceEntriesCount = 0;
+            let serviceLbs = 0;
+            let serviceSpent = 0;
+
+            activeOrders.forEach(o => {
+                const orderItems = Array.isArray(o.items) ? o.items : [];
+                let hasCoffee = false;
+                let hasService = false;
+                let maxOrderServiceLbs = 0;
+
+                orderItems.forEach(it => {
+                    const prod = it.products || {};
+                    const qty = Number(it.quantity) || 0;
+                    const unitPrice = parseFloat(it.price ?? prod.price ?? 0) || 0;
+                    const lineTotal = qty * unitPrice;
+
+                    if (isServiceProduct(prod)) {
+                        hasService = true;
+                        serviceEntriesCount += 1;
+                        if (qty > maxOrderServiceLbs) maxOrderServiceLbs = qty;
+                        serviceSpent += lineTotal;
+                    } else {
+                        hasCoffee = true;
+                        coffeeUnits += qty;
+                        coffeeWeightLbs += qty * parsePresentationLbs(prod.presentation);
+                        coffeeSpent += lineTotal;
+                    }
+                });
+
+                if (hasCoffee) coffeeOrdersCount += 1;
+                if (hasService) {
+                    serviceOrdersCount += 1;
+                    serviceLbs += maxOrderServiceLbs;
+                }
+            });
+
             return {
                 totalNum,
-                totalOrders: (orders || []).length,
+                totalOrders: activeOrders.length,
+                coffeeOrdersCount,
+                coffeeUnits,
+                coffeeWeightLbs,
+                coffeeSpent,
+                serviceOrdersCount,
+                serviceEntriesCount,
+                serviceLbs,
+                serviceSpent,
                 orders: orders || []
             };
         } catch (err) {
             console.error("Error fetching stats:", err);
-            return { totalNum: 0, totalOrders: 0, orders: [] };
+            return {
+                totalNum: 0,
+                totalOrders: 0,
+                coffeeOrdersCount: 0,
+                coffeeUnits: 0,
+                coffeeWeightLbs: 0,
+                coffeeSpent: 0,
+                serviceOrdersCount: 0,
+                serviceEntriesCount: 0,
+                serviceLbs: 0,
+                serviceSpent: 0,
+                orders: []
+            };
         }
     };
 
@@ -632,22 +943,22 @@ const initAdminClientes = () => {
     };
 
     const setActiveDetailTab = (tabName = "activity") => {
-        const isPerms = tabName === "permissions";
+        const canShowServices = Boolean(tabBtnServices && !tabBtnServices.classList.contains("hidden"));
+        const isServices = tabName === "services" && canShowServices;
 
-        tabBtnActivity?.classList.toggle("active", !isPerms);
-        tabBtnActivity?.setAttribute("aria-selected", String(!isPerms));
-        tabBtnPermissions?.classList.toggle("active", isPerms);
-        tabBtnPermissions?.setAttribute("aria-selected", String(isPerms));
+        tabBtnActivity?.classList.toggle("active", !isServices);
+        tabBtnActivity?.setAttribute("aria-selected", String(!isServices));
+        tabBtnServices?.classList.toggle("active", isServices);
+        tabBtnServices?.setAttribute("aria-selected", String(isServices));
 
-        tabPanelActivity?.classList.toggle("hidden", isPerms);
-        tabPanelPermissions?.classList.toggle("hidden", !isPerms);
+        tabPanelActivity?.classList.toggle("hidden", isServices);
+        tabPanelServices?.classList.toggle("hidden", !isServices);
 
         btnNewSaleForClient?.classList.add("hidden");
         btnEditClientData?.classList.add("hidden");
         const footerEl = customerDetail?.querySelector(".person-sheet-footer");
         footerEl?.classList.add("hidden");
 
-        if (!isPerms) closeRoleDropdown();
         const scrollEl = customerDetail?.querySelector(".person-sheet-scroll");
         if (scrollEl) scrollEl.scrollTop = 0;
     };
@@ -715,8 +1026,13 @@ const initAdminClientes = () => {
         closeInlineOrderDetail();
         window.__selectCustomer = selectCustomer;
         window.__selectUser = selectCustomer;
+        const isAdmin = isStaffPerson(customer);
+        if (tabBtnActivity) tabBtnActivity.textContent = isAdmin ? "Ventas" : "Café";
+        tabBtnServices?.classList.toggle("hidden", isAdmin);
+
         selectedCustomerId = customer.id;
-        setActiveDetailTab(keepTab ? (tabBtnPermissions?.classList.contains("active") ? "permissions" : "activity") : "activity");
+        const activeTabName = keepTab && !isAdmin && tabBtnServices?.classList.contains("active") ? "services" : "activity";
+        setActiveDetailTab(activeTabName);
 
         try {
             const url = new URL(window.location);
@@ -762,8 +1078,10 @@ const initAdminClientes = () => {
                 : `<span>${initial}</span>`;
         }
 
-        const isAdmin = isStaffPerson(customer);
         const kind = customer.personKind || getPersonKind(customer);
+        customerCoffeesExpanded = false;
+        customerServicesExpanded = false;
+        currentCustomerCoffeeOrders = [];
         const badge = getBadgeMeta(kind);
 
         if (cName) cName.textContent = customer.name || "Sin nombre";
@@ -774,7 +1092,7 @@ const initAdminClientes = () => {
             cDetailBadge.className = `persona-badge ${badge.cls}`;
         }
         if (cRegDate) {
-            cRegDate.textContent = formatShortMonthYear(customer.created_at);
+            cRegDate.textContent = isAdmin ? formatShortMonthYear(customer.created_at) : "0 lb";
         }
 
         const firstName = (customer.name || "cliente").trim().split(/\s+/)[0];
@@ -784,10 +1102,17 @@ const initAdminClientes = () => {
 
         if (adminPeriodoFilter) adminPeriodoFilter.classList.toggle("hidden", !isAdmin);
         if (adminStatTopProduct) adminStatTopProduct.classList.toggle("hidden", !isAdmin);
+        personSubstatsRow?.classList.toggle("hidden", !isAdmin);
+        if (isAdmin) {
+            customerFrequencyRow?.classList.add("hidden");
+            customerCoffeesSection?.classList.add("hidden");
+            customerServicesSection?.classList.add("hidden");
+        }
 
-        document.getElementById("c-stat-label-spent").textContent = isAdmin ? "TOTAL VENDIDO" : "GASTO TOTAL";
-        document.getElementById("c-stat-label-orders").textContent = isAdmin ? "VENTAS" : "PEDIDOS";
-        document.getElementById("c-stat-label-reg").textContent = "DESDE";
+        document.getElementById("c-stat-label-spent").textContent = isAdmin ? "TOTAL VENDIDO" : "TOTAL EN CAFÉ";
+        document.getElementById("c-stat-label-orders").textContent = isAdmin ? "VENTAS" : "COMPRAS";
+        document.getElementById("c-stat-label-avg").textContent = isAdmin ? "PROMEDIO" : "UNIDADES";
+        document.getElementById("c-stat-label-reg").textContent = isAdmin ? "DESDE" : "MAQUILA";
         document.getElementById("c-history-title").textContent = isAdmin ? "Historial de ventas" : "Historial de compras";
 
         populateSecurityPane(customer);
@@ -819,24 +1144,68 @@ const initAdminClientes = () => {
             renderHistory(salesHistory, true);
         } else {
             const stats = await fetchCustomerStats(customer.id);
-            cTotalSpent.textContent = formatCurrencyFull(stats.totalNum);
-            cTotalOrders.textContent = String(stats.totalOrders);
-            cAvgTicket.textContent = formatCurrencyAvg(
-                stats.totalOrders > 0 ? stats.totalNum / stats.totalOrders : 0
-            );
+            const hasServices = stats.serviceEntriesCount > 0;
+            const coffeeOrders = stats.orders.filter(o => (Array.isArray(o.items) ? o.items : []).some(it => !isServiceProduct(it.products)));
+            const serviceOrders = stats.orders.filter(o => (Array.isArray(o.items) ? o.items : []).some(it => isServiceProduct(it.products)));
+            const tab1Orders = coffeeOrders.length === 0 && serviceOrders.length === 0 ? stats.orders : coffeeOrders;
+
+            cTotalSpent.textContent = formatCurrencyFull(coffeeOrders.length > 0 ? stats.coffeeSpent : (hasServices ? 0 : stats.totalNum));
+            if (cCoffeesSummary) {
+                cCoffeesSummary.textContent = `${stats.coffeeOrdersCount} ${stats.coffeeOrdersCount === 1 ? "compra" : "compras"} · ${formatQty(stats.coffeeUnits)} ${stats.coffeeUnits === 1 ? "unidad" : "unidades"}`;
+            }
+
+            if (cServicesTotalSpent) {
+                cServicesTotalSpent.textContent = formatCurrencyFull(stats.serviceSpent);
+            }
+            if (cServicesSummary) {
+                cServicesSummary.textContent = `${stats.serviceEntriesCount} ${stats.serviceEntriesCount === 1 ? "servicio" : "servicios"} · ${formatQty(stats.serviceLbs)} lb`;
+            }
+
+            const lastValidOrder = stats.orders.find(o => String(o?.status || "").toLowerCase() !== "cancelled") || stats.orders[0];
+            const lastLabel = formatLastPurchaseLabel(lastValidOrder?.created_at);
+            const freqText = computePurchaseFrequency(stats.orders);
+            const insightParts = [
+                lastLabel !== "—" ? `Última compra: ${lastLabel}` : "",
+                freqText || ""
+            ].filter(Boolean);
+            if (customerFrequencyRow && cFrequencyText) {
+                if (insightParts.length > 0) {
+                    cFrequencyText.textContent = insightParts.join(" · ");
+                    customerFrequencyRow.classList.remove("hidden");
+                } else {
+                    cFrequencyText.textContent = "";
+                    customerFrequencyRow.classList.add("hidden");
+                }
+            }
+
+            renderCustomerCoffees(stats.orders);
+            renderHistory(tab1Orders, false, historyList);
+
+            const hasServiceOrders = serviceOrders.length > 0;
+            servicesKpiSection?.classList.toggle("hidden", !hasServiceOrders);
+            servicesHistorySection?.classList.toggle("hidden", !hasServiceOrders);
+            servicesEmptyState?.classList.toggle("hidden", hasServiceOrders);
+            if (hasServiceOrders) {
+                renderCustomerServices(stats.orders);
+                renderHistory(serviceOrders, false, servicesHistoryList);
+            } else {
+                customerServicesSection?.classList.add("hidden");
+                if (servicesHistoryList) servicesHistoryList.innerHTML = "";
+            }
+
             customer.fetchedOrders = stats.orders;
-            renderHistory(stats.orders, false);
         }
 
         if (detailScrollEl) detailScrollEl.style.opacity = "1";
     };
 
-    const renderHistory = (items = [], isAdminMode = false) => {
-        if (!historyList) return;
-        historyList.innerHTML = "";
+    const renderHistory = (items = [], isAdminMode = false, targetListEl = historyList) => {
+        const listTarget = targetListEl || historyList;
+        if (!listTarget) return;
+        listTarget.innerHTML = "";
 
         if (items.length === 0) {
-            historyList.innerHTML = `<div style="text-align:center; padding: 28px 12px; color: #6B6B6B; font-size: 13px;">Sin historial registrado</div>`;
+            listTarget.innerHTML = `<div style="text-align:center; padding: 28px 12px; color: #6B6B6B; font-size: 13px;">Sin historial registrado</div>`;
             return;
         }
 
@@ -856,12 +1225,35 @@ const initAdminClientes = () => {
             const statusMeta = getOrderStatusMeta(item.status === "—" ? "" : item.status);
             const targetOrderId = isAdminMode ? (item.hasOrder ? item.order_id : null) : item.id;
 
+            let kindSubrowHtml = "";
+            if (!isAdminMode) {
+                const orderItems = Array.isArray(item.items) ? item.items : [];
+                const orderServiceItems = orderItems.filter(it => isServiceProduct(it.products));
+                const orderCoffeeItems = orderItems.filter(it => !isServiceProduct(it.products));
+
+                if (orderServiceItems.length > 0 && orderCoffeeItems.length === 0) {
+                    const maxLbs = Math.max(...orderServiceItems.map(it => Number(it.quantity) || 0), 0);
+                    const svcLabel = `${orderServiceItems.length} ${orderServiceItems.length === 1 ? "servicio" : "servicios"} · ${formatQty(maxLbs)} lb`;
+                    kindSubrowHtml = `<div class="person-order-subrow"><span class="order-kind-chip is-servicio">SERVICIO</span><span>${escHtml(svcLabel)}</span></div>`;
+                } else if (orderCoffeeItems.length > 0 && orderServiceItems.length === 0) {
+                    const totalQty = orderCoffeeItems.reduce((s, it) => s + (Number(it.quantity) || 0), 0);
+                    const firstName = orderCoffeeItems[0]?.products?.name || "Café Cortero";
+                    const coffeeLabel = orderCoffeeItems.length === 1
+                        ? `${formatQty(totalQty)} × ${firstName}`
+                        : `${formatQty(totalQty)} unidades`;
+                    kindSubrowHtml = `<div class="person-order-subrow"><span class="order-kind-chip is-cafe">CAFÉ</span><span>${escHtml(coffeeLabel)}</span></div>`;
+                } else if (orderCoffeeItems.length > 0 && orderServiceItems.length > 0) {
+                    kindSubrowHtml = `<div class="person-order-subrow"><span class="order-kind-chip is-cafe">CAFÉ</span><span class="order-kind-chip is-servicio">SERVICIO</span></div>`;
+                }
+            }
+
             row.innerHTML = `
                 <div class="person-order-icon">
                     <span class="material-symbols-outlined">receipt_long</span>
                 </div>
                 <div class="person-order-main">
                     <div class="person-order-title">${escHtml(title)}</div>
+                    ${kindSubrowHtml}
                     <div class="person-order-date">${escHtml(dateStr)}</div>
                 </div>
                 <div class="person-order-right">
@@ -909,7 +1301,7 @@ const initAdminClientes = () => {
                     fromInlineDetail: false
                 }));
             }
-            historyList.appendChild(wrap);
+            listTarget.appendChild(wrap);
         });
     };
 
@@ -970,12 +1362,6 @@ const initAdminClientes = () => {
         row.addEventListener("pointercancel", finish);
     }
 
-    const escHtml = (str) => String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-
     async function deleteCustomerOrderCascade(orderId) {
         const { error: rpcErr } = await window.supabase.rpc("delete_order_cascade", { p_order_id: orderId });
         if (!rpcErr) return true;
@@ -1024,7 +1410,7 @@ const initAdminClientes = () => {
         customerDetail?.querySelector(".person-topbar-wrap")?.classList.remove("hidden");
         customerDetail?.querySelector(".person-detail-tabs")?.classList.remove("hidden");
         customerDetail?.querySelector(".person-sheet-scroll")?.classList.remove("hidden");
-        const currentTab = tabBtnPermissions?.classList.contains("active") ? "permissions" : "activity";
+        const currentTab = tabBtnServices?.classList.contains("active") ? "services" : "activity";
         setActiveDetailTab(currentTab);
     }
 
@@ -1437,12 +1823,20 @@ const initAdminClientes = () => {
     btnCloseDetailSheet?.addEventListener("click", backToList);
     attachSwipeClose(customerDetail, backToList);
     attachSwipeClose(modalActions, () => closeModalSheet(modalActions));
+    attachSwipeClose(modalPermissions, () => closeModalSheet(modalPermissions));
     attachSwipeClose(modalEditClient, () => closeModalSheet(modalEditClient));
 
     tabBtnActivity?.addEventListener("click", () => setActiveDetailTab("activity"));
-    tabBtnPermissions?.addEventListener("click", () => setActiveDetailTab("permissions"));
+    tabBtnServices?.addEventListener("click", () => setActiveDetailTab("services"));
     btnEditClientData?.addEventListener("click", () => openEditClientModal({ focusEmail: false }));
-    btnCreateAccess?.addEventListener("click", () => openEditClientModal({ focusEmail: true }));
+    btnCreateAccess?.addEventListener("click", () => {
+        closeModalSheet(modalPermissions);
+        openEditClientModal({ focusEmail: true });
+    });
+    closePermissionsModal?.addEventListener("click", () => closeModalSheet(modalPermissions));
+    modalPermissions?.addEventListener("click", (e) => {
+        if (e.target === modalPermissions) closeModalSheet(modalPermissions);
+    });
     closeEditClient?.addEventListener("click", () => closeModalSheet(modalEditClient));
     modalEditClient?.addEventListener("click", (e) => {
         if (e.target === modalEditClient) closeModalSheet(modalEditClient);
@@ -1630,6 +2024,16 @@ const initAdminClientes = () => {
         refreshAdminView();
     });
 
+    btnToggleAllCoffees?.addEventListener("click", () => {
+        customerCoffeesExpanded = !customerCoffeesExpanded;
+        renderCustomerCoffees(currentCustomerCoffeeOrders);
+    });
+
+    btnToggleAllServices?.addEventListener("click", () => {
+        customerServicesExpanded = !customerServicesExpanded;
+        renderCustomerServices(currentCustomerCoffeeOrders);
+    });
+
     // 8. MENÚ CONTEXTUAL M3 ACCIONES (⋮) Y ACCESO DE LA CUENTA
     btnPersonMore?.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -1656,13 +2060,18 @@ const initAdminClientes = () => {
             actEmailSub.textContent = customer.email;
         }
 
-        const rect = btnPersonMore.getBoundingClientRect();
         const content = modalActions?.querySelector(".actions-sheet-content");
         if (content) {
-            const rightOffset = Math.max(12, window.innerWidth - rect.right);
-            const topOffset = Math.min(window.innerHeight - 340, rect.bottom + 8);
-            content.style.top = `${topOffset}px`;
-            content.style.right = `${rightOffset}px`;
+            if (window.innerWidth > 768) {
+                const rect = btnPersonMore.getBoundingClientRect();
+                const rightOffset = Math.max(12, window.innerWidth - rect.right);
+                const topOffset = Math.min(window.innerHeight - 340, rect.bottom + 8);
+                content.style.top = `${topOffset}px`;
+                content.style.right = `${rightOffset}px`;
+            } else {
+                content.style.top = "";
+                content.style.right = "";
+            }
         }
 
         openModalSheet(modalActions);
@@ -1686,6 +2095,11 @@ const initAdminClientes = () => {
     optEditClient?.addEventListener("click", () => {
         closeModalSheet(modalActions);
         openEditClientModal({ focusEmail: false });
+    });
+
+    optPermissions?.addEventListener("click", () => {
+        closeModalSheet(modalActions);
+        openModalSheet(modalPermissions);
     });
 
     optCreateAccess?.addEventListener("click", () => {

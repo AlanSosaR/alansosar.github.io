@@ -12,6 +12,9 @@ const EMPTY_BASE = window.location.origin + "/imagenes/empty/";
 let orders = [];
 let filteredOrders = [];
 let activeIndex = -1;
+let currentCustomerId = null;
+let currentDetailOrder = null;
+let customerRealtimeBound = false;
 let currentSearch = "";
 let currentTab = "pending"; // "pending" | "preparing" | "shipped" | "delivered" | "cancelled"
 let currentPage = 1;
@@ -29,7 +32,24 @@ const HISTORY_STATUSES = new Set(["delivered", "cancelled"]);
 const $id = (id) => document.getElementById(id);
 
 function isCashPayment(method) {
-  return method === "cash_on_delivery" || method === "cash";
+  return (
+    method === "cash_on_delivery" ||
+    method === "cash" ||
+    method === "Pago en mano" ||
+    method === "Contra Entrega"
+  );
+}
+
+function isRefundPendingOrder(order) {
+  if (!order) return false;
+  const isPending = order.status === "pending" || order.status === "confirmed";
+  return isPending && String(order.order_notes || "").toUpperCase().includes("[CANCEL_REFUND_PENDING]");
+}
+
+function cleanOrderNotes(notes) {
+  return String(notes || "")
+    .replace(/\[(CANCEL_REFUND_PENDING|REFUND_COMPLETED|POS|VENTA_RAPIDA)\]/gi, "")
+    .trim();
 }
 
 function formatDateTime(dateStr) {
@@ -116,6 +136,7 @@ async function init() {
   }
 
   const authUser = data.session.user;
+  currentCustomerId = authUser.id;
   currentCustomerInfo = {
     name: authUser.user_metadata?.name || authUser.user_metadata?.full_name || "Cliente",
     email: authUser.email || "—",
@@ -137,6 +158,7 @@ async function init() {
   } catch (_) {}
 
   await loadOrders(authUser.id);
+  bindCustomerRealtime(authUser.id);
 
   const tabParam = new URLSearchParams(location.search).get("tab");
   if (tabParam === "history") {
@@ -369,9 +391,14 @@ function renderOrderList() {
 
     const pill = node.querySelector(".card-status-pill");
     if (pill) {
-      const label = STATUS_LABELS[o.status] || o.status;
-      pill.textContent = label.toUpperCase();
-      pill.classList.add(STATUS_DOT[o.status] || "pending");
+      if (isRefundPendingOrder(o)) {
+        pill.textContent = "DEVOLUCIÓN PENDIENTE";
+        pill.classList.add("refund-pending");
+      } else {
+        const label = STATUS_LABELS[o.status] || o.status;
+        pill.textContent = label.toUpperCase();
+        pill.classList.add(STATUS_DOT[o.status] || "pending");
+      }
     }
 
     if (globalIndex === activeIndex && window.innerWidth > 768) card.classList.add("active");
@@ -522,23 +549,46 @@ async function renderDetail(pedido) {
   const noSel = $id("no-selection");
   if (!detail || !content) return;
 
+  currentDetailOrder = pedido;
   detail.classList.remove("hidden");
   noSel?.classList.add("hidden");
   content.classList.remove("hidden");
 
   const status = getStatusDetails(pedido.status, pedido.payment_method);
   const orderNum = normalizeOrderNumber(pedido.order_number);
+  const isRefundPending = isRefundPendingOrder(pedido);
+  const isPendingCancelable = (pedido.status === "pending" || pedido.status === "confirmed") && !isRefundPending;
 
   $id("order-id-display").textContent = "Detalle del pedido";
   if ($id("numeroPedido")) $id("numeroPedido").textContent = orderNum;
 
   const badge = $id("order-status-badge");
-  const statusText = (STATUS_LABELS[pedido.status] || status.label).toUpperCase();
+  const statusText = isRefundPending
+    ? "DEVOLUCIÓN PENDIENTE"
+    : (STATUS_LABELS[pedido.status] || status.label).toUpperCase();
   const iconSrc = STATUS_ICONS[pedido.status];
-  badge.className = `status-badge-stitch ${pedido.status}`;
-  badge.innerHTML = iconSrc
-    ? `<img src="${iconSrc}" class="status-badge-icon" alt="" /><span>${statusText}</span>`
-    : `<span class="material-symbols-outlined status-badge-mat-icon">cancel</span><span>${statusText}</span>`;
+  badge.className = `status-badge-stitch ${isRefundPending ? "refund-pending" : pedido.status}`;
+  badge.innerHTML = isRefundPending
+    ? `<span class="material-symbols-outlined status-badge-mat-icon">currency_exchange</span><span>${statusText}</span>`
+    : (iconSrc
+        ? `<img src="${iconSrc}" class="status-badge-icon" alt="" /><span>${statusText}</span>`
+        : `<span class="material-symbols-outlined status-badge-mat-icon">cancel</span><span>${statusText}</span>`);
+
+  const refundBanner = $id("customer-refund-banner");
+  if (refundBanner) {
+    refundBanner.classList.toggle("hidden", !isRefundPending);
+  }
+
+  const cancelBtn = $id("btn-cancel-customer-order");
+  if (cancelBtn) {
+    cancelBtn.classList.toggle("hidden", !isPendingCancelable);
+    const labelSpan = cancelBtn.querySelector("span:last-child");
+    if (labelSpan) {
+      labelSpan.textContent = isCashPayment(pedido.payment_method)
+        ? "Cancelar pedido"
+        : "Solicitar cancelación";
+    }
+  }
 
   // Datos del cliente (solo cliente)
   const a = pedido.address || {};
@@ -588,8 +638,9 @@ async function renderDetail(pedido) {
     $id("f-pay-subtitle").style.display = "none";
   }
   if ($id("notasOrdenTexto")) {
-    $id("notasOrdenTexto").textContent = pedido.order_notes ? `Nota: ${pedido.order_notes}` : "";
-    $id("notasOrdenTexto").style.display = pedido.order_notes ? "" : "none";
+    const cleanNote = cleanOrderNotes(pedido.order_notes);
+    $id("notasOrdenTexto").textContent = cleanNote ? `Nota: ${cleanNote}` : "";
+    $id("notasOrdenTexto").style.display = cleanNote ? "" : "none";
   }
 
   // Tabla de productos (recibo-card)
@@ -860,10 +911,170 @@ function esperarSupabase() {
 }
 
 /* =========================
-   MOBILE SHEET CLOSE
+   MOBILE SHEET CLOSE & CANCELACION CLIENTE
 ========================= */
+function showCustomerToast(type, text) {
+  const toast = $id("customer-toast");
+  if (!toast) return;
+  toast.textContent = text;
+  toast.className = `customer-toast show ${type || ""}`;
+  setTimeout(() => toast.classList.remove("show", "success", "error", "warn"), 3800);
+}
+
+function showCustomerConfirm(htmlText) {
+  return new Promise((resolve) => {
+    const snack = $id("customer-confirm-snackbar");
+    const label = $id("customer-confirm-text");
+    const btnOk = $id("btn-customer-confirm-ok");
+    const btnCancel = $id("btn-customer-confirm-cancel");
+    if (!snack || !label || !btnOk || !btnCancel) return resolve(false);
+
+    label.innerHTML = htmlText;
+    let resolved = false;
+
+    const cleanup = (result) => {
+      if (resolved) return;
+      resolved = true;
+      btnOk.removeEventListener("click", onConfirm);
+      btnCancel.removeEventListener("click", onCancel);
+      snack.classList.remove("active");
+      setTimeout(() => snack.classList.add("hidden"), 220);
+      resolve(result);
+    };
+
+    const onConfirm = (e) => {
+      e.preventDefault();
+      cleanup(true);
+    };
+    const onCancel = (e) => {
+      e.preventDefault();
+      cleanup(false);
+    };
+
+    btnOk.addEventListener("click", onConfirm);
+    btnCancel.addEventListener("click", onCancel);
+
+    snack.classList.remove("hidden");
+    requestAnimationFrame(() => snack.classList.add("active"));
+  });
+}
+
+async function handleCustomerCancelOrder(pedido) {
+  if (!pedido || !currentCustomerId) return;
+  const orderNum = normalizeOrderNumber(pedido.order_number);
+  const isCash = isCashPayment(pedido.payment_method);
+
+  const confirmMsg = isCash
+    ? `¿Cancelar el <strong>Pedido #${orderNum}</strong>? Como el pago es en efectivo, pasará de inmediato a <strong>Cancelados</strong>.`
+    : `¿Solicitar cancelación del <strong>Pedido #${orderNum}</strong>? Recibiremos el aviso para devolver tu depósito bancario (L ${Number(pedido.total || 0).toFixed(2)}) y luego pasará a <strong>Cancelados</strong>.`;
+
+  const confirmed = await showCustomerConfirm(confirmMsg);
+  if (!confirmed) return;
+
+  const cancelBtn = $id("btn-cancel-customer-order");
+  if (cancelBtn) cancelBtn.disabled = true;
+
+  try {
+    let mode = isCash ? "cancelled" : "refund_pending";
+    const { data: rpcData, error: rpcErr } = await sb().rpc("customer_cancel_pending_order", {
+      p_order_id: pedido.id
+    });
+
+    if (!rpcErr && rpcData?.mode) {
+      mode = rpcData.mode;
+    } else if (rpcErr) {
+      const msg = String(rpcErr.message || "").toLowerCase();
+      const missingRpc = rpcErr.code === "PGRST202" || rpcErr.code === "42883" || msg.includes("could not find the function");
+      if (!missingRpc) throw rpcErr;
+
+      // Fallback controlado si la migración RPC aún no ha sido aplicada
+      if (isCash) {
+        const { data: updRows, error: updErr } = await sb()
+          .from("orders")
+          .update({ status: "cancelled" })
+          .eq("id", pedido.id)
+          .eq("user_id", currentCustomerId)
+          .in("status", ["pending", "confirmed"])
+          .select("id");
+        if (updErr || !updRows?.length) {
+          throw updErr || new Error("No se pudo actualizar el pedido. Aplica la migración RPC en Supabase.");
+        }
+        mode = "cancelled";
+      } else {
+        const rawNotes = String(pedido.order_notes || "").trim();
+        const nextNotes = rawNotes.includes("[CANCEL_REFUND_PENDING]")
+          ? rawNotes
+          : (rawNotes ? `${rawNotes}\n[CANCEL_REFUND_PENDING]` : "[CANCEL_REFUND_PENDING]");
+        const { data: updRows, error: updErr } = await sb()
+          .from("orders")
+          .update({ order_notes: nextNotes })
+          .eq("id", pedido.id)
+          .eq("user_id", currentCustomerId)
+          .in("status", ["pending", "confirmed"])
+          .select("id");
+        if (updErr || !updRows?.length) {
+          throw updErr || new Error("No se pudo registrar la solicitud. Aplica la migración RPC en Supabase.");
+        }
+        mode = "refund_pending";
+      }
+    }
+
+    await loadOrders(currentCustomerId);
+    updateTabBadges();
+
+    if (mode === "cancelled") {
+      currentTab = "cancelled";
+      syncTabNavUI();
+      applyLocalFilters();
+      closeOrderSheet();
+      showCustomerToast("success", `Pedido #${orderNum} cancelado y movido a Cancelados`);
+    } else {
+      syncTabNavUI();
+      applyLocalFilters();
+      const sameIdx = filteredOrders.findIndex((o) => String(o.id) === String(pedido.id));
+      if (sameIdx >= 0) {
+        selectOrder(sameIdx);
+      }
+      showCustomerToast("warn", "Solicitud enviada. Cuando devolvamos tu depósito pasará a Cancelados.");
+    }
+  } catch (err) {
+    console.error("❌ Error cancelando pedido:", err);
+    showCustomerToast("error", err?.message || "No se pudo cancelar el pedido");
+  } finally {
+    if (cancelBtn) cancelBtn.disabled = false;
+  }
+}
+
+function bindCustomerRealtime(userId) {
+  if (customerRealtimeBound || !userId || typeof sb()?.channel !== "function") return;
+  customerRealtimeBound = true;
+  sb()
+    .channel(`customer-orders-live-${userId}`)
+    .on(
+      "postgres_changes",
+      { event: "UPDATE", schema: "public", table: "orders", filter: `user_id=eq.${userId}` },
+      async () => {
+        const openedId = currentDetailOrder?.id || null;
+        await loadOrders(userId);
+        updateTabBadges();
+        const refreshed = openedId ? orders.find((o) => o.id === openedId) : null;
+        if (refreshed && refreshed.status === "cancelled" && currentTab !== "cancelled") {
+          currentTab = "cancelled";
+          syncTabNavUI();
+        }
+        applyLocalFilters();
+        if (openedId) {
+          const idx = filteredOrders.findIndex((o) => o.id === openedId);
+          if (idx >= 0) selectOrder(idx);
+        }
+      }
+    )
+    .subscribe();
+}
+
 function closeOrderSheet() {
   activeIndex = -1;
+  currentDetailOrder = null;
   document.querySelectorAll(".order-card-item-stitch").forEach((c) => c.classList.remove("active"));
   document.body.classList.remove("detail-view-active");
   if (window.innerWidth > 768) {
@@ -875,6 +1086,9 @@ function closeOrderSheet() {
   sessionStorage.removeItem("selectedOrderId");
 }
 
+$id("btn-cancel-customer-order")?.addEventListener("click", () => {
+  if (currentDetailOrder) handleCustomerCancelOrder(currentDetailOrder);
+});
 $id("btn-back-to-list")?.addEventListener("click", closeOrderSheet);
 $id("btn-close-order-sheet")?.addEventListener("click", closeOrderSheet);
 document.addEventListener("keydown", (e) => {
