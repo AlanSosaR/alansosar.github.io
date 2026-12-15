@@ -94,6 +94,22 @@ const STORAGE_URL = "https://eaipcuvvddyrqkbmjmvw.supabase.co/storage/v1/object/
 let slides = [];
 let historiaImagenBlob = null;
 let pendingSlideUploads = []; // índices de slides con nuevas imágenes por subir
+let slidesDirty = false;
+
+function syncSlidesActionButtons() {
+  const sheetDone = sectionSheetEl?.querySelector(".side-sheet-done");
+  if (sheetDone && sectionSheetEl?._section?.scope === "slides") {
+    sheetDone.textContent = slidesDirty ? "Guardar cambios" : "Agregar imagen";
+  }
+  if (btnDesktopSave && activeDesktopSection?.scope === "slides") {
+    btnDesktopSave.textContent = slidesDirty ? "Guardar cambios" : "Agregar imagen";
+  }
+}
+
+function markSlidesDirty() {
+  slidesDirty = true;
+  syncSlidesActionButtons();
+}
 
 /* ============================================================
    COMPRIMIR IMAGEN (max 1920px, WebP/JPEG)
@@ -177,6 +193,7 @@ function renderSlides() {
       e.stopPropagation();
       const idx = slides.indexOf(slide);
       if (idx > -1) slides.splice(idx, 1);
+      markSlidesDirty();
       renderSlides();
     });
 
@@ -191,6 +208,7 @@ function renderSlides() {
       div.classList.remove("touch-reordering");
       if (!cancelled) {
         slides = Array.from(slidesContainer.children).map(item => item._slide).filter(Boolean);
+        markSlidesDirty();
       }
       renderSlides();
     };
@@ -348,6 +366,10 @@ function crearSectionSheet() {
   wrap.querySelector(".side-sheet-done").addEventListener("click", async (e) => {
     const scope = wrap._section?.scope || "slides";
     if (scope === "reviews") { cerrarSectionSheet(); return; }
+    if (scope === "slides" && !slidesDirty) {
+      slideUploadInput.click();
+      return;
+    }
     if (await guardarConfiguracion(e, scope, e.currentTarget)) cerrarSectionSheet();
   });
 
@@ -469,23 +491,28 @@ function abrirSlideSheet(slide) {
   subIn.value = slide.subtitulo || "";
 
   // oninput/onclick/onchange reemplazan los handlers del slide anterior
-  titleIn.oninput = () => { slide.titulo = titleIn.value; renderSlides(); };
+  titleIn.oninput = () => { slide.titulo = titleIn.value; markSlidesDirty(); renderSlides(); };
   subIn.oninput = () => { slide.subtitulo = subIn.value; };
   replaceBtn.onclick = () => fileIn.click();
   fileIn.value = "";
   fileIn.onchange = async () => {
     const file = fileIn.files[0];
     if (!file) return;
-    slide._blob = await comprimirImagen(file);
+    slide._blob = file;
     slide._dirty = true;
     delete slide._draft;
     img.hidden = false;
-    img.src = slideImgSrc(slide);
+    img.src = URL.createObjectURL(file);
+    markSlidesDirty();
     renderSlides();
+    try {
+      slide._blob = await comprimirImagen(file);
+    } catch (_) {}
   };
   delBtn.onclick = () => {
     const idx = slides.indexOf(slide);
     if (idx > -1) slides.splice(idx, 1);
+    markSlidesDirty();
     renderSlides();
     cerrarSlideSheet();
   };
@@ -700,7 +727,11 @@ async function guardarConfiguracion(e, scope = "slides", btnSave = e.currentTarg
 
     if (error) throw error;
 
-    if (scope === "slides") slides.forEach(slide => { delete slide._draft; });
+    if (scope === "slides") {
+      slides.forEach(slide => { delete slide._draft; });
+      slidesDirty = false;
+      syncSlidesActionButtons();
+    }
     showSnackbar("✅ Cambios de la sección guardados", "success");
     renderSlides();
     return true;
@@ -728,19 +759,27 @@ btnAddSlide.addEventListener("click", () => {
 slideUploadInput.addEventListener("change", async () => {
   const files = Array.from(slideUploadInput.files);
   if (!files.length) return;
-  for (const file of files) {
-    const blob = await comprimirImagen(file);
-    slides.push({
-      url: URL.createObjectURL(blob),
+  slideUploadInput.value = "";
+  const pending = files.map((file) => {
+    const item = {
+      url: URL.createObjectURL(file),
       orden: slides.length,
       titulo: "",
       subtitulo: "",
-      _blob: blob,
+      _blob: file,
       _dirty: true
-    });
-  }
-  slideUploadInput.value = "";
+    };
+    slides.push(item);
+    return { file, item };
+  });
+  markSlidesDirty();
   renderSlides();
+
+  for (const { file, item } of pending) {
+    try {
+      item._blob = await comprimirImagen(file);
+    } catch (_) {}
+  }
 });
 
 /* ============================================================
@@ -842,7 +881,7 @@ function selectDesktopSection(card) {
   const isReviews = scope === "reviews";
   if (btnDesktopDiscard) btnDesktopDiscard.hidden = isReviews;
   if (btnDesktopSave) {
-    btnDesktopSave.textContent = isReviews ? "Listo" : "Guardar cambios";
+    btnDesktopSave.textContent = isReviews ? "Listo" : (scope === "slides" && !slidesDirty ? "Agregar imagen" : "Guardar cambios");
   }
 
   requestAnimationFrame(ajustarTextoHistoria);
@@ -854,6 +893,10 @@ btnDesktopSave?.addEventListener("click", async (e) => {
     showSnackbar("✓ Cambios aplicados", "success");
     return;
   }
+  if (scope === "slides" && !slidesDirty) {
+    slideUploadInput.click();
+    return;
+  }
   await guardarConfiguracion(e, scope, btnDesktopSave);
 });
 
@@ -862,7 +905,9 @@ btnDesktopDiscard?.addEventListener("click", async () => {
   historiaImagenBlob = null;
   logoBlob = null;
   logoSecBlob = null;
+  slidesDirty = false;
   await cargarConfiguracion();
+  syncSlidesActionButtons();
   if (scope === "reviews") await cargarReviewsAdmin();
   requestAnimationFrame(ajustarTextoHistoria);
   showSnackbar("Cambios descartados", "warn");
@@ -911,7 +956,7 @@ function abrirSeccionSheet(card) {
   const body = sheet.querySelector(".section-sheet-body");
   const scope = card.dataset.scope || "slides";
   sheet._section = { content, marker, body, scope };
-  sheet.querySelector(".side-sheet-done").textContent = scope === "reviews" ? "Listo" : "Guardar cambios";
+  sheet.querySelector(".side-sheet-done").textContent = scope === "reviews" ? "Listo" : (scope === "slides" && !slidesDirty ? "Agregar imagen" : "Guardar cambios");
   content.replaceWith(marker);
   // Mantiene la asociación con configForm aun fuera del formulario.
   content.querySelectorAll("input, textarea, select, button").forEach(el => {

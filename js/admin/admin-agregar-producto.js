@@ -306,7 +306,7 @@ async function subirImagenProductoReemplazo() {
     }
   }
 
-  const newPath = `products/${PRODUCT_ID}.${ext}`;
+  const newPath = `products/${PRODUCT_ID}_${Date.now()}.${ext}`;
 
   await window.supabaseClient.storage
     .from("product-images")
