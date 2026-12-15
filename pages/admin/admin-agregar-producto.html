@@ -284,6 +284,26 @@
                     <small class="field-error"></small>
                   </div>
 
+                  <!-- NIVEL DE TUESTE -->
+                  <div class="m3-field">
+                    <div class="m3-input">
+                      <img src="/imagenes/tueste.png" alt="" aria-hidden="true" style="width:22px;height:22px;object-fit:contain;transform:scale(1.25);flex-shrink:0;">
+                      <input type="hidden" id="nivelTueste">
+                      <button type="button" class="editor-dropdown-trigger" aria-expanded="false"
+                        aria-controls="nivelTueste-options" aria-labelledby="nivelTueste-label nivelTueste-value">
+                        <span id="nivelTueste-value"></span>
+                        <span class="material-symbols-outlined" aria-hidden="true">arrow_drop_down</span>
+                      </button>
+                      <span id="nivelTueste-label" class="floating-label">Nivel de tueste</span>
+                      <div class="editor-dropdown-menu" id="nivelTueste-options" hidden>
+                        <button type="button" data-value="Claro">Claro</button>
+                        <button type="button" data-value="Medio">Medio</button>
+                        <button type="button" data-value="Oscuro">Oscuro</button>
+                      </div>
+                    </div>
+                    <small class="field-error"></small>
+                  </div>
+
                   <!-- FECHA DE TUESTE -->
                   <div class="m3-field">
                     <div class="m3-input">
@@ -410,7 +430,7 @@
     mountProductEditorBack();
   </script>
   <!-- ADMIN -->
-  <script src="/js/admin/admin-agregar-producto.js?v=6"></script>
+  <script src="/js/admin/admin-agregar-producto.js?v=7"></script>
   <script type="module" src="/js/admin/product-date-picker.js?v=1"></script>
 
 </body>

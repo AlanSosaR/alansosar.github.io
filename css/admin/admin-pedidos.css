@@ -1456,8 +1456,8 @@ body.page-admin-orders {
     width: 48px;
     height: 48px;
     min-width: 48px;
-    border-radius: 14px;
-    background: rgba(55, 123, 76, 0.10);
+    border-radius: 0;
+    background: transparent;
     color: #377b4c;
     display: flex;
     align-items: center;
@@ -1470,11 +1470,8 @@ body.page-admin-orders {
     inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: cover;
-}
-
-.order-row-photo {
-    border-radius: 14px;
+    object-fit: contain;
+    border-radius: 0;
 }
 
 .order-unseen-dot {
@@ -2490,8 +2487,8 @@ body.page-admin-orders {
     position: relative;
     width: 56px;
     height: 56px;
-    border-radius: 16px;
-    background-color: #F5F3F0;
+    border-radius: 0;
+    background-color: transparent;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2499,8 +2496,8 @@ body.page-admin-orders {
 }
 
 #order-detail .m3-product-thumb-wrap img {
-    width: 42px;
-    height: 42px;
+    width: 52px;
+    height: 52px;
     object-fit: contain;
 }
 

@@ -408,7 +408,12 @@ export async function initNotifications() {
 
 document.addEventListener("orders:unseen-updated", (e) => {
   const count = e?.detail?.count || 0;
+  setAdminCount(count);
   if (count === 0) {
     hideAllNotificationUI();
+    const waCount = parseInt(localStorage.getItem("wa_notif_count") || "0", 10);
+    setGlobalBadge(waCount > 0);
+  } else {
+    setGlobalBadge(true);
   }
 });

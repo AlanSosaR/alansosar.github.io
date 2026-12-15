@@ -260,6 +260,35 @@ export async function syncUnseenOrders(sb, adminId = getActiveAdminId()) {
     });
   }
 
+  if (unseenSet.size > 0) {
+    try {
+      const { data: existingRows, error: existErr } = await sb
+        .from("orders")
+        .select("id")
+        .in("id", Array.from(unseenSet));
+      if (!existErr && Array.isArray(existingRows)) {
+        const existingSet = new Set(existingRows.map((r) => String(r.id)));
+        Array.from(unseenSet).forEach((oid) => {
+          if (!existingSet.has(oid)) {
+            unseenSet.delete(oid);
+            if (!latestState.seenOrderIds.includes(oid)) {
+              latestState.seenOrderIds.push(oid);
+            }
+            latestState.explicitUnseenOrderIds = latestState.explicitUnseenOrderIds.filter((id) => id !== oid);
+            const mappedNotifs = notifMap.get(oid);
+            if (mappedNotifs) {
+              mappedNotifs.forEach((nid) => {
+                if (!latestState.seenNotifIds.includes(nid)) {
+                  latestState.seenNotifIds.push(nid);
+                }
+              });
+            }
+          }
+        });
+      }
+    } catch (_) {}
+  }
+
   saveState(adminId, latestState);
   notifIdsByOrderByAdmin.set(adminId, notifMap);
   memoryUnseenByAdmin.set(adminId, unseenSet);

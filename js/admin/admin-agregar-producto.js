@@ -47,6 +47,7 @@ new ResizeObserver(() => {
 requestAnimationFrame(ajustarDescripcion);
 const categoriaSel = document.getElementById("categoria");
 const tipoCafeSel = document.getElementById("tipoCafe");
+const nivelTuesteSel = document.getElementById("nivelTueste");
 const presentacion = document.getElementById("presentacion");
 const precioInput = document.getElementById("precio");
 const stockInput = document.getElementById("stock");
@@ -87,7 +88,7 @@ if (params.get("service") === "1") categoriaSel.value = "Servicios";
 categoriaSel.addEventListener("change", syncServiceMode);
 syncServiceMode();
 
-const dropdowns = [categoriaSel, presentacion, tipoCafeSel].map(input => {
+const dropdowns = [categoriaSel, presentacion, tipoCafeSel, nivelTuesteSel].map(input => {
   const field = input.closest(".m3-input");
   const trigger = field.querySelector(".editor-dropdown-trigger");
   const menu = field.querySelector(".editor-dropdown-menu");
@@ -346,6 +347,7 @@ async function guardarProducto() {
     perfil: perfilInput.value.trim(),
     preparation: [...document.querySelectorAll("#preparationChips input:checked")].map(cb => cb.value).join(", "),
     variedad: variedadInput.value.trim(),
+    tueste: nivelTuesteSel?.value || null,
     fecha_tueste: fechaTuesteInput.value
   });
 
@@ -423,6 +425,7 @@ async function cargarProducto() {
     cb.checked = prepValues.includes(cb.value);
   });
   variedadInput.value = data.variedad || "Parainema";
+  if (nivelTuesteSel) nivelTuesteSel.value = data.tueste || "";
   fechaTuesteInput.value = data.fecha_tueste || "";
 
   estadoToggle.checked = data.status === "activo";
@@ -566,7 +569,7 @@ document.querySelector(".back-btn")?.addEventListener("click", (e) => {
   dropdowns.forEach(sync => sync());
   initialFormData = capturarEstadoFormulario();
   syncFloatingLabels();
-  [categoriaSel, presentacion, tipoCafeSel].forEach(input => {
+  [categoriaSel, presentacion, tipoCafeSel, nivelTuesteSel].forEach(input => {
     input.dispatchEvent(new Event("change"));
   });
 })();

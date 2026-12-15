@@ -31,6 +31,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     porCobrarTotal: 0,
     porCobrarCount: 0,
   };
+  let activityByDate = new Map();
 
   /* --- DOM REFS --- */
   const $ = (sel) => document.querySelector(sel);
@@ -190,6 +191,40 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     return Math.round((utcA - utcB) / 86400000);
   }
 
+  function buildActivityMap(allData, porCobrarList) {
+    const map = new Map();
+    const addType = (dateKey, tipo) => {
+      if (!dateKey || !tipo) return;
+      if (!map.has(dateKey)) map.set(dateKey, new Set());
+      map.get(dateKey).add(tipo);
+    };
+    (allData || []).forEach((r) => {
+      const key = r?.fecha ? String(r.fecha).slice(0, 10) : "";
+      if (key && ["ingreso", "egreso", "ahorro"].includes(r.tipo)) {
+        addType(key, r.tipo);
+      }
+    });
+    (porCobrarList || []).forEach((o) => {
+      if (!o?.created_at) return;
+      const d = new Date(o.created_at);
+      if (!Number.isNaN(d.getTime())) addType(fmtDate(d), "por_cobrar");
+    });
+    activityByDate = map;
+  }
+
+  function getCardActivityTypes(startDate, endDate) {
+    if (!activityByDate.size) return [];
+    const found = new Set();
+    const cur = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+    const end = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
+    while (cur <= end) {
+      const types = activityByDate.get(fmtDate(cur));
+      if (types) types.forEach((t) => found.add(t));
+      cur.setDate(cur.getDate() + 1);
+    }
+    return ["ingreso", "egreso", "ahorro", "por_cobrar"].filter((t) => found.has(t));
+  }
+
   function renderMobileDateStrip() {
     const strip = document.getElementById("fin-date-strip");
     const labelEl = document.getElementById("mobile-date-context-label");
@@ -213,6 +248,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
           top: DIAS_CORTOS[d.getDay()],
           val: String(dayNum),
           extraClass: "",
+          types: getCardActivityTypes(d, d),
         });
       }
     } else if (periodo === "semana") {
@@ -242,6 +278,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
           top,
           val: `${mon.getDate()}–${sun.getDate()}`,
           extraClass: "is-week",
+          types: getCardActivityTypes(mon, sun),
         });
         cursorMon = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 7);
       }
@@ -257,20 +294,27 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
           top: String(refYear),
           val: MESES_CORTOS[m],
           extraClass: "is-month",
+          types: getCardActivityTypes(new Date(refYear, m, 1), new Date(refYear, m + 1, 0)),
         });
       }
     }
 
     strip.innerHTML = cards.map((card) => {
       const isActive = card.offset === periodoOffset;
+      const types = card.types || [];
+      const hasActivity = types.length > 0;
+      const dotsHtml = hasActivity
+        ? `<span class="fin-date-dots">${types.map((t) => `<span class="fin-date-dot is-${t}"></span>`).join("")}</span>`
+        : "";
       return `
         <button type="button"
-                class="fin-date-card ${card.extraClass} ${isActive ? "active" : ""}"
+                class="fin-date-card ${card.extraClass} ${hasActivity ? "has-activity" : ""} ${isActive ? "active" : ""}"
                 data-offset="${card.offset}"
                 role="option"
                 aria-selected="${isActive ? "true" : "false"}">
           <span class="fin-date-card-top">${card.top}</span>
           <span class="fin-date-card-val">${card.val}</span>
+          ${dotsHtml}
         </button>`;
     }).join("");
 
@@ -494,6 +538,8 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
 
       // Cargar Por Cobrar
       const porCobrarData = await cargarPorCobrar();
+      buildActivityMap(allData, porCobrarItems);
+      renderMobileDateStrip();
 
       // Guardar totales cacheados
       currentTotals = {
@@ -537,7 +583,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     try {
       const { data: orders, error } = await sb
         .from("orders")
-        .select("total, payment_method, status, order_number, created_at")
+        .select("id, total, payment_method, status, order_number, order_notes, created_at")
         .neq("status", "cancelled");
 
       if (error) throw error;
@@ -1348,7 +1394,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
         const payLabel = o.payment_method === "bank_transfer" ? "Transferencia" : "Contra entrega";
         const statusLabel = statusLabels[o.status] || o.status || "Pendiente";
         html += `
-          <div class="fin-item" data-order-number="${o.order_number || ""}">
+          <div class="fin-item" data-order-id="${o.id || ""}" data-order-number="${o.order_number || ""}" style="cursor:pointer;">
             <div class="fin-item-leading" style="background: rgba(249, 168, 37, 0.14); color: #F9A825;">
               <span class="material-symbols-outlined">schedule</span>
             </div>
@@ -1361,12 +1407,47 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
               </div>
               <div class="fin-item-categoria">${payLabel} · ${statusLabel}</div>
             </div>
+            <span class="material-symbols-outlined fin-item-chevron">chevron_right</span>
           </div>`;
         if (idx < items.length - 1) {
           html += `<div class="fin-item-divider"></div>`;
         }
       });
       container.innerHTML = html;
+
+      container.querySelectorAll(".fin-item[data-order-id]").forEach((el) => {
+        el.addEventListener("click", () => {
+          const orderId = el.dataset.orderId;
+          const orderNum = el.dataset.orderNumber;
+          const o = items.find(
+            (ord) =>
+              (orderId && String(ord.id) === String(orderId)) ||
+              (orderNum && String(ord.order_number) === String(orderNum))
+          );
+          if (!o) return;
+
+          const created = o.created_at ? new Date(o.created_at) : new Date();
+          const pad = (n) => String(n).padStart(2, "0");
+          const fechaLocal = `${created.getFullYear()}-${pad(created.getMonth() + 1)}-${pad(created.getDate())}`;
+          const horaLocal = `${pad(created.getHours())}:${pad(created.getMinutes())}:${pad(created.getSeconds())}`;
+          const payLabel = o.payment_method === "bank_transfer" ? "Transferencia bancaria" : "Pago contra entrega";
+          const statusLabel = statusLabels[o.status] || o.status || "Pendiente";
+
+          openMovementBottomSheet({
+            id: o.id,
+            order_id: o.id,
+            isPorCobrar: true,
+            tipo: "ingreso",
+            categoria: `Pedido #${o.order_number || ""}`,
+            concepto: `Pedido #${o.order_number || ""}`,
+            notas: o.order_notes || `Estado: ${statusLabel}`,
+            monto: Number(o.total || 0),
+            fecha: fechaLocal,
+            hora: horaLocal,
+            metodo_pago: payLabel
+          });
+        });
+      });
       return;
     }
 
@@ -2162,12 +2243,13 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
   }
 
   async function openMovementBottomSheet(item) {
+    const isPorCobrar = Boolean(item.isPorCobrar);
     const isIngreso = item.tipo === "ingreso";
     const isAhorro = item.tipo === "ahorro";
-    const typeClass = isIngreso ? "primary" : isAhorro ? "secondary" : "error";
-    const typeLabel = isIngreso ? "Ingreso" : isAhorro ? "Ahorro" : "Egreso";
-    const sign = isIngreso ? "+" : isAhorro ? "+" : "−";
-    const icon = CATEGORY_ICONS[item.categoria] || (isIngreso ? "trending_up" : isAhorro ? "savings" : "trending_down");
+    const typeClass = isPorCobrar ? "primary" : isIngreso ? "primary" : isAhorro ? "secondary" : "error";
+    const typeLabel = isPorCobrar ? "Por cobrar" : isIngreso ? "Ingreso" : isAhorro ? "Ahorro" : "Egreso";
+    const sign = isPorCobrar ? "" : isIngreso ? "+" : isAhorro ? "+" : "−";
+    const icon = isPorCobrar ? "schedule" : (CATEGORY_ICONS[item.categoria] || (isIngreso ? "trending_up" : isAhorro ? "savings" : "trending_down"));
 
     const fechaObj = new Date(item.fecha + "T" + (item.hora || "00:00:00"));
     const fechaStr = fechaObj.toLocaleDateString("es-HN", {
@@ -2458,6 +2540,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     // BOTÓN EDITAR
     const editBtn = document.getElementById("sheet-btn-edit");
     if (editBtn) {
+      editBtn.style.display = isPorCobrar ? "none" : "";
       editBtn.onclick = () => {
         window.location.href = `/pages/admin/finanzas/registrar.html?id=${item.id}`;
       };
@@ -2466,6 +2549,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     // BOTÓN ELIMINAR
     const deleteBtn = document.getElementById("sheet-btn-delete");
     if (deleteBtn) {
+      deleteBtn.style.display = isPorCobrar ? "none" : "";
       deleteBtn.onclick = async () => {
         closeMovementBottomSheet();
         const confirmMsg = item.order_id

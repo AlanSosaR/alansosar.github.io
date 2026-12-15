@@ -421,6 +421,7 @@ body.home-page {
   width: 92%;
   /* Asegura margen en tablets */
   margin: 2.5rem auto;
+  scroll-margin-top: 88px;
   background: var(--blanco);
   border-radius: 24px;
   box-shadow: var(--sombra);
@@ -452,6 +453,7 @@ body.home-page {
     grid-template-columns: minmax(0, 1fr);
     width: calc(100% - 12px);
     margin: 1rem auto;
+    scroll-margin-top: 82px;
     padding: 1.35rem 0.85rem;
     border-radius: 20px;
     gap: 0.85rem;
@@ -634,6 +636,27 @@ body.home-page {
   padding-top: 0.6rem;
   margin-top: 0.4rem;
   border-top: 1px dashed rgba(55, 123, 76, 0.15);
+}
+
+.spec-row-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+}
+
+.spec-tueste-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.spec-tueste-beans {
+  height: 18px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  margin-top: 4px;
+  display: block;
 }
 
 .spec-item {
@@ -1735,8 +1758,8 @@ body.home-page {
 
 /* El zoom ahora se aplica al contenedor para mover bolsa + badge juntos */
 .product-img-wrap:hover .product-img-inner {
-  transform: translateY(-5px) scale(1.03);
-  /* Zoom muy sutil y controlado */
+  transform: scale(1.02);
+  /* Zoom muy sutil y controlado sin invadir el texto superior */
 }
 
 /* Regla para la imagen: base estable */
@@ -1755,7 +1778,8 @@ body.home-page {
   }
 
   /* Reset de transformaciones directas en la imagen para usar el contenedor inner */
-  .product-img-wrap img {
+  .product-img-wrap img,
+  .product-img-wrap img:hover {
     transform: none;
     transition: filter 0.4s ease;
   }
@@ -1773,13 +1797,13 @@ body.home-page {
   display: block;
 
   filter: drop-shadow(0 12px 18px rgba(55, 123, 76, 0.35)) drop-shadow(0 25px 50px rgba(0, 0, 0, 0.12));
-  transform: scale(1.8);
+  transform: scale(1.12);
   transition: transform 0.4s ease, filter 0.4s ease;
 }
 
-/* Hover Genérico (Móvil/Tablet): Zoom suave */
+/* Hover Genérico (Móvil/Tablet): Zoom suave sin subir sobre el texto */
 .product-img-wrap img:hover {
-  transform: translateY(-8px) scale(1.85);
+  transform: scale(1.15);
   filter: drop-shadow(0 20px 25px rgba(55, 123, 76, 0.4)) drop-shadow(0 35px 60px rgba(0, 0, 0, 0.15));
 }
 
@@ -1787,12 +1811,13 @@ body.home-page {
 @media (max-width: 768px) {
   .product-img-wrap {
     height: 300px;
+    margin-top: 8px;
   }
   .product-img-wrap img {
-    transform: scale(1.4) !important;
+    transform: scale(1.12) !important;
   }
   .product-img-wrap img:hover {
-    transform: translateY(-5px) scale(1.45) !important;
+    transform: scale(1.15) !important;
   }
 }
 
@@ -2106,8 +2131,7 @@ body.home-page {
   width: 100%;
   background: transparent;
   /* ya no tiene fondo propio */
-  padding: 0 12px 20px;
-  /* Menos padding arriba para acercar texto */
+  padding: 4px 12px 20px;
   text-align: center;
   z-index: 1;
   box-shadow: none;
@@ -2231,12 +2255,13 @@ body.home-page {
   background: transparent;
   box-shadow: none;
   border: none;
+  padding-top: 4px;
 }
 
 .similar-card.active-card .similar-img-cont {
-  /* La bolsa sale de la caja (-55px) y el texto sube con ella (margin-bottom: -32px) */
-  transform: translateY(-55px) scale(1.35);
-  margin-bottom: -32px;
+  /* La bolsa sobresale arriba con aire equilibrado sobre el nombre */
+  transform: translateY(-54px) scale(1.32);
+  margin-bottom: -20px;
 }
 
 .similar-card.active-card .similar-img-cont img {

@@ -207,6 +207,21 @@ document.addEventListener("keydown", (e) => {
 /* ============================================================
    RENDERIZAR LISTA DE PRODUCTOS
 ============================================================ */
+function getServiceIconUrl(product) {
+  if (product?.image_url) return getImageUrl(product);
+  const name = String(product?.name || "").toLowerCase();
+  if (product?.id === "00000000-0000-4000-8000-000000000001" || name.includes("trillado")) {
+    return "/imagenes/clasificacion.png";
+  }
+  if (product?.id === "00000000-0000-4000-8000-000000000002" || name.includes("tostado")) {
+    return "/imagenes/machine.png";
+  }
+  if (product?.id === "00000000-0000-4000-8000-000000000003" || name.includes("molido")) {
+    return "/imagenes/smart-factory.png";
+  }
+  return "/imagenes/smart-factory.png";
+}
+
 function renderList(list) {
   productsList.innerHTML = "";
 
@@ -243,11 +258,11 @@ function renderList(list) {
 
     const metaText = [product.category, product.grind_type].filter(Boolean).join(" · ") || "Catálogo";
     const subText = isService ? "Servicio" : `${stock} en almacén`;
-    const hasRealPhoto = !isService && Boolean(product.image_url);
-    const imgUrl = hasRealPhoto ? getImageUrl(product) : "";
+    const hasRealPhoto = isService || Boolean(product.image_url);
+    const imgUrl = isService ? getServiceIconUrl(product) : (hasRealPhoto ? getImageUrl(product) : "");
     const thumbHtml = hasRealPhoto
       ? `<img class="product-row-thumb" src="${imgUrl}" alt="${product.name || ""}" loading="lazy">`
-      : `<span class="material-symbols-outlined">${isService ? "flare" : "shopping_bag"}</span>`;
+      : `<span class="material-symbols-outlined">shopping_bag</span>`;
 
     row.innerHTML = `
       <div class="product-row-icon-box" aria-hidden="true">
@@ -317,7 +332,8 @@ function renderDetail(product) {
     return;
   }
 
-  const imgUrl = getImageUrl(product);
+  const isServiceItem = isServiceProduct(product);
+  const imgUrl = isServiceItem ? getServiceIconUrl(product) : getImageUrl(product);
   const stock = product.stock ?? 0;
 
   const tags = [];
@@ -327,24 +343,24 @@ function renderDetail(product) {
     tags.push(product.presentation === "1lb" ? "1 lb" : product.presentation);
   }
 
-  const isServiceItem = isServiceProduct(product);
   const featuredActive = !isServiceItem && product.featured === true;
 
   // Ficha técnica & trazabilidad idéntica a la vista de inicio
   const leftSpecs = [
     { label: "Finca", value: product.finca, icon: "/imagenes/field.png" },
     { label: "Variedad", value: product.variedad, icon: "/imagenes/sprouts.png" },
-    { label: "Proceso", value: product.proceso, icon: "/imagenes/smart-factory.png" }
+    { label: "Proceso", value: product.proceso, icon: "/imagenes/smart-factory.png" },
+    { label: "Perfil", value: product.perfil, icon: "palette" }
   ];
 
   const rightSpecs = [
     { label: "Productor", value: product.productor, icon: "/imagenes/farmer.png" },
     { label: "Altitud", value: product.altitud, icon: "/imagenes/mountain.png" },
-    { label: "Fecha de tueste", value: product.fecha_tueste, icon: "/imagenes/calendar.png" }
+    { label: "Fecha de tueste", value: product.fecha_tueste, icon: "/imagenes/calendar.png" },
+    { label: "Tueste", value: product.tueste, icon: "/imagenes/tueste.png" }
   ];
 
   const bottomSpecs = [
-    { label: "Perfil", value: product.perfil, icon: "palette" },
     { label: "Origen", value: product.origen, icon: "/imagenes/map.png" }
   ];
 
@@ -357,6 +373,19 @@ function renderDetail(product) {
 
   const renderSpecItem = s => {
     if (!s.value || !String(s.value).trim()) return "";
+    if (s.label === "Tueste") {
+      return `
+        <div class="spec-item spec-item-tueste">
+          <div class="spec-info">
+            <div class="spec-tueste-head">
+              <span class="spec-label">${s.label}</span>
+              <span class="spec-value">${s.value}</span>
+            </div>
+            <img src="/imagenes/tueste.png?v=1797372500" class="spec-tueste-beans" alt="${s.label} ${s.value}">
+          </div>
+        </div>
+      `;
+    }
     const isPng = s.icon.includes(".png");
     return `
       <div class="spec-item">
@@ -402,7 +431,9 @@ function renderDetail(product) {
           <button type="button" class="btn-icon-m3" id="btnProductMoreActions" aria-label="Más opciones" aria-haspopup="true">
             <span class="material-symbols-outlined">more_vert</span>
           </button>
+          <div class="m3-menu-backdrop hidden" id="productMoreBackdrop" aria-hidden="true"></div>
           <div class="m3-menu-dropdown hidden" id="productMoreMenu" role="menu">
+            <div class="m3-menu-sheet-handle" aria-hidden="true"></div>
             <button type="button" class="m3-menu-item" id="menuActionEdit" role="menuitem">
               <span class="material-symbols-outlined">edit</span>
               <span>Editar</span>
@@ -522,16 +553,31 @@ function renderDetail(product) {
   // Menú 3 puntos Material 3 (Editar / Eliminar)
   const btnMore = document.getElementById("btnProductMoreActions");
   const moreMenu = document.getElementById("productMoreMenu");
+  const moreBackdrop = document.getElementById("productMoreBackdrop");
+  const closeMoreMenu = () => {
+    moreMenu?.classList.add("hidden");
+    moreBackdrop?.classList.add("hidden");
+  };
   btnMore?.addEventListener("click", (e) => {
     e.stopPropagation();
-    moreMenu?.classList.toggle("hidden");
+    const isHidden = moreMenu?.classList.contains("hidden");
+    if (isHidden) {
+      moreMenu?.classList.remove("hidden");
+      moreBackdrop?.classList.remove("hidden");
+    } else {
+      closeMoreMenu();
+    }
+  });
+  moreBackdrop?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    closeMoreMenu();
   });
   document.getElementById("menuActionEdit")?.addEventListener("click", () => {
-    moreMenu?.classList.add("hidden");
+    closeMoreMenu();
     openProductEditor(product);
   });
   document.getElementById("menuActionDelete")?.addEventListener("click", () => {
-    moreMenu?.classList.add("hidden");
+    closeMoreMenu();
     showDeleteConfirm(product);
   });
   if (!window.__productMenuGlobalBound) {
@@ -539,6 +585,7 @@ function renderDetail(product) {
     document.addEventListener("click", (e) => {
       if (!e.target.closest("#productMenuWrap")) {
         document.getElementById("productMoreMenu")?.classList.add("hidden");
+        document.getElementById("productMoreBackdrop")?.classList.add("hidden");
       }
     });
   }

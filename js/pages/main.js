@@ -315,17 +315,18 @@ function renderMainProduct(product) {
     const leftSpecs = [
       { label: "Finca", value: product.finca, icon: "/imagenes/field.png" },
       { label: "Variedad", value: product.variedad, icon: "/imagenes/sprouts.png" },
-      { label: "Proceso", value: product.proceso, icon: "/imagenes/smart-factory.png" }
+      { label: "Proceso", value: product.proceso, icon: "/imagenes/smart-factory.png" },
+      { label: "Perfil", value: product.perfil, icon: "palette" }
     ];
 
     const rightSpecs = [
       { label: "Productor", value: product.productor, icon: "/imagenes/farmer.png" },
       { label: "Altitud", value: product.altitud, icon: "/imagenes/mountain.png" },
-      { label: "Fecha de tueste", value: product.fecha_tueste, icon: "/imagenes/calendar.png" }
+      { label: "Fecha de tueste", value: product.fecha_tueste, icon: "/imagenes/calendar.png" },
+      { label: "Tueste", value: product.tueste, icon: "/imagenes/tueste.png" }
     ];
 
     const bottomSpecs = [
-      { label: "Perfil", value: product.perfil, icon: "palette" },
       { label: "Origen", value: product.origen, icon: "/imagenes/map.png" }
     ];
 
@@ -338,6 +339,19 @@ function renderMainProduct(product) {
 
     const renderSpec = s => {
       if (!s.value || s.value.trim() === "") return "";
+      if (s.label === "Tueste") {
+        return `
+          <div class="spec-item spec-item-tueste">
+            <div class="spec-info">
+              <div class="spec-tueste-head">
+                <span class="spec-label">${s.label}</span>
+                <span class="spec-value">${s.value}</span>
+              </div>
+              <img src="/imagenes/tueste.png?v=1797372500" class="spec-tueste-beans" alt="${s.label} ${s.value}">
+            </div>
+          </div>
+        `;
+      }
       const isPng = s.icon.includes(".png");
       return `
         <div class="spec-item">
@@ -610,6 +624,7 @@ async function loadSimilarProducts() {
       data-proceso="${p.proceso || ""}"
       data-perfil="${p.perfil || ""}"
       data-variedad="${p.variedad || ""}"
+      data-nivel-tueste="${p.tueste || ""}"
       data-tueste="${p.fecha_tueste || ""}"
       data-preparation="${p.preparation || ""}"
       data-discount="${activeDiscount}"
@@ -669,6 +684,7 @@ function initDefaultProduct() {
     proceso: firstCard.dataset.proceso,
     perfil: firstCard.dataset.perfil,
     variedad: firstCard.dataset.variedad,
+    tueste: firstCard.dataset.nivelTueste,
     fecha_tueste: firstCard.dataset.tueste,
     preparation: firstCard.dataset.preparation,
     discount: Number(firstCard.dataset.discount || 0)
@@ -714,12 +730,17 @@ function bindSimilarCardEvents() {
         proceso: card.dataset.proceso,
         perfil: card.dataset.perfil,
         variedad: card.dataset.variedad,
+        tueste: card.dataset.nivelTueste,
         fecha_tueste: card.dataset.tueste,
         preparation: card.dataset.preparation,
         discount: Number(card.dataset.discount || 0)
       });
 
-      productSection?.scrollIntoView({ behavior: "smooth" });
+      if (productSection) {
+        const topOffset = window.innerWidth <= 768 ? 80 : 88;
+        const targetY = Math.max(0, productSection.getBoundingClientRect().top + window.scrollY - topOffset);
+        window.scrollTo({ top: targetY, behavior: "smooth" });
+      }
       updateSimilarUI();
     };
   });
