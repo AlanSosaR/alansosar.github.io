@@ -186,6 +186,11 @@ function injectEditorStyles() {
       outline-offset: 4px;
       border-radius: 6px;
       cursor: text;
+      pointer-events: auto !important;
+      user-select: text !important;
+      -webkit-user-select: text !important;
+      position: relative;
+      z-index: 15;
       transition: outline-color .15s ease, background .15s ease;
     }
     .ns-cms-editing .ns-hero [data-cms-key],
@@ -226,6 +231,10 @@ function injectEditorStyles() {
       font-weight: 600;
       cursor: pointer;
       box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+    }
+    .ns-cms-editing .ns-hero .ns-cms-gallery-btn {
+      top: 76px;
+      right: 16px;
     }
     .ns-cms-modal-backdrop {
       position: fixed;
