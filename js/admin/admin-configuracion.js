@@ -749,7 +749,7 @@ async function guardarConfiguracion(e, scope = "slides", btnSave = e.currentTarg
 /* ============================================================
    AGREGAR SLIDE
    ============================================================ */
-btnAddSlide.addEventListener("click", () => {
+btnAddSlide?.addEventListener("click", () => {
   const slide = { url: "", titulo: "", subtitulo: "", _draft: true };
   slides.push(slide);
   abrirSlideSheet(slide);

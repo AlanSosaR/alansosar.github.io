@@ -221,7 +221,7 @@ document.addEventListener("DOMContentLoaded", () => {
     loading(true);
 
     try {
-      const { error } = await sb.auth.signUp({
+      const { data: signUpData, error } = await sb.auth.signUp({
         email: correo,
         password: pass,
         options: {
@@ -239,20 +239,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
       loading(false);
 
+      const hasSession = Boolean(signUpData?.session);
+
       // ✅ Snackbar NO autocierra
       const decision = await actionSnackbar({
-        message:
-          "Cuenta creada correctamente. Te enviamos un correo para confirmar tu cuenta. " +
-          "Si no lo ves en tu bandeja principal, revisa la carpeta de spam.",
+        message: hasSession
+          ? "Cuenta creada correctamente. Ya puedes comenzar a comprar en Café Cortero."
+          : "Cuenta creada correctamente. Te enviamos un correo para confirmar tu cuenta. " +
+            "Si no lo ves en tu bandeja principal, revisa la carpeta de spam.",
         type: "success",
-        confirmText: "Confirmar",
+        confirmText: hasSession ? "Continuar" : "Confirmar",
         showCancel: false,
       });
 
       // Solo continúa cuando el usuario confirma
       if (decision === "confirm") {
         closeSnackbar();
-        window.location.href = "/pages/auth/login.html";
+        window.location.href = hasSession ? "/pages/home/index.html" : "/pages/auth/login.html";
       }
 
     } catch (err) {
@@ -268,6 +271,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (msg.includes("users_phone_unique")) {
         marcar("telefono", "Este teléfono ya está registrado");
+        return;
+      }
+
+      if (msg.toLowerCase().includes("rate limit") || err?.status === 429) {
+        await actionSnackbar({
+          message:
+            "Se alcanzó el límite temporal de correos de registro. Intenta de nuevo en unos minutos o desactiva la confirmación por correo en Supabase.",
+          type: "error",
+          confirmText: "Entendido",
+          showCancel: false,
+        });
         return;
       }
 
