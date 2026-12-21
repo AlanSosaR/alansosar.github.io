@@ -10,7 +10,7 @@ console.log("✏️ finanzas/registrar.js — INIT");
 
   const CATEGORIAS = {
     ingreso: [
-      { icon: "point_of_sale", label: "Pedido POS · Café Convencional" },
+      { icon: "point_of_sale", label: "Venta en local · Café Convencional" },
       { icon: "local_shipping", label: "Venta Mayorista · Grano Oro" },
       { icon: "local_cafe", label: "Café Trillado" },
       { icon: "blender", label: "Café Molido" },
@@ -349,12 +349,35 @@ console.log("✏️ finanzas/registrar.js — INIT");
     document.getElementById("cat-sheet-close-btn")?.addEventListener("click", closeCategorySheet);
     document.getElementById("cat-sheet-handle")?.addEventListener("click", closeCategorySheet);
 
-    // --- Método de pago dropdown ---
+    // --- Método de pago (Bottom Sheet en móvil / Dropdown en PC) ---
     const METODOS_PAGO = ["Efectivo", "Transferencia", "POS Tarjeta", "Por cobrar"];
+    const METODOS_ICONOS = {
+      "Efectivo": "payments",
+      "Transferencia": "account_balance",
+      "POS Tarjeta": "credit_card",
+      "Por cobrar": "schedule"
+    };
+    const mpSheetScrim = document.getElementById("mp-sheet-scrim");
+    const mpSheetPanel = document.getElementById("mp-sheet-panel");
+    const mpSheetList = document.getElementById("mp-sheet-list");
+
+    function isMobileMp() {
+      return window.matchMedia("(max-width: 768px)").matches;
+    }
+
+    function applyMetodoPago(mp) {
+      metodoPago = mp;
+      const mpLabel = mpTrigger?.querySelector(".fin-cat-trigger-label");
+      const mpIcon = mpTrigger?.querySelector(".fin-cat-trigger-icon");
+      if (mpLabel) mpLabel.textContent = metodoPago;
+      if (mpIcon) mpIcon.textContent = METODOS_ICONOS[metodoPago] || "payments";
+    }
 
     function closeMpMenu() {
       mpTrigger?.classList.remove("open");
       mpMenu?.classList.remove("open");
+      mpSheetScrim?.classList.remove("open");
+      mpSheetPanel?.classList.remove("open");
     }
 
     function openMpMenu() {
@@ -362,7 +385,45 @@ console.log("✏️ finanzas/registrar.js — INIT");
       mpMenu?.classList.add("open");
     }
 
+    function openMpSheet() {
+      if (!mpSheetScrim || !mpSheetPanel || !mpSheetList) {
+        renderMpMenu();
+        openMpMenu();
+        return;
+      }
+      mpSheetList.innerHTML = METODOS_PAGO.map((mp) => {
+        const selected = mp === metodoPago;
+        const icon = METODOS_ICONOS[mp] || "payments";
+        return `<button type="button" class="cat-sheet-item${selected ? " selected" : ""}" data-metodo="${mp}">
+          <span class="material-symbols-outlined cat-sheet-item-icon">${icon}</span>
+          <span class="cat-sheet-item-text">${mp}</span>
+          ${selected ? `<span class="material-symbols-outlined" style="margin-left:auto;color:#377b4c;font-size:20px;">check</span>` : ""}
+        </button>`;
+      }).join("");
+      mpSheetList.querySelectorAll(".cat-sheet-item").forEach((item) => {
+        item.addEventListener("click", () => {
+          applyMetodoPago(item.dataset.metodo);
+          closeMpMenu();
+        });
+      });
+      mpTrigger?.classList.add("open");
+      mpSheetScrim.classList.add("open");
+      mpSheetPanel.classList.add("open");
+    }
+
+    mpSheetScrim?.addEventListener("click", closeMpMenu);
+    document.getElementById("mp-sheet-close-btn")?.addEventListener("click", closeMpMenu);
+    document.getElementById("mp-sheet-handle")?.addEventListener("click", closeMpMenu);
+
     mpTrigger?.addEventListener("click", () => {
+      if (isMobileMp()) {
+        if (mpSheetPanel?.classList.contains("open")) {
+          closeMpMenu();
+        } else {
+          openMpSheet();
+        }
+        return;
+      }
       if (mpMenu?.classList.contains("open")) {
         closeMpMenu();
       } else {
@@ -373,7 +434,7 @@ console.log("✏️ finanzas/registrar.js — INIT");
 
     document.addEventListener("click", (e) => {
       const dd = document.getElementById("fin-metodo-pago-chips");
-      if (dd && !dd.contains(e.target)) {
+      if (dd && !dd.contains(e.target) && !mpSheetPanel?.contains(e.target)) {
         closeMpMenu();
       }
     });
@@ -389,9 +450,7 @@ console.log("✏️ finanzas/registrar.js — INIT");
       }).join("");
       mpMenu.querySelectorAll(".fin-cat-menu-item").forEach(item => {
         item.addEventListener("click", () => {
-          metodoPago = item.dataset.metodo;
-          const mpLabel = mpTrigger?.querySelector(".fin-cat-trigger-label");
-          if (mpLabel) mpLabel.textContent = metodoPago;
+          applyMetodoPago(item.dataset.metodo);
           closeMpMenu();
         });
       });

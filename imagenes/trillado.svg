@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <g stroke="#2B2B2B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Hopper / Tolva -->
+    <path d="M40 24h48l-10 20H50L40 24Z"/>
+    <!-- Body / Cámara de trillado -->
+    <rect x="44" y="44" width="40" height="32" rx="8"/>
+    <!-- Inner drum / Rodillo trillador -->
+    <circle cx="64" cy="60" r="9"/>
+    <circle cx="64" cy="60" r="2.5" fill="#377b4c" stroke="none"/>
+    <!-- Base / Chasis -->
+    <path d="M48 76v10M80 76v10"/>
+    <path d="M36 96h56"/>
+    <!-- Chute / Salida -->
+    <path d="M56 76l-4 12M72 76l4 12"/>
+  </g>
+  <!-- Granos trillados limpios -->
+  <g fill="#377b4c">
+    <ellipse cx="56" cy="14" rx="4.5" ry="6.5" transform="rotate(-18 56 14)"/>
+    <ellipse cx="72" cy="16" rx="4" ry="6" transform="rotate(20 72 16)"/>
+    <ellipse cx="56" cy="108" rx="4.5" ry="6.5" transform="rotate(-20 56 108)"/>
+    <ellipse cx="72" cy="108" rx="4.5" ry="6.5" transform="rotate(22 72 108)"/>
+  </g>
+</svg>

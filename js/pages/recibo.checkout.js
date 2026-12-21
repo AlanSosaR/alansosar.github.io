@@ -116,7 +116,7 @@ rawCarrito.forEach((it) => {
     const stages = it.metadata?.stages || ["tostado"];
     const lbs = Number(it.metadata?.pounds || it.qty || 1);
     const catalog = {
-      trillado: { id: "00000000-0000-4000-8000-000000000001", name: "Servicio de Trillado", img: "/imagenes/clasificacion.png", price: 3.00, grind: "En grano" },
+      trillado: { id: "00000000-0000-4000-8000-000000000001", name: "Servicio de Trillado", img: "/imagenes/trillado.svg", price: 3.00, grind: "En grano" },
       tostado:  { id: "00000000-0000-4000-8000-000000000002", name: `Servicio de Tostado (${it.metadata?.tueste || "Medio"})`, img: "/imagenes/machine.png", price: 7.00, grind: `Tueste ${it.metadata?.tueste || "Medio"}` },
       molido:   { id: "00000000-0000-4000-8000-000000000003", name: `Servicio de Molido (${it.metadata?.molienda || "Filtro / V60"})`, img: "/imagenes/smart-factory.png", price: 3.00, grind: it.metadata?.molienda || "Molido" }
     };

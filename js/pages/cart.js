@@ -11,6 +11,80 @@
 
 const CART_KEY = "cafecortero_cart";
 const CHECKOUT_KEY = "checkout_cart";
+const BOLSA_EMPAQUE_ID = "00000000-0000-4000-8000-000000000004";
+const BOLSA_EMPAQUE_PRICE = 2.00;
+const BOLSA_EMPAQUE_IMG = "/imagenes/coffeeSHOP.png?v=2";
+
+function isBolsaItem(item) {
+  return String(item?.product_id || "") === BOLSA_EMPAQUE_ID;
+}
+
+function isServiceItem(item) {
+  if (!item || isBolsaItem(item)) return false;
+  return (
+    item.type === "service" ||
+    String(item.product_id || "").startsWith("service_") ||
+    String(item.category || "").toLowerCase() === "servicios"
+  );
+}
+
+function createBolsaCartItem(qty = 1) {
+  return {
+    product_id: BOLSA_EMPAQUE_ID,
+    type: "service",
+    name: "Bolsa de empaque",
+    price: BOLSA_EMPAQUE_PRICE,
+    price_original: BOLSA_EMPAQUE_PRICE,
+    discount_percent: 0,
+    img: BOLSA_EMPAQUE_IMG,
+    image_url: BOLSA_EMPAQUE_IMG,
+    qty,
+    category: "Servicios",
+    presentation: "1 unidad",
+    grind: "Empaque"
+  };
+}
+
+let cachedAdminAuthId = null;
+let cachedIsAdmin = false;
+
+async function isAdminUser() {
+  const sb = getSupabaseClient();
+  if (!sb) return false;
+  try {
+    const { data, error } = await sb.auth.getSession();
+    const user = !error ? data?.session?.user : null;
+    if (!user?.id) {
+      cachedAdminAuthId = null;
+      cachedIsAdmin = false;
+      return false;
+    }
+    if (cachedAdminAuthId === user.id) return cachedIsAdmin;
+
+    let rol = null;
+    const { data: byId } = await sb
+      .from("users")
+      .select("rol")
+      .eq("id", user.id)
+      .maybeSingle();
+    rol = byId?.rol || null;
+
+    if (!rol && user.email) {
+      const { data: byEmail } = await sb
+        .from("users")
+        .select("rol")
+        .eq("email", user.email)
+        .maybeSingle();
+      rol = byEmail?.rol || null;
+    }
+
+    cachedAdminAuthId = user.id;
+    cachedIsAdmin = String(rol || "").trim().toLowerCase() === "admin";
+    return cachedIsAdmin;
+  } catch {
+    return false;
+  }
+}
 
 /* ================= HELPERS ================= */
 function getCart() {
@@ -19,7 +93,7 @@ function getCart() {
     let migrated = false;
     const clean = [];
     const catalog = {
-      trillado: { id: "00000000-0000-4000-8000-000000000001", baseName: "Servicio de Trillado", img: "/imagenes/clasificacion.png", price: 3.00, grind: "En grano" },
+      trillado: { id: "00000000-0000-4000-8000-000000000001", baseName: "Servicio de Trillado", img: "/imagenes/trillado.svg", price: 3.00, grind: "En grano" },
       tostado:  { id: "00000000-0000-4000-8000-000000000002", baseName: "Servicio de Tostado", img: "/imagenes/machine.png", price: 7.00, grind: "En grano" },
       molido:   { id: "00000000-0000-4000-8000-000000000003", baseName: "Servicio de Molido", img: "/imagenes/smart-factory.png", price: 3.00, grind: "Molido" }
     };
@@ -185,6 +259,7 @@ async function renderCart() {
   const ids = [...new Set(cart.filter(i => i.type !== "service" && !String(i.product_id).startsWith("service_")).map(i => i.product_id))];
 
   await fetchStocks(ids);
+  const isAdmin = await isAdminUser();
   updateHeaderCartTitle(cart);
 
   const container = document.getElementById("cart-container");
@@ -197,9 +272,16 @@ async function renderCart() {
   const main = document.querySelector("main");
 
   if (!container) return;
-  container.innerHTML = "";
+
+  // Preservar scroll antes de re-renderizar (evita salto hacia arriba en móvil)
+  const slotEl = document.getElementById("resumen-items-slot");
+  const savedWindowY = window.scrollY;
+  const savedContainerScroll = container.scrollTop;
+  const savedSlotScroll = slotEl ? slotEl.scrollTop : 0;
+  const savedResumenScroll = resumenBox ? resumenBox.scrollTop : 0;
 
   if (!cart.length) {
+    container.innerHTML = "";
     main?.classList.add("carrito-vacio-activo");
     document.body.classList.add("carrito-vacio");
     if (typeof window.syncAttendantHeader === "function") window.syncAttendantHeader();
@@ -239,6 +321,7 @@ async function renderCart() {
   }
 
   const template = document.getElementById("template-cart-item");
+  const frag = document.createDocumentFragment();
   let subtotalOriginal = 0;
   let totalConDescuentoItems = 0;
 
@@ -250,7 +333,16 @@ async function renderCart() {
     const current = Number(item.price || 0);
 
     const imgEl = clone.querySelector(".item-image");
-    const resolvedImg = item.img || item.image_url || imagesCache[item.product_id] || "/imagenes/no-image.png";
+    const pid = String(item.product_id || "");
+    const resolvedImg = pid === "00000000-0000-4000-8000-000000000001"
+      ? "/imagenes/trillado.svg"
+      : pid === "00000000-0000-4000-8000-000000000002"
+        ? "/imagenes/machine.png?v=2"
+        : pid === "00000000-0000-4000-8000-000000000003"
+          ? "/imagenes/smart-factory.png?v=3"
+          : pid === BOLSA_EMPAQUE_ID
+            ? BOLSA_EMPAQUE_IMG
+            : (item.img || item.image_url || imagesCache[item.product_id] || "/imagenes/no-image.png");
     if (imgEl) {
       imgEl.src = resolvedImg;
       imgEl.alt = item.name || "Producto";
@@ -369,8 +461,79 @@ async function renderCart() {
     subtotalOriginal += original * qty;
     totalConDescuentoItems += current * qty;
 
-    container.appendChild(clone);
+    frag.appendChild(clone);
   });
+
+  // Mostrar "Bolsa de empaque" en 0 solo para admin cuando hay servicios en el carrito
+  const hasServiceInCart = cart.some(isServiceItem);
+  const hasBolsaInCart = cart.some(isBolsaItem);
+  if (isAdmin && hasServiceInCart && !hasBolsaInCart) {
+    const clone = template.content.cloneNode(true);
+    const itemEl = clone.querySelector(".item");
+    if (itemEl) itemEl.classList.add("item-bolsa-empaque-placeholder");
+
+    const imgEl = clone.querySelector(".item-image");
+    if (imgEl) {
+      imgEl.src = BOLSA_EMPAQUE_IMG;
+      imgEl.alt = "Bolsa de empaque";
+      imgEl.onerror = () => {
+        imgEl.onerror = null;
+        imgEl.src = "/imagenes/no-image.png";
+      };
+    }
+
+    const eyebrowEl = clone.querySelector(".item-eyebrow");
+    if (eyebrowEl) {
+      eyebrowEl.textContent = "Empaque";
+      eyebrowEl.classList.remove("hidden");
+    }
+
+    clone.querySelector(".item-name").textContent = "Bolsa de empaque";
+    clone.querySelector(".item-price").innerHTML = `L ${BOLSA_EMPAQUE_PRICE.toFixed(2)} <span class="unit-text">/ unidad</span>`;
+    clone.querySelector(".qty-number").textContent = "0";
+
+    const metaRowEl = clone.querySelector(".item-meta-row");
+    if (metaRowEl) {
+      const s1 = document.createElement("span");
+      s1.textContent = "Para servicios";
+      const dot = document.createElement("span");
+      dot.className = "item-meta-dot";
+      dot.setAttribute("aria-hidden", "true");
+      dot.textContent = "•";
+      const s2 = document.createElement("span");
+      s2.className = "item-meta-stock in-stock";
+      s2.textContent = "Opcional";
+      metaRowEl.appendChild(s1);
+      metaRowEl.appendChild(dot);
+      metaRowEl.appendChild(s2);
+      metaRowEl.classList.remove("hidden");
+    }
+
+    const btnMinus = clone.querySelector('[data-action="minus"]');
+    if (btnMinus) btnMinus.disabled = true;
+
+    const btnPlus = clone.querySelector('[data-action="plus"]');
+    if (btnPlus) btnPlus.dataset.action = "bolsa-plus";
+
+    const btnDel = clone.querySelector('[data-action="del"]');
+    if (btnDel) btnDel.style.visibility = "hidden";
+
+    frag.appendChild(clone);
+  }
+
+  container.replaceChildren(frag);
+
+  // Restaurar scroll exacto tras reemplazar nodos sin colapsar altura
+  const restoreScroll = () => {
+    if (slotEl) slotEl.scrollTop = savedSlotScroll;
+    if (resumenBox) resumenBox.scrollTop = savedResumenScroll;
+    container.scrollTop = savedContainerScroll;
+    if (Math.abs(window.scrollY - savedWindowY) > 1) {
+      window.scrollTo(0, savedWindowY);
+    }
+  };
+  restoreScroll();
+  requestAnimationFrame(restoreScroll);
 
   const discountFromItems = subtotalOriginal - totalConDescuentoItems;
   const subtotalParaCupon = totalConDescuentoItems;
@@ -442,14 +605,27 @@ document.getElementById("cart-container")?.addEventListener("click", async e => 
   const btn = e.target.closest("button");
   if (!btn) return;
 
-  const index = Number(btn.dataset.index);
   const action = btn.dataset.action;
   const cart = getCart();
 
+  if (action === "bolsa-plus") {
+    const existing = cart.find(isBolsaItem);
+    if (existing) {
+      existing.qty = Number(existing.qty || 0) + 1;
+    } else {
+      cart.push(createBolsaCartItem(1));
+    }
+    saveCart(cart);
+    await renderCart();
+    return;
+  }
+
+  const index = Number(btn.dataset.index);
   if (!cart[index]) return;
 
   if (action === "plus") {
-    const stock = stocksCache[cart[index].product_id];
+    const isSvc = isServiceItem(cart[index]) || isBolsaItem(cart[index]);
+    const stock = isSvc ? 9999 : (stocksCache[cart[index].product_id] ?? 999);
     if (cart[index].qty < stock) {
       cart[index].qty++;
     } else {

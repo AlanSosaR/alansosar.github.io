@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="/css/ui/header.search.css?v=2">
   <link rel="stylesheet" href="/css/ui/footer.css">
   <link rel="stylesheet" href="/css/finanzas.css">
-  <link rel="stylesheet" href="/css/finanzas-dona360.css?v=37">
+  <link rel="stylesheet" href="/css/finanzas-dona360.css?v=45">
   <style>
     .material-symbols-outlined {
       font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
@@ -565,30 +565,6 @@
           </div>
         </div>
 
-        <!-- Resumen carrusel: Base inicial / Entró / Salió / Neto -->
-        <div class="fin-rep-summary-grid">
-          <div class="fin-rep-summary-card" data-rubro="base">
-            <span class="fin-rep-sum-label">Base inicial</span>
-            <span class="fin-rep-sum-val" id="rep-base-monto" style="color:#8D6E63;">L 0.00</span>
-          </div>
-          <div class="fin-rep-summary-card" data-rubro="ingreso">
-            <span class="fin-rep-sum-label">Entró</span>
-            <span class="fin-rep-sum-val primary" id="rep-ingresos-monto">L 0.00</span>
-          </div>
-          <div class="fin-rep-summary-card" data-rubro="egreso">
-            <span class="fin-rep-sum-label">Salió</span>
-            <span class="fin-rep-sum-val error" id="rep-egresos-monto">L 0.00</span>
-          </div>
-          <div class="fin-rep-summary-card" data-rubro="all">
-            <span class="fin-rep-sum-label">Neto</span>
-            <span class="fin-rep-sum-val neto" id="rep-neto-monto">L 0.00</span>
-          </div>
-          <div class="fin-rep-summary-card" data-rubro="porcobrar">
-            <span class="fin-rep-sum-label">Por cobrar</span>
-            <span class="fin-rep-sum-val" id="rep-porcobrar-monto" style="color:#B26A00;">L 0.00</span>
-          </div>
-        </div>
-
         <!-- Tarjeta blanca de gráficas -->
         <div class="fin-rep-chart-card">
           <div class="fin-rep-tabs">
@@ -598,7 +574,7 @@
             </button>
             <button type="button" class="fin-rep-tab" id="view-btn-donut" data-view="donut">
               <span class="material-symbols-outlined">pie_chart</span>
-              <span>Gastos</span>
+              <span>Balance</span>
             </button>
           </div>
 
@@ -609,26 +585,28 @@
             <div class="fin-chart-container" style="height:290px;position:relative;">
               <canvas id="fin-chart"></canvas>
             </div>
+            <div class="fin-rep-breakdown" id="rep-bar-breakdown"></div>
           </div>
 
-          <!-- VISTA GASTOS / DONA 360 -->
+          <!-- VISTA GASTOS / INSIGHTS ARCO -->
           <div class="fin-donut-view" id="fin-donut-view" style="display:none;">
-            <div class="fin-donut-top-row">
-              <div class="fin-donut-stage">
-                <svg id="fin-donut-svg" viewBox="0 0 280 280" class="fin-donut-svg" aria-label="Dona 360 de finanzas"></svg>
-
-                <div class="fin-donut-center" id="fin-donut-center" role="button" tabindex="0" aria-label="Restablecer filtro a Ambos" title="Tocar para restablecer a Ambos">
-                  <span class="fin-donut-center-label" id="fin-donut-center-label">Saldo actual</span>
-                  <div class="fin-saldo-monto" id="fin-donut-saldo-monto" style="white-space: nowrap;">0.00</div>
-                  <div class="fin-saldo-compare" id="saldo-compare">
-                    <span class="material-symbols-outlined fin-saldo-compare-icon" id="saldo-compare-icon">trending_up</span>
-                    <span class="fin-saldo-compare-badge" id="saldo-compare-badge">+0.00</span>
+            <div class="fin-arc-insights" id="fin-arc-insights">
+              <div class="fin-arc-left">
+                <span class="fin-arc-sub" id="fin-arc-sub">Saldo actual</span>
+                <div class="fin-arc-amount font-mono" id="fin-arc-amount">L 0.00</div>
+                <div class="fin-arc-pill" id="fin-arc-pill">+ L 0.00</div>
+                <div class="fin-arc-progress-wrap" id="fin-arc-progress-wrap" style="display:none;">
+                  <div class="fin-arc-progress-track">
+                    <div class="fin-arc-progress-fill" id="fin-arc-progress-fill" style="width:0%;"></div>
                   </div>
-                  <div class="fin-donut-reset-hint" id="fin-donut-reset-hint" style="display:none; font-family:'Poppins',sans-serif; font-size:10px; font-weight:600; color:#8D6E63; margin-top:4px;">&#x21A9; Ver todo</div>
+                  <span class="fin-arc-progress-meta" id="fin-arc-progress-meta"></span>
                 </div>
+                <button type="button" class="fin-arc-reset" id="fin-arc-reset" style="display:none;">&#x21A9; Ver todo</button>
               </div>
-
-              <div class="fin-donut-legend" id="rep-donut-legend"></div>
+              <div class="fin-arc-stage" id="fin-arc-stage" aria-label="Selector curvo de rubros">
+                <svg id="fin-donut-svg" viewBox="0 0 190 256" class="fin-arc-svg" aria-hidden="true"></svg>
+                <div id="fin-arc-nodes" class="fin-arc-nodes"></div>
+              </div>
             </div>
 
             <div class="fin-rep-breakdown" id="rep-gastos-breakdown"></div>
@@ -653,7 +631,7 @@
         </div>
         <div class="fin-sheet-heading">
           <span class="fin-sheet-type-badge" id="sheet-type-badge">Ingreso</span>
-          <h3 class="fin-sheet-title" id="sheet-title">Pedido POS</h3>
+          <h3 class="fin-sheet-title" id="sheet-title">Venta en local</h3>
         </div>
         <button class="fin-sheet-close" id="sheet-close-btn" aria-label="Cerrar">
           <span class="material-symbols-outlined">close</span>
@@ -775,6 +753,6 @@
   <script type="module" src="/js/ui/header.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="/js/finanzas/dashboard.js?v=37"></script>
+  <script src="/js/finanzas/dashboard.js?v=48"></script>
 </body>
 </html>

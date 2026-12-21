@@ -12,7 +12,7 @@
     trillado: {
       id: '00000000-0000-4000-8000-000000000001',
       baseName: 'Servicio de Trillado',
-      img: '/imagenes/clasificacion.png',
+      img: '/imagenes/trillado.svg',
       grind: 'En grano'
     },
     tostado: {

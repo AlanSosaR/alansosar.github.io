@@ -211,7 +211,7 @@ function getServiceIconUrl(product) {
   if (product?.image_url) return getImageUrl(product);
   const name = String(product?.name || "").toLowerCase();
   if (product?.id === "00000000-0000-4000-8000-000000000001" || name.includes("trillado")) {
-    return "/imagenes/clasificacion.png";
+    return "/imagenes/trillado.svg";
   }
   if (product?.id === "00000000-0000-4000-8000-000000000002" || name.includes("tostado")) {
     return "/imagenes/machine.png";

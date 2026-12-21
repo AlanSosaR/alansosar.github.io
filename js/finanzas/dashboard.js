@@ -69,7 +69,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
 
   function formatMovimientoTitulo(categoria) {
     if (!categoria) return "Movimiento";
-    return categoria === "Pedido POS" ? "Venta en local" : categoria;
+    return String(categoria || "").replace(/Pedido POS/g, "Venta en local");
   }
 
   function fmtSoloNum(n) {
@@ -542,15 +542,17 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       if (els.egresosMonto()) els.egresosMonto().innerHTML = fmtMontoHTML(egrTotal, "", "#C62828");
       if (els.ahorroMonto()) els.ahorroMonto().innerHTML = fmtMontoHTML(ahrTotal, "", "#512615");
 
-      // Actualizar resumen en Reportes (Base inicial / Entró / Salió / Neto)
+      // Actualizar resumen en Reportes (Base inicial / Entró / Salió / Ahorrado / Por cobrar / Neto)
       const repBaseEl = document.getElementById("rep-base-monto");
       const repIngEl = document.getElementById("rep-ingresos-monto");
       const repEgrEl = document.getElementById("rep-egresos-monto");
+      const repAhrEl = document.getElementById("rep-ahorro-monto");
       const repNetoEl = document.getElementById("rep-neto-monto");
       const netoTotal = ingTotal - egrTotal;
       if (repBaseEl) repBaseEl.innerHTML = fmtMontoHTML(saldoInicial, "", "#8D6E63");
       if (repIngEl) repIngEl.innerHTML = fmtMontoHTML(ingTotal, "", "#2E7D32");
       if (repEgrEl) repEgrEl.innerHTML = fmtMontoHTML(egrTotal, "", "#C62828");
+      if (repAhrEl) repAhrEl.innerHTML = fmtMontoHTML(ahrTotal, "", "#512615");
       if (repNetoEl) {
         repNetoEl.innerHTML = netoTotal < 0
           ? fmtMontoHTML(Math.abs(netoTotal), "-", "#C62828")
@@ -663,117 +665,188 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
   }
 
   /* ============================================================
-     1.C GEOMETRÍA DE DONA CONTINUA (ANILLO PLANO CON COLORES DE LA APP)
+     1.C SELECTOR CURVO DE RUBROS (ARC INSIGHTS — ESTILO M3)
      ============================================================ */
   function renderDonut360() {
     const svg = document.getElementById("fin-donut-svg");
-    if (!svg) return;
+    const nodesEl = document.getElementById("fin-arc-nodes");
+    if (!svg || !nodesEl) return;
 
-    const { ingTotal, egrTotal, ahrTotal, saldoInicial, porCobrarTotal } = currentTotals;
+    const { saldoActual, ingTotal, egrTotal, ahrTotal, saldoInicial, porCobrarTotal, porCobrarCount } = currentTotals;
     const baseMonto = Math.max(0, saldoInicial);
 
-    // Lista de rubros con la paleta oficial Café Cortero
     const categories = [
-      { id: "base", label: "Base inicial", monto: baseMonto, color: "#8D6E63" },
-      { id: "ingreso", label: "Entró", monto: Math.max(0, ingTotal), color: "#377b4c" },
-      { id: "egreso", label: "Salió", monto: Math.max(0, egrTotal), color: "#C62828" },
-      { id: "ahorro", label: "Ahorrado", monto: Math.max(0, ahrTotal), color: "#512615" },
-      { id: "porcobrar", label: "Por cobrar", monto: Math.max(0, porCobrarTotal), color: "#F9A825" },
+      { id: "base", label: "Base inicial", icon: "account_balance_wallet", monto: baseMonto, color: "#8D6E63" },
+      { id: "ingreso", label: "Entró", icon: "trending_up", monto: Math.max(0, ingTotal), color: "#377b4c" },
+      { id: "egreso", label: "Salió", icon: "trending_down", monto: Math.max(0, egrTotal), color: "#C62828" },
+      { id: "ahorro", label: "Ahorrado", icon: "savings", monto: Math.max(0, ahrTotal), color: "#512615" },
+      { id: "porcobrar", label: "Por cobrar", icon: "schedule", monto: Math.max(0, porCobrarTotal), color: "#F9A825" },
     ];
 
-    // Solo mostrar segmentos con monto real > 0 (sin porciones falsas en 0%)
-    const positiveCats = categories.filter(c => c.monto > 0);
-    const sumPositive = positiveCats.reduce((s, c) => s + c.monto, 0);
+    const totalSum = categories.reduce((s, c) => s + c.monto, 0);
+    const isFiltered = activeRubro !== "all" && categories.some((c) => c.id === activeRubro);
+    const activeCat = isFiltered
+      ? categories.find((c) => c.id === activeRubro)
+      : (categories.find((c) => c.monto > 0) || categories[0]);
 
-    const cx = 140;
-    const cy = 140;
-    const R = 104;
+    // Actualizar panel izquierdo (monto grande + etiqueta + badge)
+    const subEl = document.getElementById("fin-arc-sub");
+    const amtEl = document.getElementById("fin-arc-amount");
+    const pillEl = document.getElementById("fin-arc-pill");
+    const resetEl = document.getElementById("fin-arc-reset");
+    const progWrapEl = document.getElementById("fin-arc-progress-wrap");
+    const progFillEl = document.getElementById("fin-arc-progress-fill");
+    const progMetaEl = document.getElementById("fin-arc-progress-meta");
 
-    function polarToCartesian(centerX, centerY, radius, angleInDegrees) {
-      const angleInRadians = (angleInDegrees - 90) * Math.PI / 180.0;
-      return {
-        x: centerX + (radius * Math.cos(angleInRadians)),
-        y: centerY + (radius * Math.sin(angleInRadians)),
-      };
+    const pctOf = (m) => (totalSum > 0 ? Math.round((m / totalSum) * 100) : 0);
+
+    // Recuperación de Base inicial: cada ingreso registrado va completando la inversión
+    const totalIngresosHist = Array.isArray(allMovimientos) && allMovimientos.length
+      ? allMovimientos.filter((m) => m.tipo === "ingreso").reduce((s, m) => s + Number(m.monto || 0), 0)
+      : Math.max(0, saldoActual);
+    const recuperado = Math.max(0, totalIngresosHist);
+    const pctRecRaw = baseMonto > 0 ? (recuperado / baseMonto) * 100 : 0;
+    const pctRecClamped = Math.min(100, pctRecRaw);
+    const pctRecLabel = pctRecClamped > 0 && pctRecClamped < 10
+      ? pctRecClamped.toFixed(1)
+      : String(Math.round(pctRecClamped));
+    const faltanteBase = Math.max(0, baseMonto - recuperado);
+
+    if (subEl && amtEl && pillEl) {
+      if (isFiltered && activeCat) {
+        subEl.textContent = activeCat.label;
+        amtEl.textContent = `L ${fmtSoloNum(activeCat.monto)}`;
+        amtEl.style.color = activeCat.id === "porcobrar" ? "#B26A00" : activeCat.color;
+
+        if (activeCat.id === "base") {
+          const done = baseMonto > 0 && recuperado >= baseMonto;
+          pillEl.textContent = done ? "100% recuperado" : `${pctRecLabel}% recuperado`;
+          pillEl.style.color = done || recuperado > 0 ? "#2E7D32" : "#8D6E63";
+          pillEl.style.borderColor = done || recuperado > 0 ? "#377b4c" : "#8D6E63";
+          if (progWrapEl && progFillEl && progMetaEl) {
+            progWrapEl.style.display = "flex";
+            progFillEl.style.width = `${pctRecClamped > 0 ? Math.max(3, pctRecClamped).toFixed(1) : 0}%`;
+            progMetaEl.innerHTML = done
+              ? `<span style="color:#2E7D32;font-weight:600;">Inversión cubierta · L ${fmtSoloNum(recuperado)}</span>`
+              : `<span style="color:#2E7D32;font-weight:600;">L ${fmtSoloNum(recuperado)}</span> · <span style="color:#C62828;font-weight:600;">Faltan L ${fmtSoloNum(faltanteBase)}</span>`;
+          }
+        } else {
+          if (progWrapEl) progWrapEl.style.display = "none";
+          if (activeCat.id === "porcobrar" && porCobrarCount > 0) {
+            pillEl.textContent = `${pctOf(activeCat.monto)}% · ${porCobrarCount} ${porCobrarCount === 1 ? "pedido" : "pedidos"}`;
+          } else {
+            pillEl.textContent = `${pctOf(activeCat.monto)}% del total`;
+          }
+          pillEl.style.color = activeCat.id === "porcobrar" ? "#B26A00" : activeCat.color;
+          pillEl.style.borderColor = activeCat.color;
+        }
+      } else {
+        const neto = ingTotal - egrTotal;
+        if (progWrapEl) progWrapEl.style.display = "none";
+        subEl.textContent = "Saldo actual";
+        amtEl.textContent = `L ${fmtSoloNum(saldoActual)}`;
+        amtEl.style.color = "#2B2B2B";
+        pillEl.textContent = `${neto >= 0 ? "+" : "-"} L ${fmtSoloNum(Math.abs(neto))}`;
+        pillEl.style.color = neto >= 0 ? "#2E7D32" : "#C62828";
+        pillEl.style.borderColor = "#D5DFD8";
+      }
     }
 
-    function describeArc(x, y, radius, startAngle, endAngle) {
-      const diff = Math.min(359.99, Math.max(0.01, endAngle - startAngle));
-      const start = polarToCartesian(x, y, radius, startAngle);
-      const end = polarToCartesian(x, y, radius, startAngle + diff);
-      const largeArcFlag = diff > 180 ? 1 : 0;
-      return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${radius} ${radius} 0 ${largeArcFlag} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
+    if (resetEl) {
+      resetEl.style.display = isFiltered ? "inline-flex" : "none";
+      if (!resetEl.dataset.bound) {
+        resetEl.dataset.bound = "1";
+        resetEl.addEventListener("click", () => seleccionarRubro("all"));
+      }
     }
 
-    // Colores sólidos apastelados para segmentos inactivos al filtrar
-    const INACTIVE_COLORS = {
-      ingreso: "#CBE2D2",
-      base: "#DDD3CF",
-      egreso: "#F1C6C6",
-      ahorro: "#CFC2BD",
-      porcobrar: "#FDE6BC",
+    // Geometría del arco curvo: cada rubro mantiene su orden fijo y se expande en su lugar sin tocar a los vecinos
+    const cx = 18;
+    const cy = 148;
+    const R = 128;
+    const STROKE_W = 42;
+    const CAP_DEG = ((STROKE_W / 2) / R) * (180 / Math.PI); // ~9.4° (mitad del stroke-linecap round)
+    const PILL_OUTER_DEG = 40;
+    const INACTIVE_OUTER_DEG = CAP_DEG * 2; // diámetro visual = 42px
+    const GAP_DEG = 3.5;
+
+    const pt = (deg) => {
+      const rad = (deg * Math.PI) / 180;
+      return { x: cx + R * Math.cos(rad), y: cy + R * Math.sin(rad) };
     };
 
-    let pathsHtml = "";
-    const isFiltered = activeRubro !== "all";
+    const arcPath = (a0, a1) => {
+      const s = pt(a0);
+      const e = pt(a1);
+      const large = Math.abs(a1 - a0) > 180 ? 1 : 0;
+      return `M ${s.x.toFixed(2)} ${s.y.toFixed(2)} A ${R} ${R} 0 ${large} 1 ${e.x.toFixed(2)} ${e.y.toFixed(2)}`;
+    };
 
-    const stage = svg.closest(".fin-donut-stage") || svg.closest(".fin-donut-view");
-    if (stage) {
-      stage.classList.toggle("donut-filtered", isFiltered);
-      if (isFiltered) stage.setAttribute("data-active-filter", activeRubro);
-      else stage.removeAttribute("data-active-filter");
-    }
-    svg.classList.toggle("donut-filtered", isFiltered);
-    if (isFiltered) svg.setAttribute("data-active-filter", activeRubro);
-    else svg.removeAttribute("data-active-filter");
+    let cursor = -84;
+    let svgInner = "";
+    let nodesHtml = "";
 
-    // Pista base sutil para look moderno y pulido
-    pathsHtml += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#F0F3F1" stroke-width="28" />`;
+    categories.forEach((cat) => {
+      const isActive = cat.id === activeCat.id;
+      const p = cat.id === "base" ? pctRecLabel : String(pctOf(cat.monto));
 
-    if (positiveCats.length > 0 && sumPositive > 0) {
-      const GAP_DEG = positiveCats.length > 1 ? 3 : 0;
-      const MIN_POS_DEG = positiveCats.length > 1 ? 6 : 360;
-      const usableDeg = 360 - (GAP_DEG * positiveCats.length);
+      if (isActive) {
+        const outerStart = cursor;
+        const outerEnd = cursor + PILL_OUTER_DEG;
+        cursor = outerEnd + GAP_DEG;
 
-      // Asignar ángulos proporcionales garantizando visibilidad mínima real solo a montos > 0
-      const rawAngles = positiveCats.map((c) => (c.monto / sumPositive) * usableDeg);
-      const finalAngles = rawAngles.map((a) => Math.max(MIN_POS_DEG, a));
-      const totalFinal = finalAngles.reduce((s, a) => s + a, 0);
-      const scale = usableDeg / totalFinal;
+        // El path interior se recorta CAP_DEG por cada lado para que la cápsula redondeada no invada a los vecinos
+        const innerStart = outerStart + CAP_DEG;
+        const innerEnd = outerEnd - CAP_DEG;
+        const pillPath = arcPath(innerStart, innerEnd);
+        const pIcon = pt(innerStart - 0.5);
+        const pPct = pt(innerEnd + 0.5);
+        const midAngle = (innerStart + innerEnd) / 2;
+        const rawRot = midAngle + 90;
+        const rot = rawRot > 90 ? rawRot - 180 : (rawRot < -90 ? rawRot + 180 : rawRot);
 
-      let currentAngle = -90;
-      positiveCats.forEach((cat, idx) => {
-        const angle = finalAngles[idx] * scale;
-        const startAngle = currentAngle + GAP_DEG / 2;
-        const endAngle = startAngle + angle;
-        currentAngle += angle + GAP_DEG;
+        svgInner += `
+          <path class="fin-arc-active-path" d="${pillPath}" fill="none" stroke="${cat.color}" stroke-width="${STROKE_W}" stroke-linecap="round" data-rubro="${cat.id}" style="cursor:pointer;" />
+          <text x="${pPct.x.toFixed(1)}" y="${(pPct.y + 4).toFixed(1)}" transform="rotate(${Math.max(-42, Math.min(42, rot)).toFixed(1)} ${pPct.x.toFixed(1)} ${pPct.y.toFixed(1)})" fill="#FFFFFF" font-family="Poppins, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle" style="pointer-events:none;">${p}%</text>
+        `;
 
-        const isActive = activeRubro === cat.id;
-        const arcColor = (!isFiltered || isActive) ? cat.color : (INACTIVE_COLORS[cat.id] || "#DDD3CF");
-        const arcStroke = isActive ? 34 : 28;
+        nodesHtml += `
+          <button type="button"
+            class="fin-arc-node is-active"
+            data-rubro="${cat.id}"
+            title="${cat.label} (${p}%)"
+            aria-label="${cat.label}: ${p}%"
+            style="left:${(pIcon.x / 190 * 100).toFixed(2)}%; top:${(pIcon.y / 256 * 100).toFixed(2)}%;">
+            <span class="material-symbols-outlined">${cat.icon}</span>
+          </button>
+        `;
+      } else {
+        const mid = cursor + INACTIVE_OUTER_DEG / 2;
+        cursor += INACTIVE_OUTER_DEG + GAP_DEG;
 
-        if (positiveCats.length === 1) {
-          pathsHtml += `
-            <g class="fin-donut-pill ${isActive ? 'active-pill-segment' : ''}" data-rubro="${cat.id}" style="cursor:pointer;">
-              <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${arcColor}" stroke-width="${arcStroke}" style="transition:stroke 0.2s ease, stroke-width 0.2s ease;" />
-            </g>
-          `;
-        } else {
-          const arcPath = describeArc(cx, cy, R, startAngle, endAngle);
-          pathsHtml += `
-            <g class="fin-donut-pill ${isActive ? 'active-pill-segment' : ''}" data-rubro="${cat.id}" style="cursor:pointer;">
-              <path d="${arcPath}" fill="none" stroke="${arcColor}" stroke-width="${arcStroke}" stroke-linecap="butt" style="transition:stroke 0.2s ease, stroke-width 0.2s ease;" />
-            </g>
-          `;
-        }
-      });
-    }
+        const pos = pt(mid);
+        nodesHtml += `
+          <button type="button"
+            class="fin-arc-node"
+            data-rubro="${cat.id}"
+            title="${cat.label} (${p}%)"
+            aria-label="${cat.label}: ${p}%"
+            style="left:${(pos.x / 190 * 100).toFixed(2)}%; top:${(pos.y / 256 * 100).toFixed(2)}%;">
+            <span class="material-symbols-outlined" style="color:${cat.monto > 0 ? cat.color : "#6B6B6B"};">${cat.icon}</span>
+          </button>
+        `;
+      }
+    });
 
-    svg.innerHTML = `<g class="fin-donut-paths-group">${pathsHtml}</g>`;
+    svg.innerHTML = svgInner;
+    svg.querySelector(".fin-arc-active-path")?.addEventListener("click", () => {
+      seleccionarRubro(isFiltered ? "all" : activeCat.id);
+    });
 
-    svg.querySelectorAll(".fin-donut-pill").forEach((el) => {
-      el.addEventListener("click", () => {
-        const rubro = el.dataset.rubro;
+    nodesEl.innerHTML = nodesHtml;
+    nodesEl.querySelectorAll(".fin-arc-node[data-rubro]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const rubro = btn.dataset.rubro;
         seleccionarRubro(activeRubro === rubro ? "all" : rubro);
       });
     });
@@ -952,10 +1025,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
         return `
           <div class="fin-legend-row ${isActive ? 'active-legend' : ''}" data-rubro="${cat.id}">
             <span class="fin-legend-dot" style="background:${cat.color};"></span>
-            <span class="fin-legend-name">
-              ${cat.label}
-              ${cat.id === "base" ? `<button type="button" class="fin-base-edit-btn" title="Editar inversión del proyecto" aria-label="Editar inversión del proyecto"><span class="material-symbols-outlined">edit</span></button>` : ""}
-            </span>
+            <span class="fin-legend-name">${cat.label}</span>
             <span class="fin-legend-pct">${pct}%</span>
           </div>
         `;
@@ -1426,6 +1496,11 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     let ingData = [];
     let egrData = [];
     let pcData = [];
+    let bucketMovs = [];
+    let bucketPCs = [];
+
+    const barBreakdownEl = document.getElementById("rep-bar-breakdown");
+    if (barBreakdownEl) barBreakdownEl.innerHTML = "";
 
     const rangoActual = getRangoFechas(periodo, periodoOffset);
     const startKeyPC = rangoActual.desde;
@@ -1449,9 +1524,12 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
         const h12 = hh % 12 || 12;
         labels.push(`${h12} ${ampm}`);
         const items = movList.filter((r) => (parseInt((r.hora || "00:00").split(":")[0], 10) || 0) === hh);
+        const pcs = pcPeriodoItems.filter((o) => new Date(o.created_at).getHours() === hh);
+        bucketMovs.push(items);
+        bucketPCs.push(pcs);
         ingData.push(items.filter((r) => r.tipo === "ingreso").reduce((s, r) => s + Number(r.monto || 0), 0));
         egrData.push(items.filter((r) => r.tipo === "egreso").reduce((s, r) => s + Number(r.monto || 0), 0));
-        pcData.push(pcPeriodoItems.filter((o) => new Date(o.created_at).getHours() === hh).reduce((s, o) => s + Number(o.total || 0), 0));
+        pcData.push(pcs.reduce((s, o) => s + Number(o.total || 0), 0));
       });
     } else if (periodo === "semana") {
       const diasSemana = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
@@ -1459,9 +1537,12 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       diasSemana.forEach((_, i) => {
         const dayIdx = (i + 1) % 7;
         const items = movList.filter((r) => new Date(`${r.fecha}T12:00:00`).getDay() === dayIdx);
+        const pcs = pcPeriodoItems.filter((o) => new Date(o.created_at).getDay() === dayIdx);
+        bucketMovs.push(items);
+        bucketPCs.push(pcs);
         ingData.push(items.filter((r) => r.tipo === "ingreso").reduce((s, r) => s + Number(r.monto || 0), 0));
         egrData.push(items.filter((r) => r.tipo === "egreso").reduce((s, r) => s + Number(r.monto || 0), 0));
-        pcData.push(pcPeriodoItems.filter((o) => new Date(o.created_at).getDay() === dayIdx).reduce((s, o) => s + Number(o.total || 0), 0));
+        pcData.push(pcs.reduce((s, o) => s + Number(o.total || 0), 0));
       });
     } else {
       labels = ["Sem 1", "Sem 2", "Sem 3", "Sem 4"];
@@ -1472,12 +1553,15 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
           const d = new Date(`${r.fecha}T12:00:00`).getDate();
           return d >= weekStart && d < weekEnd;
         });
-        ingData.push(items.filter((r) => r.tipo === "ingreso").reduce((s, r) => s + Number(r.monto || 0), 0));
-        egrData.push(items.filter((r) => r.tipo === "egreso").reduce((s, r) => s + Number(r.monto || 0), 0));
-        pcData.push(pcPeriodoItems.filter((o) => {
+        const pcs = pcPeriodoItems.filter((o) => {
           const d = new Date(o.created_at).getDate();
           return d >= weekStart && d < weekEnd;
-        }).reduce((s, o) => s + Number(o.total || 0), 0));
+        });
+        bucketMovs.push(items);
+        bucketPCs.push(pcs);
+        ingData.push(items.filter((r) => r.tipo === "ingreso").reduce((s, r) => s + Number(r.monto || 0), 0));
+        egrData.push(items.filter((r) => r.tipo === "egreso").reduce((s, r) => s + Number(r.monto || 0), 0));
+        pcData.push(pcs.reduce((s, o) => s + Number(o.total || 0), 0));
       });
     }
 
@@ -1551,16 +1635,149 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       <div class="cortero-bars-legend">${legendItems.join("")}</div>
     `;
 
+    const statusLabels = {
+      pending: "Pendiente",
+      confirmed: "Confirmado",
+      preparing: "Preparando",
+      shipped: "Enviado",
+      delivered: "Entregado"
+    };
+
+    let selectedIdx = null;
+
+    function renderBarBreakdown(idx) {
+      if (!barBreakdownEl) return;
+      if (idx === null) {
+        barBreakdownEl.innerHTML = "";
+        return;
+      }
+      const movs = bucketMovs[idx] || [];
+      const pcs = bucketPCs[idx] || [];
+      const ingresos = movs.filter((m) => m.tipo === "ingreso");
+      const egresos = movs.filter((m) => m.tipo === "egreso");
+
+      if (!ingresos.length && !egresos.length && !pcs.length) {
+        barBreakdownEl.innerHTML = `
+          <div class="fin-grupo-header">${labels[idx]}</div>
+          <div class="fin-rep-bk-row" style="cursor:default;">
+            <span class="fin-rep-bk-name" style="color:#6B6B6B;">Sin movimientos en este período</span>
+          </div>
+        `;
+        return;
+      }
+
+      const fmtSubFecha = (iso) => {
+        if (!iso) return "";
+        const d = new Date(iso.length === 10 ? `${iso}T12:00:00` : iso);
+        if (isNaN(d.getTime())) return iso;
+        return d.toLocaleDateString("es-HN", { day: "numeric", month: "short" });
+      };
+
+      let html = "";
+
+      if (ingresos.length) {
+        html += `<div class="fin-grupo-header" style="color:#2E7D32;">${labels[idx]} · Entró (${ingresos.length})</div>`;
+        html += ingresos.map((m, mi) => {
+          const rawTitle = m.concepto || m.descripcion || m.categoria || "Ingreso";
+          const title = typeof formatMovimientoTitulo === "function" ? formatMovimientoTitulo(rawTitle) : rawTitle;
+          const catLabel = typeof formatMovimientoTitulo === "function" ? formatMovimientoTitulo(m.categoria || "") : (m.categoria || "");
+          const metaParts = [fmtSubFecha(m.fecha), catLabel].filter(Boolean);
+          return `
+            <div class="fin-rep-bk-row" data-bar-kind="ing" data-bar-i="${mi}" style="cursor:pointer;">
+              <div style="display:flex;flex-direction:column;gap:2px;min-width:0;flex:1;">
+                <span class="fin-rep-bk-name" style="font-weight:600;color:#2B2B2B;">${title}</span>
+                <span style="font-size:11.5px;color:#6B6B6B;">${metaParts.join(" · ")}</span>
+              </div>
+              <span class="fin-rep-bk-val font-mono" style="color:#2E7D32;">+ L ${fmtSoloNum(Number(m.monto || 0))}</span>
+            </div>
+          `;
+        }).join("");
+      }
+
+      if (egresos.length) {
+        html += `<div class="fin-grupo-header" style="color:#C62828;${ingresos.length ? "margin-top:10px;" : ""}">${labels[idx]} · Salió (${egresos.length})</div>`;
+        html += egresos.map((m, mi) => {
+          const rawTitle = m.concepto || m.descripcion || m.categoria || "Egreso";
+          const title = typeof formatMovimientoTitulo === "function" ? formatMovimientoTitulo(rawTitle) : rawTitle;
+          const catLabel = typeof formatMovimientoTitulo === "function" ? formatMovimientoTitulo(m.categoria || "") : (m.categoria || "");
+          const metaParts = [fmtSubFecha(m.fecha), catLabel].filter(Boolean);
+          return `
+            <div class="fin-rep-bk-row" data-bar-kind="egr" data-bar-i="${mi}" style="cursor:pointer;">
+              <div style="display:flex;flex-direction:column;gap:2px;min-width:0;flex:1;">
+                <span class="fin-rep-bk-name" style="font-weight:600;color:#2B2B2B;">${title}</span>
+                <span style="font-size:11.5px;color:#6B6B6B;">${metaParts.join(" · ")}</span>
+              </div>
+              <span class="fin-rep-bk-val font-mono" style="color:#C62828;">- L ${fmtSoloNum(Number(m.monto || 0))}</span>
+            </div>
+          `;
+        }).join("");
+      }
+
+      if (pcs.length) {
+        html += `<div class="fin-grupo-header" style="color:#B26A00;${(ingresos.length || egresos.length) ? "margin-top:10px;" : ""}">${labels[idx]} · Por cobrar (${pcs.length})</div>`;
+        html += pcs.map((o, pi) => {
+          const payLabel = o.payment_method === "bank_transfer" ? "Transferencia" : "Contra entrega";
+          const stLabel = statusLabels[o.status] || o.status || "Pendiente";
+          const metaParts = [fmtSubFecha(o.created_at), stLabel, payLabel].filter(Boolean);
+          return `
+            <div class="fin-rep-bk-row" data-bar-kind="pc" data-bar-i="${pi}" style="cursor:pointer;">
+              <div style="display:flex;flex-direction:column;gap:2px;min-width:0;flex:1;">
+                <span class="fin-rep-bk-name" style="font-weight:600;color:#2B2B2B;">Pedido #${o.order_number || "—"}</span>
+                <span style="font-size:11.5px;color:#6B6B6B;">${metaParts.join(" · ")}</span>
+              </div>
+              <span class="fin-rep-bk-val font-mono" style="color:#B26A00;">L ${fmtSoloNum(Number(o.total || 0))}</span>
+            </div>
+          `;
+        }).join("");
+      }
+
+      barBreakdownEl.innerHTML = html;
+
+      barBreakdownEl.querySelectorAll(".fin-rep-bk-row[data-bar-kind]").forEach((row) => {
+        row.addEventListener("click", () => {
+          const kind = row.dataset.barKind;
+          const i = Number(row.dataset.barI);
+          if (kind === "ing" && ingresos[i]) {
+            openMovementBottomSheet(ingresos[i]);
+          } else if (kind === "egr" && egresos[i]) {
+            openMovementBottomSheet(egresos[i]);
+          } else if (kind === "pc" && pcs[i]) {
+            const o = pcs[i];
+            const created = o.created_at ? new Date(o.created_at) : new Date();
+            const pad = (n) => String(n).padStart(2, "0");
+            const fechaLocal = `${created.getFullYear()}-${pad(created.getMonth() + 1)}-${pad(created.getDate())}`;
+            const horaLocal = `${pad(created.getHours())}:${pad(created.getMinutes())}:${pad(created.getSeconds())}`;
+            const payLabel = o.payment_method === "bank_transfer" ? "Transferencia bancaria" : "Pago contra entrega";
+            const statusLabel = statusLabels[o.status] || o.status || "Pendiente";
+            openMovementBottomSheet({
+              id: o.id,
+              order_id: o.id,
+              isPorCobrar: true,
+              tipo: "ingreso",
+              categoria: `Pedido #${o.order_number || ""}`,
+              concepto: `Pedido #${o.order_number || ""}`,
+              notas: o.order_notes || `Estado: ${statusLabel}`,
+              monto: Number(o.total || 0),
+              fecha: fechaLocal,
+              hora: horaLocal,
+              metodo_pago: payLabel
+            });
+          }
+        });
+      });
+    }
+
     root.querySelectorAll(".cortero-bar-group").forEach((btn) => {
       btn.addEventListener("click", () => {
         const idx = Number(btn.dataset.idx);
-        const parts = [];
-        if (ingData[idx] > 0) parts.push(`Entró ${fmtMonto(ingData[idx])}`);
-        if (egrData[idx] > 0) parts.push(`Salió ${fmtMonto(egrData[idx])}`);
-        if (pcData[idx] > 0) parts.push(`Por cobrar ${fmtMonto(pcData[idx])}`);
-        if (hintEl) {
-          hintEl.textContent = parts.length ? `${labels[idx]}: ${parts.join(" · ")}` : `${labels[idx]}: sin movimientos`;
-        }
+        const toggleOff = selectedIdx === idx;
+        selectedIdx = toggleOff ? null : idx;
+
+        root.querySelectorAll(".cortero-bar-group").forEach((b) => {
+          b.classList.toggle("is-selected", !toggleOff && Number(b.dataset.idx) === idx);
+        });
+
+        renderBarBreakdown(selectedIdx);
       });
     });
 

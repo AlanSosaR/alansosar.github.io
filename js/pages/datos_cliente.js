@@ -74,18 +74,29 @@ function renderResumen() {
     subtotalOriginal += originalPrice * qty;
     totalConDescuentoItems += currentPrice * qty;
 
+    const pid = String(item.product_id || "");
+    const resolvedImg = pid === "00000000-0000-4000-8000-000000000001"
+      ? "/imagenes/trillado.svg"
+      : pid === "00000000-0000-4000-8000-000000000002"
+        ? "/imagenes/machine.png?v=2"
+        : pid === "00000000-0000-4000-8000-000000000003"
+          ? "/imagenes/smart-factory.png?v=3"
+          : pid === "00000000-0000-4000-8000-000000000004"
+            ? "/imagenes/coffeeSHOP.png?v=2"
+            : (item.img || item.image_url || '/imagenes/no-image.png');
+
     const hasDiscount = Number(item.discount_percent || 0) > 0;
     const itemDiv = document.createElement("div");
     itemDiv.className = "summary-item";
     itemDiv.innerHTML = `
       <div class="item-img-box">
-        <img src="${item.img || '/imagenes/no-image.png'}" alt="${item.name}" class="item-img">
+        <img src="${resolvedImg}" alt="${item.name}" class="item-img" style="object-fit:contain;">
       </div>
       <div class="item-info">
         <div class="item-name">${item.name}</div>
         <div class="item-price-wrapper">
-          <div class="item-price-old ${hasDiscount ? '' : 'hidden'}">L ${originalPrice.toFixed(2)}</div>
-          <div class="item-discount-badge ${hasDiscount ? '' : 'hidden'}">${item.discount_percent || 0}% OFF</div>
+          <div class="item-price-old ${hasDiscount ? '' : 'hidden'}" style="${hasDiscount ? '' : 'display:none;'}">L ${originalPrice.toFixed(2)}</div>
+          <div class="item-discount-badge ${hasDiscount ? '' : 'hidden'}" style="${hasDiscount ? '' : 'display:none;'}">${item.discount_percent || 0}% OFF</div>
           <div class="item-price">L ${currentPrice.toFixed(2)} <span class="unit-text">/ unidad</span></div>
         </div>
         <div class="item-details">Cant: <span class="qty-number">${qty}</span></div>

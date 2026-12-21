@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="/css/core/tipografia.css">
   <link rel="stylesheet" href="/css/ui/header.css">
   <link rel="stylesheet" href="/css/ui/footer.css">
-  <link rel="stylesheet" href="/css/finanzas.css">
+  <link rel="stylesheet" href="/css/finanzas.css?v=4">
   <style>
     .material-symbols-outlined { font-variation-settings: 'FILL' 1; }
     
@@ -1343,8 +1343,21 @@
   <script>window.PAGE_MODE = "finanzas-unified-registro";</script>
   <script src="/js/ui/layout.js"></script>
   <script type="module" src="/js/ui/header.js"></script>
-  <script src="/js/finanzas/date-picker-m3.js?v=2"></script>
-  <script src="/js/finanzas/registrar.js?v=3"></script>
+  <!-- BOTTOM SHEET MÉTODO DE PAGO (SOLO MÓVIL) -->
+  <div id="mp-sheet-scrim" class="cat-sheet-scrim"></div>
+  <aside id="mp-sheet-panel" class="cat-sheet-panel" role="dialog" aria-modal="true" aria-labelledby="mp-sheet-title">
+    <div class="cat-sheet-drag-handle" id="mp-sheet-handle"></div>
+    <div class="cat-sheet-header">
+      <h3 class="cat-sheet-title" id="mp-sheet-title">Método de pago</h3>
+      <button type="button" class="cat-sheet-close-btn" id="mp-sheet-close-btn" aria-label="Cerrar selector">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <div id="mp-sheet-list" style="display:flex;flex-direction:column;gap:8px;padding:4px 0 8px;"></div>
+  </aside>
+
+  <script src="/js/finanzas/date-picker-m3.js?v=5"></script>
+  <script src="/js/finanzas/registrar.js?v=5"></script>
   <script>
     (function() {
       function cleanAndSyncHeader() {

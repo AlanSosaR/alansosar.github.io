@@ -87,8 +87,6 @@
           container.querySelectorAll(".m3-dp-day").forEach((c) => c.classList.remove("selected"));
           btn.classList.add("selected");
           selectedDate = new Date(viewYear, viewMonth, parseInt(btn.dataset.day, 10), 12, 0, 0);
-          commitDate(selectedDate);
-          setTimeout(close, 110);
         });
       });
     }
@@ -159,13 +157,15 @@
     }
 
     function build() {
-      overlay.className = "m3-dp-overlay";
-      dialog.className = "m3-dp-dialog";
+      const isMobileDp = window.matchMedia("(max-width: 768px)").matches;
+      overlay.className = isMobileDp ? "m3-dp-overlay is-sheet" : "m3-dp-overlay";
+      dialog.className = isMobileDp ? "m3-dp-dialog is-sheet" : "m3-dp-dialog";
       dialog.setAttribute("role", "dialog");
       dialog.setAttribute("aria-modal", "true");
       dialog.setAttribute("aria-label", "Seleccionar fecha");
 
       dialog.innerHTML = `
+        ${isMobileDp ? `<div class="m3-dp-drag-handle" aria-hidden="true"></div>` : ""}
         <div class="m3-dp-toolbar">
           <div class="m3-dp-nav-group">
             <button type="button" class="m3-dp-nav-btn" id="m3-dp-prev-month" aria-label="Mes anterior">
@@ -194,13 +194,33 @@
         </div>
         <div class="m3-dp-body" id="m3-dp-content"></div>
         <div class="m3-dp-actions">
-          <button type="button" class="m3-dp-btn m3-dp-btn-today" id="m3-dp-today">Hoy</button>
-          <button type="button" class="m3-dp-btn" id="m3-dp-cancel">Cancelar</button>
+          <button type="button" class="m3-dp-btn m3-dp-btn-cancel" id="m3-dp-cancel">Cancelar</button>
+          <button type="button" class="m3-dp-btn m3-dp-btn-ok" id="m3-dp-ok">OK</button>
         </div>
       `;
 
       document.body.appendChild(overlay);
       document.body.appendChild(dialog);
+
+      // En PC: anclar como popover debajo de Fecha; en móvil: Bottom Sheet
+      if (!isMobileDp) {
+        const anchor = inputDisplay?.closest(".fin-fecha-wrapper") || inputDisplay;
+        if (anchor) {
+          const rect = anchor.getBoundingClientRect();
+          const dlgW = Math.min(344, window.innerWidth - 24);
+          const dlgH = dialog.offsetHeight || 360;
+          let left = rect.right - dlgW;
+          if (left < 12) left = 12;
+          if (left + dlgW > window.innerWidth - 12) left = window.innerWidth - dlgW - 12;
+          let top = rect.bottom + 8;
+          if (top + dlgH > window.innerHeight - 12 && rect.top - dlgH - 8 > 12) {
+            top = rect.top - dlgH - 8;
+          }
+          dialog.style.left = `${Math.round(left)}px`;
+          dialog.style.top = `${Math.round(Math.max(12, top))}px`;
+          dialog.style.width = `${dlgW}px`;
+        }
+      }
 
       requestAnimationFrame(() => {
         overlay.classList.add("open");
@@ -262,15 +282,9 @@
         renderView();
       });
 
-      dialog.querySelector("#m3-dp-today")?.addEventListener("click", () => {
-        const hoy = new Date();
-        selectedDate = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate(), 12, 0, 0);
-        viewYear = selectedDate.getFullYear();
-        viewMonth = selectedDate.getMonth();
-        viewMode = "days";
+      dialog.querySelector("#m3-dp-ok")?.addEventListener("click", () => {
         commitDate(selectedDate);
-        renderView();
-        setTimeout(close, 110);
+        close();
       });
 
       dialog.querySelector("#m3-dp-cancel")?.addEventListener("click", close);
