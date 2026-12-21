@@ -23,7 +23,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
 
   <!-- Estilos Login -->
-  <link rel="stylesheet" href="/css/auth/login.css?v=12">
+  <link rel="stylesheet" href="/css/auth/login.css?v=21">
 
   <link rel="icon" type="image/png" href="/imagenes/logo.png">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -77,6 +77,11 @@
             <div class="field-msg"></div>
           </div>
 
+          <!-- OLVIDASTE TU CONTRASEÑA -->
+          <div class="forgot-row">
+            <a href="/pages/auth/forgot-password.html" class="forgot-link">¿Olvidaste tu contraseña?</a>
+          </div>
+
           <!-- BOTÓN ACCEDER (loader a la izquierda) -->
           <button type="submit" class="m3-btn">
             <span class="loader"></span>
@@ -85,29 +90,28 @@
 
         </form>
 
-        <!-- LINKS -->
+        <!-- SOCIAL + REGISTRO -->
         <div class="links">
+
+          <div class="separator"><span>o continúa con</span></div>
+
+          <!-- LOGIN SOCIAL -->
+          <div class="social-login-icons">
+
+            <button type="button" class="social-icon" id="googleLoginBtn" aria-label="Continuar con Google">
+              <img src="/imagenes/icon-google.svg" alt="Google">
+              <span>Continuar con Google</span>
+            </button>
+
+          </div>
 
           <p class="crear-cuenta-texto">
             ¿No tienes cuenta?
             <a href="/pages/auth/registro-cliente.html" class="registrate-link">Regístrate</a>
           </p>
 
-          <a href="/pages/auth/forgot-password.html" class="forgot-link">¿Olvidaste tu contraseña?</a>
-
           <div class="back-home-wrap">
             <a href="/pages/home/index.html" class="back-home-link">Volver al inicio</a>
-          </div>
-
-          <div class="separator"><span>o</span></div>
-
-          <!-- LOGIN SOCIAL -->
-          <div class="social-login-icons">
-
-            <button class="social-icon" id="googleLoginBtn" aria-label="Continuar con Google">
-              <img src="/imagenes/icon-google.svg" alt="Google">
-            </button>
-
           </div>
 
         </div>

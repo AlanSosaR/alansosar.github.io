@@ -782,11 +782,12 @@
     /* PANTALLA FIJA SIN SCROLL — NUEVO MOVIMIENTO */
     html,
     body.page-fin-unified-registro:not(.embedded-sheet) {
-      height: 100vh !important;
-      height: 100dvh !important;
-      max-height: 100dvh !important;
-      overflow: hidden !important;
-      overscroll-behavior: none !important;
+      height: auto !important;
+      min-height: 100vh !important;
+      min-height: 100dvh !important;
+      max-height: none !important;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
       margin: 0 !important;
       padding: 0 !important;
       box-sizing: border-box !important;
@@ -846,10 +847,11 @@
 
     body.page-fin-unified-registro:not(.embedded-sheet) .fin-page {
       margin: 52px 0 0 0 !important;
-      height: calc(100vh - 52px) !important;
-      height: calc(100dvh - 52px) !important;
-      max-height: calc(100dvh - 52px) !important;
-      overflow: hidden !important;
+      min-height: calc(100vh - 52px) !important;
+      min-height: calc(100dvh - 52px) !important;
+      height: auto !important;
+      max-height: none !important;
+      overflow: visible !important;
       display: flex !important;
       flex-direction: column !important;
       padding: 0 !important;
@@ -858,15 +860,15 @@
 
     body.page-fin-unified-registro:not(.embedded-sheet) .fin-content {
       flex: 1 !important;
-      height: 100% !important;
-      max-height: 100% !important;
-      overflow: hidden !important;
+      height: auto !important;
+      max-height: none !important;
+      overflow: visible !important;
       display: flex !important;
       flex-direction: column !important;
       justify-content: flex-start !important;
-      gap: 6px !important;
-      padding: 4px 14px 10px !important;
-      margin: 0 !important;
+      gap: 12px !important;
+      padding: 28px 14px calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+      margin: 0 auto !important;
       box-sizing: border-box !important;
     }
 
@@ -931,11 +933,28 @@
       margin-bottom: 6px !important;
     }
 
-    body.page-fin-unified-registro .fin-save-container {
-      position: static !important;
-      margin-top: 8px !important;
-      padding: 0 !important;
-      border-top: none !important;
+    body.page-fin-unified-registro:not(.embedded-sheet) .fin-save-container {
+      position: fixed !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      z-index: 95 !important;
+      background: #FFFFFF !important;
+      border-top: 1px solid #EEF2EF !important;
+      margin-top: 0 !important;
+      padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+    }
+
+    body.page-fin-unified-registro.embedded-sheet .fin-save-container {
+      position: sticky !important;
+      bottom: 0 !important;
+      z-index: 20 !important;
+      background: #FFFFFF !important;
+      border-top: 1px solid #EEF2EF !important;
+      margin-top: auto !important;
+      padding: 10px 0 8px !important;
       width: 100% !important;
     }
 
@@ -1082,14 +1101,6 @@
           <button type="button" id="clear-amount-btn" style="display: none; width: 26px; height: 26px; border-radius: 50%; background: #F5F7F6; border: 1px solid #E4EAE6; color: #8D6E63; cursor: pointer; align-items: center; justify-content: center; margin-left: 4px; padding: 0;" title="Borrar monto">
             <span class="material-symbols-outlined" style="font-size: 15px;">backspace</span>
           </button>
-        </div>
-        <!-- Chips Rápidos -->
-        <div class="fin-quick-chips">
-          <button type="button" class="fin-quick-chip" data-add="100">+100</button>
-          <button type="button" class="fin-quick-chip" data-add="500">+500</button>
-          <button type="button" class="fin-quick-chip" data-add="1000">+1,000</button>
-          <button type="button" class="fin-quick-chip" data-add="1900" id="preset-pos-chip">+1,900 POS</button>
-          <button type="button" class="fin-quick-chip fin-quick-chip-clear" data-action="clear">Limpiar</button>
         </div>
       </section>
 

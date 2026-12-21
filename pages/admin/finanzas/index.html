@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="/css/ui/header.search.css?v=2">
   <link rel="stylesheet" href="/css/ui/footer.css">
   <link rel="stylesheet" href="/css/finanzas.css">
-  <link rel="stylesheet" href="/css/finanzas-dona360.css?v=19">
+  <link rel="stylesheet" href="/css/finanzas-dona360.css?v=37">
   <style>
     .material-symbols-outlined {
       font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
@@ -43,8 +43,8 @@
         padding-top: 0 !important;
         height: 100vh !important;
         height: 100dvh !important;
+        max-height: 100dvh !important;
         overflow: hidden !important;
-        overscroll-behavior: none !important;
       }
       body.page-fin-dashboard #main-header.header-fixed,
       body.page-fin-dashboard header.header-fixed {
@@ -53,10 +53,11 @@
       }
       .page-fin-dashboard .fin-page {
         margin: 52px 0 0 0 !important;
-        height: calc(100vh - 52px - 68px - env(safe-area-inset-bottom, 0px)) !important;
         height: calc(100dvh - 52px - 68px - env(safe-area-inset-bottom, 0px)) !important;
         max-height: calc(100dvh - 52px - 68px - env(safe-area-inset-bottom, 0px)) !important;
         overflow: hidden !important;
+        display: flex !important;
+        flex-direction: column !important;
         padding: 0 !important;
       }
       .page-fin-dashboard .fin-top-app-bar {
@@ -541,40 +542,50 @@
         </header>
       </div>
       <div class="fin-rep-container">
-        <!-- Selector temporal sincronizado -->
+        <!-- Selector temporal sincronizado (mismo diseño calendario principal) -->
         <div class="fin-rep-controls">
-          <div class="fin-segmented-wrapper hero-segmented">
-            <div class="fin-segmented" id="rep-periodo-segmented">
-              <button class="fin-seg-btn" data-periodo="dia">Día</button>
-              <button class="fin-seg-btn active" data-periodo="semana">Semana</button>
-              <button class="fin-seg-btn" data-periodo="mes">Mes</button>
+          <div class="fin-mobile-date-picker fin-rep-date-picker" id="fin-rep-date-picker">
+            <div class="fin-date-picker-head">
+              <div class="fin-date-month-nav">
+                <button type="button" class="fin-date-nav-btn" id="rep-date-prev" aria-label="Período anterior">
+                  <span class="material-symbols-outlined">chevron_left</span>
+                </button>
+                <span class="fin-date-month-label" id="rep-date-context-label"></span>
+                <button type="button" class="fin-date-nav-btn" id="rep-date-next" aria-label="Período siguiente">
+                  <span class="material-symbols-outlined">chevron_right</span>
+                </button>
+              </div>
+              <div class="fin-date-mode-pills" id="rep-periodo-segmented">
+                <button type="button" class="fin-seg-btn" data-periodo="dia">Día</button>
+                <button type="button" class="fin-seg-btn active" data-periodo="semana">Semana</button>
+                <button type="button" class="fin-seg-btn" data-periodo="mes">Mes</button>
+              </div>
             </div>
-          </div>
-
-          <div class="fin-periodo-nav hero-periodo-nav">
-            <button class="fin-periodo-arrow" id="rep-periodo-prev" aria-label="Anterior">
-              <span class="material-symbols-outlined">chevron_left</span>
-            </button>
-            <div class="fin-periodo-label" id="rep-periodo-label"></div>
-            <button class="fin-periodo-arrow" id="rep-periodo-next" aria-label="Siguiente">
-              <span class="material-symbols-outlined">chevron_right</span>
-            </button>
+            <div class="fin-date-strip" id="rep-date-strip" role="listbox" aria-label="Selector de fecha"></div>
           </div>
         </div>
 
-        <!-- Resumen 3 tarjetas: Entró / Salió / Neto -->
+        <!-- Resumen carrusel: Base inicial / Entró / Salió / Neto -->
         <div class="fin-rep-summary-grid">
-          <div class="fin-rep-summary-card">
+          <div class="fin-rep-summary-card" data-rubro="base">
+            <span class="fin-rep-sum-label">Base inicial</span>
+            <span class="fin-rep-sum-val" id="rep-base-monto" style="color:#8D6E63;">L 0.00</span>
+          </div>
+          <div class="fin-rep-summary-card" data-rubro="ingreso">
             <span class="fin-rep-sum-label">Entró</span>
             <span class="fin-rep-sum-val primary" id="rep-ingresos-monto">L 0.00</span>
           </div>
-          <div class="fin-rep-summary-card">
+          <div class="fin-rep-summary-card" data-rubro="egreso">
             <span class="fin-rep-sum-label">Salió</span>
             <span class="fin-rep-sum-val error" id="rep-egresos-monto">L 0.00</span>
           </div>
-          <div class="fin-rep-summary-card">
+          <div class="fin-rep-summary-card" data-rubro="all">
             <span class="fin-rep-sum-label">Neto</span>
             <span class="fin-rep-sum-val neto" id="rep-neto-monto">L 0.00</span>
+          </div>
+          <div class="fin-rep-summary-card" data-rubro="porcobrar">
+            <span class="fin-rep-sum-label">Por cobrar</span>
+            <span class="fin-rep-sum-val" id="rep-porcobrar-monto" style="color:#B26A00;">L 0.00</span>
           </div>
         </div>
 
@@ -595,7 +606,7 @@
 
           <!-- VISTA BARRAS (POR DEFECTO) -->
           <div class="fin-barchart-view" id="fin-barchart-view">
-            <div class="fin-chart-container" style="height:260px;position:relative;">
+            <div class="fin-chart-container" style="height:290px;position:relative;">
               <canvas id="fin-chart"></canvas>
             </div>
           </div>
@@ -650,6 +661,27 @@
       </div>
 
       <div class="fin-sheet-monto-box">
+        <div class="fin-sheet-more-wrap">
+          <button type="button" class="fin-sheet-more-btn" id="sheet-more-btn" aria-label="Más opciones" aria-haspopup="menu" aria-expanded="false">
+            <span class="material-symbols-outlined">more_vert</span>
+          </button>
+          <div class="fin-sheet-more-backdrop" id="sheet-more-backdrop"></div>
+          <div class="fin-sheet-more-menu" id="sheet-more-menu" role="menu">
+            <div class="fin-sheet-more-handle" aria-hidden="true"></div>
+            <button type="button" class="fin-sheet-menu-item" id="sheet-btn-factura" role="menuitem">
+              <span class="material-symbols-outlined">share</span>
+              <span>Compartir</span>
+            </button>
+            <button type="button" class="fin-sheet-menu-item" id="sheet-btn-edit" role="menuitem">
+              <span class="material-symbols-outlined">edit</span>
+              <span>Editar</span>
+            </button>
+            <button type="button" class="fin-sheet-menu-item is-danger" id="sheet-btn-delete" role="menuitem">
+              <span class="material-symbols-outlined">delete</span>
+              <span>Eliminar</span>
+            </button>
+          </div>
+        </div>
         <div class="fin-sheet-monto" id="sheet-monto">HNL 0.00</div>
         <div class="fin-sheet-monto-sub" id="sheet-monto-sub" style="display:none;">—</div>
       </div>
@@ -674,23 +706,6 @@
         <div class="fin-sheet-row">
           <span class="fin-sheet-label">Registrado por</span>
           <span class="fin-sheet-val" id="sheet-usuario">—</span>
-        </div>
-      </div>
-
-      <div class="fin-sheet-actions">
-        <div class="fin-sheet-subactions">
-          <button class="fin-btn-outlined" id="sheet-btn-factura" title="Compartir Factura por WhatsApp">
-            <span class="material-symbols-outlined">share</span>
-            <span>Compartir</span>
-          </button>
-          <button class="fin-btn-outlined" id="sheet-btn-edit">
-            <span class="material-symbols-outlined">edit</span>
-            <span>Editar</span>
-          </button>
-          <button class="fin-btn-outlined fin-btn-danger" id="sheet-btn-delete">
-            <span class="material-symbols-outlined">delete</span>
-            <span>Eliminar</span>
-          </button>
         </div>
       </div>
     </div>
@@ -760,6 +775,6 @@
   <script type="module" src="/js/ui/header.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="/js/finanzas/dashboard.js?v=15"></script>
+  <script src="/js/finanzas/dashboard.js?v=37"></script>
 </body>
 </html>

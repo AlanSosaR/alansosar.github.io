@@ -15,6 +15,9 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
   let filtro = "ambos";
   let activeRubro = "all";
   let movimientos = [];
+  let allMovimientos = [];
+  let inversionProyecto = 0;
+  let inversionDetalle = [];
   let porCobrarItems = [];
   let busqueda = "";
   let pagina = 1;
@@ -38,7 +41,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
   const $$ = (sel) => document.querySelectorAll(sel);
 
   const els = {
-    segBtns: () => $$(".hero-segmented .fin-seg-btn, .fin-segmented .fin-seg-btn, #mobile-periodo-segmented .fin-seg-btn"),
+    segBtns: () => $$(".hero-segmented .fin-seg-btn, .fin-segmented .fin-seg-btn, #mobile-periodo-segmented .fin-seg-btn, #rep-periodo-segmented .fin-seg-btn"),
     periodoLabel: () => $(".fin-periodo-label"),
     periodoLabels: () => $$(".fin-periodo-label"),
     saldoMonto: () => $(".fin-saldo-monto"),
@@ -62,6 +65,11 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     const m = String(d.getMonth() + 1).padStart(2, "0");
     const day = String(d.getDate()).padStart(2, "0");
     return `${y}-${m}-${day}`;
+  }
+
+  function formatMovimientoTitulo(categoria) {
+    if (!categoria) return "Movimiento";
+    return categoria === "Pedido POS" ? "Venta en local" : categoria;
   }
 
   function fmtSoloNum(n) {
@@ -226,9 +234,12 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
   }
 
   function renderMobileDateStrip() {
-    const strip = document.getElementById("fin-date-strip");
-    const labelEl = document.getElementById("mobile-date-context-label");
-    if (!strip || !labelEl) return;
+    const strips = [
+      { strip: document.getElementById("fin-date-strip"), labelEl: document.getElementById("mobile-date-context-label") },
+      { strip: document.getElementById("rep-date-strip"), labelEl: document.getElementById("rep-date-context-label") },
+    ].filter((x) => x.strip && x.labelEl);
+    if (!strips.length) return;
+    const labelEl = strips[0].labelEl;
 
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -299,7 +310,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       }
     }
 
-    strip.innerHTML = cards.map((card) => {
+    const cardsHtml = cards.map((card) => {
       const isActive = card.offset === periodoOffset;
       const types = card.types || [];
       const hasActivity = types.length > 0;
@@ -318,22 +329,26 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
         </button>`;
     }).join("");
 
-    strip.querySelectorAll(".fin-date-card").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const nextOffset = Number(btn.dataset.offset);
-        if (!Number.isNaN(nextOffset) && nextOffset !== periodoOffset) {
-          periodoOffset = nextOffset;
-          await cargarDashboard();
+    const ctxText = labelEl.textContent;
+    strips.forEach(({ strip, labelEl: lbl }) => {
+      lbl.textContent = ctxText;
+      strip.innerHTML = cardsHtml;
+      strip.querySelectorAll(".fin-date-card").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const nextOffset = Number(btn.dataset.offset);
+          if (!Number.isNaN(nextOffset) && nextOffset !== periodoOffset) {
+            periodoOffset = nextOffset;
+            await cargarDashboard();
+          }
+        });
+      });
+      requestAnimationFrame(() => {
+        const activeCard = strip.querySelector(".fin-date-card.active");
+        if (activeCard && strip.clientWidth > 0) {
+          const targetScroll = activeCard.offsetLeft - (strip.clientWidth - activeCard.offsetWidth) / 2;
+          strip.scrollLeft = Math.max(0, targetScroll);
         }
       });
-    });
-
-    requestAnimationFrame(() => {
-      const activeCard = strip.querySelector(".fin-date-card.active");
-      if (activeCard && strip.clientWidth > 0) {
-        const targetScroll = activeCard.offsetLeft - (strip.clientWidth - activeCard.offsetWidth) / 2;
-        strip.scrollLeft = Math.max(0, targetScroll);
-      }
     });
   }
 
@@ -480,14 +495,19 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       renderMobileDateStrip();
 
       // Consultas paralelas
-      const [periodResult, allResult] = await Promise.all([
+      const [periodResult, allResult, settingsResult] = await Promise.all([
         awaitQuery(rango.desde, rango.hasta),
         sb.from("finanzas_movimientos").select("*"),
+        sb.from("site_settings").select("inversion_proyecto, inversion_detalle").eq("id", 1).maybeSingle(),
       ]);
+
+      inversionProyecto = Number(settingsResult?.data?.inversion_proyecto) || 0;
+      inversionDetalle = Array.isArray(settingsResult?.data?.inversion_detalle) ? settingsResult.data.inversion_detalle : [];
 
       const { data } = periodResult;
       const allData = allResult?.data || [];
       movimientos = data;
+      allMovimientos = allData;
 
       // Saldo Actual general
       const allIng = allData.filter((r) => r.tipo === "ingreso").reduce((s, r) => s + Number(r.monto), 0);
@@ -502,7 +522,8 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       const ingTotal = ingresos.reduce((s, i) => s + Number(i.monto), 0);
       const egrTotal = egresos.reduce((s, i) => s + Number(i.monto), 0);
       const ahrTotal = ahorros.reduce((s, i) => s + Number(i.monto), 0);
-      const saldoInicial = saldoActual - ingTotal + egrTotal + ahrTotal;
+      const saldoInicialAuto = saldoActual - ingTotal + egrTotal + ahrTotal;
+      const saldoInicial = inversionProyecto > 0 ? inversionProyecto : saldoInicialAuto;
 
       // Actualizar saldo actual principal y centro de la dona
       const heroSaldoEl = document.getElementById("fin-saldo-monto-hero");
@@ -521,11 +542,13 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       if (els.egresosMonto()) els.egresosMonto().innerHTML = fmtMontoHTML(egrTotal, "", "#C62828");
       if (els.ahorroMonto()) els.ahorroMonto().innerHTML = fmtMontoHTML(ahrTotal, "", "#512615");
 
-      // Actualizar resumen en Reportes (Entró / Salió / Neto)
+      // Actualizar resumen en Reportes (Base inicial / Entró / Salió / Neto)
+      const repBaseEl = document.getElementById("rep-base-monto");
       const repIngEl = document.getElementById("rep-ingresos-monto");
       const repEgrEl = document.getElementById("rep-egresos-monto");
       const repNetoEl = document.getElementById("rep-neto-monto");
       const netoTotal = ingTotal - egrTotal;
+      if (repBaseEl) repBaseEl.innerHTML = fmtMontoHTML(saldoInicial, "", "#8D6E63");
       if (repIngEl) repIngEl.innerHTML = fmtMontoHTML(ingTotal, "", "#2E7D32");
       if (repEgrEl) repEgrEl.innerHTML = fmtMontoHTML(egrTotal, "", "#C62828");
       if (repNetoEl) {
@@ -540,6 +563,21 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       const porCobrarData = await cargarPorCobrar();
       buildActivityMap(allData, porCobrarItems);
       renderMobileDateStrip();
+
+      // Actualizar tarjeta Por cobrar del carrusel según el período seleccionado
+      const repPorCobrarEl = document.getElementById("rep-porcobrar-monto");
+      if (repPorCobrarEl) {
+        const startKey = rango.desde;
+        const endKeyExcl = rango.hasta;
+        const pcPeriodo = (porCobrarItems || [])
+          .filter((o) => {
+            if (!o?.created_at) return false;
+            const k = fmtDate(new Date(o.created_at));
+            return k >= startKey && k < endKeyExcl;
+          })
+          .reduce((s, o) => s + Number(o.total || 0), 0);
+        repPorCobrarEl.innerHTML = fmtMontoHTML(pcPeriodo, "", "#B26A00");
+      }
 
       // Guardar totales cacheados
       currentTotals = {
@@ -636,36 +674,20 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
 
     // Lista de rubros con la paleta oficial Café Cortero
     const categories = [
-      { id: "ingreso", label: "Entró", monto: Math.max(0, ingTotal), color: "#377b4c" },
       { id: "base", label: "Base inicial", monto: baseMonto, color: "#8D6E63" },
+      { id: "ingreso", label: "Entró", monto: Math.max(0, ingTotal), color: "#377b4c" },
       { id: "egreso", label: "Salió", monto: Math.max(0, egrTotal), color: "#C62828" },
       { id: "ahorro", label: "Ahorrado", monto: Math.max(0, ahrTotal), color: "#512615" },
       { id: "porcobrar", label: "Por cobrar", monto: Math.max(0, porCobrarTotal), color: "#F9A825" },
     ];
 
-    // Regla de distribución angular (mínimo 24° a categorías en 0 para visibilidad)
-    const MIN_ANGLE = 24;
-    const zeroCats = categories.filter(c => c.monto <= 0);
+    // Solo mostrar segmentos con monto real > 0 (sin porciones falsas en 0%)
     const positiveCats = categories.filter(c => c.monto > 0);
     const sumPositive = positiveCats.reduce((s, c) => s + c.monto, 0);
 
-    const angles = {};
-    if (positiveCats.length === 0) {
-      const equalAngle = 360 / categories.length;
-      categories.forEach(c => angles[c.id] = equalAngle);
-    } else {
-      const fixedZeroTotal = zeroCats.length * MIN_ANGLE;
-      const remainingDeg = Math.max(categories.length * 10, 360 - fixedZeroTotal);
-      const actualZeroAngle = (360 - remainingDeg) / (zeroCats.length || 1);
-      zeroCats.forEach(c => angles[c.id] = actualZeroAngle);
-      positiveCats.forEach(c => {
-        angles[c.id] = (c.monto / sumPositive) * remainingDeg;
-      });
-    }
-
     const cx = 140;
     const cy = 140;
-    const R = 102;
+    const R = 104;
 
     function polarToCartesian(centerX, centerY, radius, angleInDegrees) {
       const angleInRadians = (angleInDegrees - 90) * Math.PI / 180.0;
@@ -683,7 +705,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${radius} ${radius} 0 ${largeArcFlag} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
     }
 
-    // Colores hexadecimales sólidos apastelados para segmentos inactivos al filtrar
+    // Colores sólidos apastelados para segmentos inactivos al filtrar
     const INACTIVE_COLORS = {
       ingreso: "#CBE2D2",
       base: "#DDD3CF",
@@ -693,7 +715,6 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     };
 
     let pathsHtml = "";
-    let currentAngle = -90;
     const isFiltered = activeRubro !== "all";
 
     const stage = svg.closest(".fin-donut-stage") || svg.closest(".fin-donut-view");
@@ -706,31 +727,47 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     if (isFiltered) svg.setAttribute("data-active-filter", activeRubro);
     else svg.removeAttribute("data-active-filter");
 
-    categories.forEach((cat) => {
-      const angle = angles[cat.id];
-      const startAngle = currentAngle;
-      const endAngle = currentAngle + angle;
-      currentAngle = endAngle;
+    // Pista base sutil para look moderno y pulido
+    pathsHtml += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#F0F3F1" stroke-width="28" />`;
 
-      const isActive = activeRubro === cat.id;
-      const arcColor = (!isFiltered || isActive) ? cat.color : (INACTIVE_COLORS[cat.id] || "#DDD3CF");
-      const arcStroke = isActive ? 42 : 38;
+    if (positiveCats.length > 0 && sumPositive > 0) {
+      const GAP_DEG = positiveCats.length > 1 ? 3 : 0;
+      const MIN_POS_DEG = positiveCats.length > 1 ? 6 : 360;
+      const usableDeg = 360 - (GAP_DEG * positiveCats.length);
 
-      if (angle >= 359.9) {
-        pathsHtml += `
-          <g class="fin-donut-pill ${isActive ? 'active-pill-segment' : ''}" data-rubro="${cat.id}" style="cursor:pointer;">
-            <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${arcColor}" stroke-width="${arcStroke}" />
-          </g>
-        `;
-      } else {
-        const arcPath = describeArc(cx, cy, R, startAngle, endAngle);
-        pathsHtml += `
-          <g class="fin-donut-pill ${isActive ? 'active-pill-segment' : ''}" data-rubro="${cat.id}" style="cursor:pointer;">
-            <path d="${arcPath}" fill="none" stroke="${arcColor}" stroke-width="${arcStroke}" stroke-linecap="butt" />
-          </g>
-        `;
-      }
-    });
+      // Asignar ángulos proporcionales garantizando visibilidad mínima real solo a montos > 0
+      const rawAngles = positiveCats.map((c) => (c.monto / sumPositive) * usableDeg);
+      const finalAngles = rawAngles.map((a) => Math.max(MIN_POS_DEG, a));
+      const totalFinal = finalAngles.reduce((s, a) => s + a, 0);
+      const scale = usableDeg / totalFinal;
+
+      let currentAngle = -90;
+      positiveCats.forEach((cat, idx) => {
+        const angle = finalAngles[idx] * scale;
+        const startAngle = currentAngle + GAP_DEG / 2;
+        const endAngle = startAngle + angle;
+        currentAngle += angle + GAP_DEG;
+
+        const isActive = activeRubro === cat.id;
+        const arcColor = (!isFiltered || isActive) ? cat.color : (INACTIVE_COLORS[cat.id] || "#DDD3CF");
+        const arcStroke = isActive ? 34 : 28;
+
+        if (positiveCats.length === 1) {
+          pathsHtml += `
+            <g class="fin-donut-pill ${isActive ? 'active-pill-segment' : ''}" data-rubro="${cat.id}" style="cursor:pointer;">
+              <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${arcColor}" stroke-width="${arcStroke}" style="transition:stroke 0.2s ease, stroke-width 0.2s ease;" />
+            </g>
+          `;
+        } else {
+          const arcPath = describeArc(cx, cy, R, startAngle, endAngle);
+          pathsHtml += `
+            <g class="fin-donut-pill ${isActive ? 'active-pill-segment' : ''}" data-rubro="${cat.id}" style="cursor:pointer;">
+              <path d="${arcPath}" fill="none" stroke="${arcColor}" stroke-width="${arcStroke}" stroke-linecap="butt" style="transition:stroke 0.2s ease, stroke-width 0.2s ease;" />
+            </g>
+          `;
+        }
+      });
+    }
 
     svg.innerHTML = `<g class="fin-donut-paths-group">${pathsHtml}</g>`;
 
@@ -789,8 +826,8 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
         if (clearBtn) clearBtn.classList.add("visible");
       } else if (activeRubro === "base") {
         if (iconSym) iconSym.textContent = "account_balance";
-        if (titleEl) titleEl.textContent = "Base Inicial · Saldo Apertura";
-        if (subEl) subEl.textContent = "Monto de apertura al comenzar el período seleccionado";
+        if (titleEl) titleEl.textContent = inversionProyecto > 0 ? "Base Inicial · Inversión del Proyecto" : "Base Inicial · Saldo Apertura";
+        if (subEl) subEl.textContent = inversionDetalle.length > 0 ? "Desglose de maquinaria, materiales e insumos" : "Monto de apertura al comenzar el período seleccionado";
         if (montoEl) montoEl.innerHTML = `<span style="color:#8D6E63;">${fmtMonto(saldoInicial)}</span>`;
         if (clearBtn) clearBtn.classList.add("visible");
       } else {
@@ -900,8 +937,8 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     const baseMonto = Math.max(0, saldoInicial);
 
     const legendCats = [
-      { id: "ingreso", label: "Entró", monto: Math.max(0, ingTotal), color: "#377b4c" },
       { id: "base", label: "Base inicial", monto: baseMonto, color: "#8D6E63" },
+      { id: "ingreso", label: "Entró", monto: Math.max(0, ingTotal), color: "#377b4c" },
       { id: "egreso", label: "Salió", monto: Math.max(0, egrTotal), color: "#C62828" },
       { id: "ahorro", label: "Ahorrado", monto: Math.max(0, ahrTotal), color: "#512615" },
       { id: "porcobrar", label: "Por cobrar", monto: Math.max(0, porCobrarTotal), color: "#F9A825" },
@@ -915,11 +952,19 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
         return `
           <div class="fin-legend-row ${isActive ? 'active-legend' : ''}" data-rubro="${cat.id}">
             <span class="fin-legend-dot" style="background:${cat.color};"></span>
-            <span class="fin-legend-name">${cat.label}</span>
+            <span class="fin-legend-name">
+              ${cat.label}
+              ${cat.id === "base" ? `<button type="button" class="fin-base-edit-btn" title="Editar inversión del proyecto" aria-label="Editar inversión del proyecto"><span class="material-symbols-outlined">edit</span></button>` : ""}
+            </span>
             <span class="fin-legend-pct">${pct}%</span>
           </div>
         `;
       }).join("");
+
+      legendContainer.querySelector(".fin-base-edit-btn")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openInversionModal();
+      });
 
       legendContainer.querySelectorAll(".fin-legend-row[data-rubro]").forEach((row) => {
         row.addEventListener("click", () => {
@@ -929,7 +974,117 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       });
     }
 
+    function openInversionModal() {
+      let backdrop = document.getElementById("fin-inversion-backdrop");
+      if (!backdrop) {
+        backdrop = document.createElement("div");
+        backdrop.id = "fin-inversion-backdrop";
+        backdrop.className = "fin-inv-backdrop";
+        backdrop.innerHTML = `
+          <div class="fin-inv-modal" role="dialog" aria-modal="true" aria-labelledby="fin-inv-title">
+            <h3 id="fin-inv-title" class="fin-inv-title">Inversión del proyecto</h3>
+            <p class="fin-inv-sub">Este valor se usa como <strong>Base inicial</strong> en Reportes. Déjalo en 0 para usar el cálculo automático.</p>
+            <div class="fin-inv-field">
+              <input type="number" step="0.01" min="0" id="fin-inv-input" placeholder=" " />
+              <label for="fin-inv-input">Inversión inicial (L)</label>
+            </div>
+            <div class="fin-inv-actions">
+              <button type="button" class="fin-inv-btn-cancel" id="fin-inv-cancel">Cancelar</button>
+              <button type="button" class="fin-inv-btn-save" id="fin-inv-save">Guardar</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(backdrop);
+
+        backdrop.addEventListener("click", (e) => {
+          if (e.target === backdrop) backdrop.classList.remove("open");
+        });
+        backdrop.querySelector("#fin-inv-cancel")?.addEventListener("click", () => {
+          backdrop.classList.remove("open");
+        });
+        backdrop.querySelector("#fin-inv-save")?.addEventListener("click", async () => {
+          const inp = backdrop.querySelector("#fin-inv-input");
+          const btn = backdrop.querySelector("#fin-inv-save");
+          const rawVal = parseFloat(inp?.value || "0");
+          const val = Number.isFinite(rawVal) && rawVal >= 0 ? Number(rawVal.toFixed(2)) : 0;
+          if (btn) { btn.disabled = true; btn.textContent = "Guardando..."; }
+          try {
+            const { error } = await sb
+              .from("site_settings")
+              .upsert({ id: 1, inversion_proyecto: val, updated_at: new Date().toISOString() }, { onConflict: "id" });
+            if (error) throw error;
+            inversionProyecto = val;
+            backdrop.classList.remove("open");
+            showSnackbar("✓ Inversión del proyecto actualizada");
+            await cargarDashboard();
+          } catch (err) {
+            console.error("Error guardando inversión:", err);
+            showSnackbar("No se pudo guardar la inversión");
+          } finally {
+            if (btn) { btn.disabled = false; btn.textContent = "Guardar"; }
+          }
+        });
+      }
+      const inp = backdrop.querySelector("#fin-inv-input");
+      if (inp) inp.value = inversionProyecto > 0 ? String(inversionProyecto) : "";
+      backdrop.classList.add("open");
+      setTimeout(() => inp?.focus(), 60);
+    }
+
     if (breakdownContainer) {
+      if (activeRubro === "base" && inversionDetalle.length > 0) {
+        const maqGrp = inversionDetalle.find((g) => /maquinaria/i.test(g.grupo || "")) || inversionDetalle[0];
+        const matGrp = inversionDetalle.find((g) => /material/i.test(g.grupo || "")) || inversionDetalle[1];
+        const maqItems = (maqGrp?.items || [])
+          .filter((it) => typeof it.precio === "number" && Number.isFinite(it.precio))
+          .sort((a, b) => b.precio - a.precio);
+        const matItems = matGrp?.items || [];
+        const matSubtotal = matItems.reduce((s, it) => s + (typeof it.precio === "number" ? it.precio : 0), 0);
+        const grandTotal = maqItems.reduce((s, it) => s + it.precio, 0) + matSubtotal;
+
+        const invHtml = `
+          <div class="fin-inv-clean-list">
+            ${maqItems.map((it) => `
+              <div class="fin-rep-bk-row">
+                <span class="fin-rep-bk-name">${it.descripcion}</span>
+                <span class="fin-rep-bk-val font-mono" style="color:#8D6E63;">L ${fmtSoloNum(it.precio)}</span>
+              </div>
+            `).join("")}
+            ${matItems.length > 0 ? `
+              <details class="fin-inv-clean-details">
+                <summary class="fin-rep-bk-row fin-inv-summary" style="cursor:pointer;">
+                  <span class="fin-rep-bk-name" style="display:flex;align-items:center;gap:4px;">
+                    Materiales, mano de obra e instalación
+                    <span class="material-symbols-outlined fin-inv-chevron" style="font-size:16px;color:#8D6E63;">expand_more</span>
+                  </span>
+                  <span class="fin-rep-bk-val font-mono" style="color:#8D6E63;">L ${fmtSoloNum(matSubtotal)}</span>
+                </summary>
+                <div style="padding-left:14px;">
+                  ${matItems.map((it) => {
+                    const hasPrice = typeof it.precio === "number" && Number.isFinite(it.precio);
+                    return `
+                      <div class="fin-rep-bk-row">
+                        <span class="fin-rep-bk-name" style="font-size:12px;color:#6B6B6B;">${it.descripcion}</span>
+                        <span class="fin-rep-bk-val ${hasPrice ? "font-mono" : ""}" style="font-size:12px;color:#8D6E63;${hasPrice ? "" : "font-style:italic;"}">
+                          ${hasPrice ? `L ${fmtSoloNum(it.precio)}` : "Por definir"}
+                        </span>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              </details>
+            ` : ""}
+            <div class="fin-rep-bk-row" style="border-bottom:none;padding-top:10px;">
+              <span class="fin-rep-bk-name" style="font-weight:700;color:#512615;">Total de inversión (definido)</span>
+              <span class="fin-rep-bk-val font-mono" style="font-weight:700;color:#2E7D32;">L ${fmtSoloNum(grandTotal)}</span>
+            </div>
+            <p style="margin:6px 0 0;font-size:11.5px;color:#6B6B6B;">Las bolsas de empacado y de tostado valen L 2.00 cada una.</p>
+          </div>
+        `;
+        breakdownContainer.innerHTML = invHtml;
+        return;
+      }
+
       const egresosPorCat = {};
       movimientos
         .filter((r) => r.tipo === "egreso")
@@ -980,8 +1135,13 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     renderDonut360();
     renderGastosBreakdown();
 
+    // Sincronizar tarjetas del carrusel de Reportes
+    document.querySelectorAll(".fin-rep-summary-card[data-rubro]").forEach((card) => {
+      card.classList.toggle("is-active", card.dataset.rubro === rubro);
+    });
+
     // Sincronizar con los chips de filtro del historial
-    if (rubro === "ingreso") filtro = "ingreso";
+    if (rubro === "ingreso" || rubro === "all_ingresos") filtro = "ingreso";
     else if (rubro === "egreso") filtro = "egreso";
     else if (rubro === "ahorro") filtro = "ahorro";
     else filtro = "ambos";
@@ -991,7 +1151,10 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     });
 
     pagina = 1;
-    renderHistorial(movimientos);
+    const sourceList = rubro === "all_ingresos"
+      ? allMovimientos.filter((r) => r.tipo === "ingreso")
+      : movimientos;
+    renderHistorial(sourceList);
   }
 
   /* ============================================================
@@ -1172,12 +1335,21 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     });
 
     if (btnDonut && btnBar) {
+      const repSummaryGrid = document.querySelector("#fin-reportes-sheet .fin-rep-summary-grid");
+      const syncSummaryGridVisibility = () => {
+        if (!repSummaryGrid) return;
+        const isBarActive = btnBar.classList.contains("active");
+        repSummaryGrid.style.display = isBarActive ? "none" : "flex";
+      };
+      syncSummaryGridVisibility();
+
       btnDonut.addEventListener("click", () => {
         btnDonut.classList.add("active");
         btnBar.classList.remove("active");
         if (viewDonut) viewDonut.style.display = "flex";
         if (viewBar) viewBar.style.display = "none";
         if (hintEl) hintEl.textContent = "Toca un rubro para filtrar";
+        syncSummaryGridVisibility();
         renderDonut360();
         renderGastosBreakdown();
       });
@@ -1188,6 +1360,8 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
         if (viewDonut) viewDonut.style.display = "none";
         if (viewBar) viewBar.style.display = "block";
         if (hintEl) hintEl.textContent = "Toca una barra para ver el detalle";
+        syncSummaryGridVisibility();
+        renderChart(movimientos);
         if (chartInstance) {
           setTimeout(() => chartInstance.resize(), 60);
         }
@@ -1205,9 +1379,13 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     });
 
     // Clicks en las tarjetas KPI
-    document.querySelector(".fin-balance-hero-top")?.addEventListener("click", () => {
-      seleccionarRubro("all");
-    });
+    const heroTop = document.querySelector(".fin-balance-hero-top");
+    if (heroTop) {
+      heroTop.style.cursor = "pointer";
+      heroTop.addEventListener("click", () => {
+        seleccionarRubro(activeRubro === "all_ingresos" ? "all" : "all_ingresos");
+      });
+    }
 
     $$(".fin-kpi-card").forEach((card) => {
       card.addEventListener("click", () => {
@@ -1215,137 +1393,178 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
         seleccionarRubro(activeRubro === r ? "all" : r);
       });
     });
+
+    $$(".fin-rep-summary-card[data-rubro]").forEach((card) => {
+      card.addEventListener("click", () => {
+        const r = card.dataset.rubro;
+        if (!r) return;
+        // Al tocar cualquier tarjeta del resumen, cambiar también a la vista de dona (Gastos)
+        const btnDonut = document.getElementById("view-btn-donut");
+        if (btnDonut && !btnDonut.classList.contains("active")) btnDonut.click();
+        seleccionarRubro(r === "all" ? "all" : (activeRubro === r ? "all" : r));
+      });
+    });
   }
 
-  /* --- GRÁFICA DE BARRAS LUN-DOM --- */
+  /* --- GRÁFICA DE BARRAS (HTML/CSS PURO — ESTILO MODERNO REFERENCIA) --- */
   let chartInstance = null;
 
   function renderChart(data) {
     const canvas = els.chartCanvas();
-    if (!canvas) return;
+    const chartWrap = canvas?.parentElement;
+    if (!chartWrap) return;
 
     const hintEl = document.getElementById("rep-chart-hint");
     const btnBar = document.getElementById("view-btn-bar");
-    if (hintEl && (!btnBar || btnBar.classList.contains("active"))) {
-      hintEl.textContent = "Toca una barra para ver el detalle";
+    if (chartInstance) {
+      try { chartInstance.destroy(); } catch (_) {}
+      chartInstance = null;
     }
-
-    const ctx = canvas.getContext("2d");
-    if (chartInstance) chartInstance.destroy();
+    if (canvas) canvas.style.display = "none";
 
     let labels = [];
     let ingData = [];
     let egrData = [];
+    let pcData = [];
+
+    const rangoActual = getRangoFechas(periodo, periodoOffset);
+    const startKeyPC = rangoActual.desde;
+    const endKeyPCExcl = rangoActual.hasta;
+    const pcPeriodoItems = (porCobrarItems || []).filter((o) => {
+      if (!o?.created_at) return false;
+      const k = fmtDate(new Date(o.created_at));
+      return k >= startKeyPC && k < endKeyPCExcl;
+    });
+
+    const movList = Array.isArray(data) ? data : [];
 
     if (periodo === "dia") {
-      labels = Array.from({ length: 24 }, (_, i) => {
-        const ampm = i >= 12 ? "PM" : "AM";
-        const h12 = i % 12 || 12;
-        return `${h12} ${ampm}`;
-      });
-      labels.forEach((_, hh) => {
-        const items = data.filter(r => parseInt((r.hora || "00:00").split(":")[0]) === hh);
-        ingData.push(items.filter(r => r.tipo === "ingreso").reduce((s, r) => s + Number(r.monto), 0));
-        egrData.push(items.filter(r => r.tipo === "egreso").reduce((s, r) => s + Number(r.monto), 0));
+      // En Día mostrar únicamente las horas con movimiento o pedido (compacto y legible)
+      const activeHours = new Set();
+      movList.forEach((r) => activeHours.add(parseInt((r.hora || "00:00").split(":")[0], 10) || 0));
+      pcPeriodoItems.forEach((o) => activeHours.add(new Date(o.created_at).getHours()));
+      const sortedHours = Array.from(activeHours).sort((a, b) => a - b);
+      sortedHours.forEach((hh) => {
+        const ampm = hh >= 12 ? "PM" : "AM";
+        const h12 = hh % 12 || 12;
+        labels.push(`${h12} ${ampm}`);
+        const items = movList.filter((r) => (parseInt((r.hora || "00:00").split(":")[0], 10) || 0) === hh);
+        ingData.push(items.filter((r) => r.tipo === "ingreso").reduce((s, r) => s + Number(r.monto || 0), 0));
+        egrData.push(items.filter((r) => r.tipo === "egreso").reduce((s, r) => s + Number(r.monto || 0), 0));
+        pcData.push(pcPeriodoItems.filter((o) => new Date(o.created_at).getHours() === hh).reduce((s, o) => s + Number(o.total || 0), 0));
       });
     } else if (periodo === "semana") {
       const diasSemana = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
       labels = diasSemana;
       diasSemana.forEach((_, i) => {
-        const dayIdx = i + 1;
-        const items = data.filter((r) => new Date(`${r.fecha}T12:00:00`).getDay() === dayIdx % 7);
-        ingData.push(items.filter((r) => r.tipo === "ingreso").reduce((s, r) => s + Number(r.monto), 0));
-        egrData.push(items.filter((r) => r.tipo === "egreso").reduce((s, r) => s + Number(r.monto), 0));
+        const dayIdx = (i + 1) % 7;
+        const items = movList.filter((r) => new Date(`${r.fecha}T12:00:00`).getDay() === dayIdx);
+        ingData.push(items.filter((r) => r.tipo === "ingreso").reduce((s, r) => s + Number(r.monto || 0), 0));
+        egrData.push(items.filter((r) => r.tipo === "egreso").reduce((s, r) => s + Number(r.monto || 0), 0));
+        pcData.push(pcPeriodoItems.filter((o) => new Date(o.created_at).getDay() === dayIdx).reduce((s, o) => s + Number(o.total || 0), 0));
       });
-    } else if (periodo === "mes") {
+    } else {
       labels = ["Sem 1", "Sem 2", "Sem 3", "Sem 4"];
       labels.forEach((_, i) => {
         const weekStart = i * 7 + 1;
-        const weekEnd = weekStart + 7;
-        const items = data.filter((r) => {
+        const weekEnd = i === 3 ? 32 : weekStart + 7;
+        const items = movList.filter((r) => {
           const d = new Date(`${r.fecha}T12:00:00`).getDate();
           return d >= weekStart && d < weekEnd;
         });
-        ingData.push(items.filter((r) => r.tipo === "ingreso").reduce((s, r) => s + Number(r.monto), 0));
-        egrData.push(items.filter((r) => r.tipo === "egreso").reduce((s, r) => s + Number(r.monto), 0));
+        ingData.push(items.filter((r) => r.tipo === "ingreso").reduce((s, r) => s + Number(r.monto || 0), 0));
+        egrData.push(items.filter((r) => r.tipo === "egreso").reduce((s, r) => s + Number(r.monto || 0), 0));
+        pcData.push(pcPeriodoItems.filter((o) => {
+          const d = new Date(o.created_at).getDate();
+          return d >= weekStart && d < weekEnd;
+        }).reduce((s, o) => s + Number(o.total || 0), 0));
       });
     }
 
-    const primaryColor = "#2E7D32";
-    const errorColor = "#C62828";
+    const oldCustom = chartWrap.querySelector(".cortero-bars-root");
+    if (oldCustom) oldCustom.remove();
+    const oldEmpty = chartWrap.querySelector(".fin-chart-empty-msg");
+    if (oldEmpty) oldEmpty.remove();
 
-    chartInstance = new Chart(ctx, {
-      type: "bar",
-      data: {
-        labels,
-        datasets: [
-          {
-            label: "Entró",
-            data: ingData,
-            backgroundColor: primaryColor,
-            borderRadius: 6,
-            borderSkipped: false,
-            barThickness: 12,
-          },
-          {
-            label: "Salió",
-            data: egrData,
-            backgroundColor: errorColor,
-            borderRadius: 6,
-            borderSkipped: false,
-            barThickness: 12,
-          },
-        ],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: { duration: 400, easing: "easeOutQuart" },
-        onClick: (_, elements) => {
-          if (!elements || elements.length === 0 || !hintEl) return;
-          const idx = elements[0].index;
-          hintEl.textContent = `${labels[idx]}: Entró ${fmtMonto(ingData[idx])} · Salió ${fmtMonto(egrData[idx])}`;
-        },
-        plugins: {
-          legend: {
-            display: window.innerWidth < 769,
-            position: "bottom",
-            align: "center",
-            labels: {
-              usePointStyle: true,
-              pointStyle: "rectRounded",
-              boxWidth: 10,
-              boxHeight: 10,
-              font: { family: "Poppins", size: 12, weight: "500" },
-              padding: 16,
-              color: "#512615",
-            },
-          },
-          tooltip: {
-            callbacks: {
-              label: (ctx) => `${ctx.dataset.label}: ${fmtMonto(ctx.raw)}`,
-            },
-          },
-        },
-        scales: {
-          x: {
-            grid: { display: false },
-            border: { color: "#E4EAE6" },
-            ticks: { font: { family: "Poppins", size: 11 }, color: "#6B6B6B" },
-          },
-          y: {
-            beginAtZero: true,
-            border: { display: false },
-            grid: { color: "rgba(81, 38, 21, 0.06)" },
-            ticks: {
-              font: { family: "Poppins", size: 10 },
-              color: "#8D6E63",
-              callback: (v) => (v >= 1000 ? `L ${(v / 1000).toFixed(1)}k` : `L ${v}`),
-            },
-          },
-        },
-      },
+    const maxAll = Math.max(0, ...ingData, ...egrData, ...pcData);
+    if (maxAll <= 0) {
+      if (hintEl && (!btnBar || btnBar.classList.contains("active"))) {
+        hintEl.textContent = "Sin movimientos en este período";
+      }
+      const emptyMsg = document.createElement("div");
+      emptyMsg.className = "fin-chart-empty-msg";
+      emptyMsg.style.cssText = "height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#8D6E63;font-family:Poppins,sans-serif;font-size:13px;font-weight:500;";
+      emptyMsg.innerHTML = `<span class="material-symbols-outlined" style="font-size:34px;opacity:0.45;">bar_chart</span><span>Sin movimientos para graficar</span>`;
+      chartWrap.appendChild(emptyMsg);
+      return;
+    }
+
+    if (hintEl && (!btnBar || btnBar.classList.contains("active"))) {
+      hintEl.textContent = "Toca una barra para ver el detalle";
+    }
+
+    const hasAnyIng = ingData.some((v) => v > 0);
+    const hasAnyEgr = egrData.some((v) => v > 0);
+    const hasAnyPC = pcData.some((v) => v > 0);
+    const fmtShort = (v) => `L ${v >= 1000 ? Math.round(v).toLocaleString("en-US") : v.toFixed(0)}`;
+
+    const root = document.createElement("div");
+    root.className = "cortero-bars-root";
+
+    const groupsHtml = labels.map((lbl, idx) => {
+      const ing = ingData[idx] || 0;
+      const egr = egrData[idx] || 0;
+      const pc = pcData[idx] || 0;
+      const bars = [];
+      if (ing > 0) bars.push({ type: "ing", val: ing, pct: Math.max(12, Math.round((ing / maxAll) * 100)) });
+      if (egr > 0) bars.push({ type: "egr", val: egr, pct: Math.max(12, Math.round((egr / maxAll) * 100)) });
+      if (pc > 0) bars.push({ type: "pc", val: pc, pct: Math.max(12, Math.round((pc / maxAll) * 100)) });
+      const hasBar = bars.length > 0;
+
+      const barsHtml = hasBar
+        ? bars.map((b) => `
+            <div class="cortero-bar-col is-${b.type}">
+              <span class="cortero-bar-val">${fmtShort(b.val)}</span>
+              <span class="cortero-bar-stem"></span>
+              <div class="cortero-bar-body" style="height:${b.pct}%;">
+                <span class="cortero-bar-cap"></span>
+              </div>
+            </div>
+          `).join("")
+        : `<div class="cortero-bar-col is-empty"><div class="cortero-bar-ghost"></div></div>`;
+
+      return `
+        <button type="button" class="cortero-bar-group ${hasBar ? "has-data" : ""}" data-idx="${idx}">
+          <div class="cortero-bar-stage">${barsHtml}</div>
+          <span class="cortero-bar-label ${hasBar ? "is-bold" : ""}">${lbl}</span>
+        </button>
+      `;
+    }).join("");
+
+    const legendItems = [];
+    if (hasAnyIng) legendItems.push(`<span class="cortero-leg-item"><i style="background:#2E7D32;"></i>Entró</span>`);
+    if (hasAnyEgr) legendItems.push(`<span class="cortero-leg-item"><i style="background:#C62828;"></i>Salió</span>`);
+    if (hasAnyPC) legendItems.push(`<span class="cortero-leg-item"><i style="background:#F9A825;"></i>Por cobrar</span>`);
+
+    root.innerHTML = `
+      <div class="cortero-bars-grid">${groupsHtml}</div>
+      <div class="cortero-bars-legend">${legendItems.join("")}</div>
+    `;
+
+    root.querySelectorAll(".cortero-bar-group").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.idx);
+        const parts = [];
+        if (ingData[idx] > 0) parts.push(`Entró ${fmtMonto(ingData[idx])}`);
+        if (egrData[idx] > 0) parts.push(`Salió ${fmtMonto(egrData[idx])}`);
+        if (pcData[idx] > 0) parts.push(`Por cobrar ${fmtMonto(pcData[idx])}`);
+        if (hintEl) {
+          hintEl.textContent = parts.length ? `${labels[idx]}: ${parts.join(" · ")}` : `${labels[idx]}: sin movimientos`;
+        }
+      });
     });
+
+    chartWrap.appendChild(root);
   }
 
   /* --- HISTORIAL Y RENDER DE MOVIMIENTOS --- */
@@ -1525,7 +1744,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
             </div>
             <div class="fin-item-body">
               <div class="fin-item-head">
-                <div class="fin-item-concept">${item.categoria || "Movimiento"}</div>
+                <div class="fin-item-concept">${formatMovimientoTitulo(item.categoria)}</div>
                 <div class="fin-item-trailing ${typeClass}">
                   ${fmtMontoHTML(item.monto, sign, amtColor)}
                 </div>
@@ -2405,7 +2624,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       badgeEl.className = `fin-sheet-type-badge ${typeClass}`;
       badgeEl.textContent = typeLabel;
     }
-    if (titleEl) titleEl.textContent = item.categoria || "Movimiento";
+    if (titleEl) titleEl.textContent = formatMovimientoTitulo(item.categoria);
     if (montoEl) {
       montoEl.className = `fin-sheet-monto ${typeClass}`;
       montoEl.textContent = `${sign}${fmtMonto(item.monto)}`;
@@ -2575,7 +2794,12 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
 
   function closeMovementBottomSheet() {
     document.getElementById("fin-sheet-backdrop")?.classList.remove("active");
-    document.getElementById("fin-bottomsheet")?.classList.remove("active");
+    const sheet = document.getElementById("fin-bottomsheet");
+    sheet?.classList.remove("active");
+    sheet?.classList.remove("expanded");
+    document.getElementById("sheet-more-menu")?.classList.remove("open");
+    document.getElementById("sheet-more-backdrop")?.classList.remove("open");
+    document.getElementById("sheet-more-btn")?.setAttribute("aria-expanded", "false");
     document.body.style.overflow = "";
   }
 
@@ -2597,22 +2821,64 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       }
     });
 
-    // Soporte táctil para drag handle
+    // Soporte táctil + clic en handle/cabecera para expandir o cerrar
     const sheet = document.getElementById("fin-bottomsheet");
     if (!sheet) return;
 
+    const toggleExpandSheet = () => {
+      if (window.innerWidth > 768) return;
+      sheet.classList.toggle("expanded");
+    };
+
+    sheet.querySelector(".fin-sheet-handle")?.addEventListener("click", toggleExpandSheet);
+    sheet.querySelector(".fin-sheet-header")?.addEventListener("click", (e) => {
+      if (e.target.closest("#sheet-close-btn") || e.target.closest(".fin-sheet-more-wrap")) return;
+      toggleExpandSheet();
+    });
+
+    const moreBtn = document.getElementById("sheet-more-btn");
+    const moreMenu = document.getElementById("sheet-more-menu");
+    const moreBackdrop = document.getElementById("sheet-more-backdrop");
+    const closeMoreMenu = () => {
+      moreMenu?.classList.remove("open");
+      moreBackdrop?.classList.remove("open");
+      moreBtn?.setAttribute("aria-expanded", "false");
+    };
+    moreBtn?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = !moreMenu?.classList.contains("open");
+      moreMenu?.classList.toggle("open", willOpen);
+      moreBackdrop?.classList.toggle("open", willOpen);
+      moreBtn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+    });
+    moreBackdrop?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeMoreMenu();
+    });
+    moreMenu?.querySelectorAll(".fin-sheet-menu-item").forEach((btn) => {
+      btn.addEventListener("click", () => closeMoreMenu());
+    });
+    document.addEventListener("click", (e) => {
+      if (moreMenu?.classList.contains("open") && !e.target.closest(".fin-sheet-more-wrap")) {
+        closeMoreMenu();
+      }
+    });
+
     let startY = 0;
     let currentTranslate = 0;
+    let swipeDeltaY = 0;
 
     sheet.addEventListener("touchstart", (e) => {
       if (sheet.scrollTop > 0) return;
       startY = e.touches[0].clientY;
+      swipeDeltaY = 0;
     }, { passive: true });
 
     sheet.addEventListener("touchmove", (e) => {
       if (sheet.scrollTop > 0) return;
       const touchY = e.touches[0].clientY;
       const deltaY = touchY - startY;
+      swipeDeltaY = deltaY;
       if (deltaY > 0) {
         currentTranslate = deltaY;
         sheet.style.transform = `translateY(${deltaY}px)`;
@@ -2620,11 +2886,14 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     }, { passive: true });
 
     sheet.addEventListener("touchend", () => {
-      if (currentTranslate > 120) {
+      if (swipeDeltaY < -50 && window.innerWidth <= 768) {
+        sheet.classList.add("expanded");
+      } else if (currentTranslate > 120) {
         closeMovementBottomSheet();
       }
       sheet.style.transform = "";
       currentTranslate = 0;
+      swipeDeltaY = 0;
     });
   }
 
@@ -2845,7 +3114,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     const color = isIngreso ? "#2E7D32" : isAhorro ? "#512615" : "#C62828";
     const bg = isIngreso ? "#E8F5E9" : isAhorro ? "#F3ECE9" : "#FDECEC";
     const icon = CATEGORY_ICONS[item.categoria] || (isIngreso ? "north_east" : isAhorro ? "savings" : "south_east");
-    const catHtml = highlightSearchMatch(item.categoria || "Movimiento", query);
+    const catHtml = highlightSearchMatch(formatMovimientoTitulo(item.categoria), query);
     const subText = item.notas || item.concepto || item.fecha || "Sin notas";
     const subHtml = highlightSearchMatch(subText, query);
 
@@ -3110,6 +3379,8 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     document.getElementById("mov-periodo-next")?.addEventListener("click", goNextPeriodo);
     document.getElementById("mobile-date-prev")?.addEventListener("click", () => shiftMobileDateBlock(-1));
     document.getElementById("mobile-date-next")?.addEventListener("click", () => shiftMobileDateBlock(1));
+    document.getElementById("rep-date-prev")?.addEventListener("click", () => shiftMobileDateBlock(-1));
+    document.getElementById("rep-date-next")?.addEventListener("click", () => shiftMobileDateBlock(1));
 
     // Botón "Ver todo" en Movimientos
     document.getElementById("btn-ver-todo-movs")?.addEventListener("click", (e) => {

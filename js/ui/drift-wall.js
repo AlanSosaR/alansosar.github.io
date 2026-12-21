@@ -435,7 +435,8 @@ export function createDriftWall(mountEl, options = {}) {
     curPy += (aimPy - curPy) * easeParallax;
     applyStageTransform();
 
-    if (!reducedMotion && !isFocusOpen) {
+    const isDrawerOpen = document.getElementById("user-drawer")?.classList.contains("open");
+    if (!reducedMotion && !isFocusOpen && !isDrawerOpen) {
       for (const col of cols) {
         const halfHeight = col.track.scrollHeight / 2;
         if (halfHeight <= 0) continue;

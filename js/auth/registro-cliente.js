@@ -299,6 +299,33 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // =========================
+  // Continuar con Google
+  // =========================
+  const googleRegisterBtn = document.getElementById("googleRegisterBtn");
+  if (googleRegisterBtn) {
+    googleRegisterBtn.addEventListener("click", async () => {
+      try {
+        const sb = window.supabaseClient;
+        if (!sb) throw new Error("Supabase no está inicializado");
+        const redirectTo = `${window.location.origin}/pages/auth/login.html`;
+        await sb.auth.signInWithOAuth({
+          provider: "google",
+          options: { redirectTo },
+        });
+      } catch (err) {
+        console.error("❌ Google register:", err);
+        await actionSnackbar({
+          message: "No se pudo continuar con Google.",
+          type: "error",
+          confirmText: "Cerrar",
+          showCancel: false,
+        });
+        closeSnackbar();
+      }
+    });
+  }
+
+  // =========================
   // Toggle password
   // =========================
   document.querySelectorAll(".toggle-pass").forEach((icon) => {

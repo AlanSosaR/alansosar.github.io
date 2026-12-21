@@ -16,7 +16,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&display=swap" rel="stylesheet">
 
   <!-- CSS del formulario -->
-  <link rel="stylesheet" href="/css/auth/registro-cliente.css?v=13">
+  <link rel="stylesheet" href="/css/auth/registro-cliente.css?v=16">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="/imagenes/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/imagenes/icon-192.png">
@@ -113,6 +113,16 @@
           </button>
 
         </form>
+
+        <div class="separator"><span>o continúa con</span></div>
+
+        <div class="social-login-icons">
+          <button type="button" class="social-icon" id="googleRegisterBtn" aria-label="Continuar con Google">
+            <img src="/imagenes/icon-google.svg" alt="Google">
+            <span>Continuar con Google</span>
+          </button>
+        </div>
+
         <div class="back-home-wrap">
           <p class="login-account-text">
             ¿Ya tienes cuenta?
@@ -147,7 +157,7 @@
   <!-- Scripts normales -->
   <script src="/js/core/supabase-client-core.js"></script>
   <script src="/js/core/supabase-auth.js"></script>
-  <script src="/js/auth/registro-cliente.js"></script>
+  <script src="/js/auth/registro-cliente.js?v=2"></script>
   <script src="/js/core/auth-ui.js"></script>
 
 </body>

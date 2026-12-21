@@ -1304,19 +1304,12 @@ body.page-datos-cliente #login-desktop {
 .user-scrim.open {
   opacity: 1;
   visibility: visible;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   pointer-events: auto;
 }
 
 @media (max-width: 768px) {
   .user-scrim {
-    background: rgba(0, 0, 0, 0.48);
-  }
-
-  .user-scrim.open {
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    background: rgba(0, 0, 0, 0.44);
   }
 }
 
