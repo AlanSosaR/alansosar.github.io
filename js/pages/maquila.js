@@ -26,6 +26,12 @@
       baseName: 'Servicio de Molido',
       img: '/imagenes/smart-factory.png',
       grind: 'Molido'
+    },
+    completo: {
+      id: '00000000-0000-4000-8000-000000000005',
+      baseName: 'Servicio Completo',
+      img: '/imagenes/servicio-completo.svg',
+      grind: 'Molido'
     }
   };
 
@@ -34,7 +40,8 @@
     services: {
       trillado: false,
       tostado: false,
-      molido: false
+      molido: false,
+      completo: false
     },
     suboptions: {
       tueste: 'Medio',             // Claro | Medio | Oscuro
@@ -76,9 +83,10 @@
         card.hidden = false;
       });
 
+      const availableStages = stages.filter(([, service]) => service.available);
       const defaultStage = SERVICE_CATALOG.tostado.available
         ? 'tostado'
-        : stages.find(([, service]) => service.available)?.[0];
+        : availableStages[0]?.[0];
       if (defaultStage) state.services[defaultStage] = true;
       status.hidden = Boolean(defaultStage);
       status.textContent = 'No hay servicios de maquila disponibles.';
@@ -135,6 +143,11 @@
     if (state.services.molido && SERVICE_CATALOG.molido.available) {
       ratePerLb += SERVICE_CATALOG.molido.price;
       stages.push(`${SERVICE_CATALOG.molido.baseName} (${state.suboptions.molienda})`);
+    }
+
+    if (state.services.completo && SERVICE_CATALOG.completo.available) {
+      ratePerLb += SERVICE_CATALOG.completo.price;
+      stages.push(`${SERVICE_CATALOG.completo.baseName} (${state.suboptions.tueste})`);
     }
 
     const total = ratePerLb * state.pounds;
@@ -221,7 +234,7 @@
     }
 
     // 5. Estado de tarjetas
-    ['trillado', 'tostado', 'molido'].forEach((key) => {
+    ['trillado', 'tostado', 'molido', 'completo'].forEach((key) => {
       const card = $(`card-${key}`);
       if (card) {
         const isSelected = Boolean(state.services[key]);
@@ -242,6 +255,11 @@
     const subMolido = $('suboptions-molido');
     if (subMolido) {
       subMolido.style.display = state.services.molido ? 'flex' : 'none';
+    }
+
+    const subCompleto = $('suboptions-completo');
+    if (subCompleto) {
+      subCompleto.style.display = state.services.completo ? 'flex' : 'none';
     }
   }
 
@@ -272,19 +290,39 @@
         }
 
         state.services[key] = willBeActive;
+        if (willBeActive) state.services.completo = false;
         updateUI();
       });
     });
 
-    // Chips de Tueste
-    $$('#suboptions-tostado .maquila-chip').forEach((chip) => {
+    // Click en Tarjeta Servicio Completo (ítem independiente exclusivo)
+    const completoCard = $('card-completo');
+    if (completoCard) {
+      completoCard.addEventListener('click', (e) => {
+        if (!SERVICE_CATALOG.completo.available || e.target.closest('.maquila-chip')) return;
+        const willBeActive = !state.services.completo;
+        if (willBeActive) {
+          state.services.trillado = false;
+          state.services.tostado = false;
+          state.services.molido = false;
+          state.services.completo = true;
+        } else {
+          state.services.completo = false;
+          if (SERVICE_CATALOG.tostado.available) state.services.tostado = true;
+        }
+        updateUI();
+      });
+    }
+
+    // Chips de Tueste (sincroniza Tostado y Servicio Completo)
+    $$('[data-tueste]').forEach((chip) => {
       chip.addEventListener('click', (e) => {
         e.stopPropagation();
         const level = chip.dataset.tueste;
         if (!level) return;
 
         state.suboptions.tueste = level;
-        $$('#suboptions-tostado .maquila-chip').forEach((c) => {
+        $$('[data-tueste]').forEach((c) => {
           c.classList.toggle('active', c.dataset.tueste === level);
           c.setAttribute('aria-checked', c.dataset.tueste === level ? 'true' : 'false');
         });
@@ -292,15 +330,15 @@
       });
     });
 
-    // Chips de Molienda
-    $$('#suboptions-molido .maquila-chip').forEach((chip) => {
+    // Chips de Molienda (sincroniza Molido y Servicio Completo)
+    $$('[data-molienda]').forEach((chip) => {
       chip.addEventListener('click', (e) => {
         e.stopPropagation();
         const grind = chip.dataset.molienda;
         if (!grind) return;
 
         state.suboptions.molienda = grind;
-        $$('#suboptions-molido .maquila-chip').forEach((c) => {
+        $$('[data-molienda]').forEach((c) => {
           c.classList.toggle('active', c.dataset.molienda === grind);
           c.setAttribute('aria-checked', c.dataset.molienda === grind ? 'true' : 'false');
         });
@@ -537,6 +575,9 @@
       } else if (stageKey === 'molido') {
         itemName = `${meta.baseName} (${state.suboptions.molienda})`;
         itemGrind = state.suboptions.molienda;
+      } else if (stageKey === 'completo') {
+        itemName = `${meta.baseName} (${state.suboptions.tueste})`;
+        itemGrind = `Tueste ${state.suboptions.tueste}`;
       }
 
       const existing = cart.find(
@@ -618,7 +659,7 @@
       if (!maquilaSec || maquilaSec.classList.contains('hidden')) return;
 
       const rect = maquilaSec.getBoundingClientRect();
-      const reachedMaquila = rect.top <= 250;
+      const reachedMaquila = rect.top <= window.innerHeight - 120;
 
       let reachedAbout = false;
       if (aboutSec) {

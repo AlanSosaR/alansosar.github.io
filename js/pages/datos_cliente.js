@@ -79,6 +79,8 @@ function renderResumen() {
       ? "/imagenes/trillado.svg"
       : pid === "00000000-0000-4000-8000-000000000002"
         ? "/imagenes/machine.png?v=2"
+        : pid === "00000000-0000-4000-8000-000000000005"
+          ? "/imagenes/servicio-completo.svg"
         : pid === "00000000-0000-4000-8000-000000000003"
           ? "/imagenes/smart-factory.png?v=3"
           : pid === "00000000-0000-4000-8000-000000000004"

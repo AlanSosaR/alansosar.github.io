@@ -167,6 +167,32 @@
             </div>
           </article>
 
+          <!-- SERVICIO 4: SERVICIO COMPLETO (INDEPENDIENTE) -->
+          <article class="maquila-card" id="card-completo" data-service="completo" hidden>
+            <div class="maquila-card-top">
+              <div class="maquila-card-header-bar">
+                <div class="maquila-card-title-group">
+                  <div class="maquila-step-badge" role="checkbox" aria-checked="false" aria-label="Seleccionar Servicio Completo">
+                    <span class="step-check">✓</span>
+                  </div>
+                  <h3 class="maquila-card-title">Servicio Completo</h3>
+                </div>
+                <span class="maquila-price-chip" id="completo-price-chip">L 13.00 / lb</span>
+              </div>
+              <p class="maquila-card-desc">Todo en uno: Trillado + Tostado + Molido en un solo servicio.</p>
+            </div>
+
+            <!-- Sub-opciones propias cuando Servicio Completo está activo -->
+            <div class="maquila-suboptions" id="suboptions-completo" style="display:none;">
+              <label class="maquila-sub-label">Nivel de tueste:</label>
+              <div class="maquila-chip-group" role="radiogroup" aria-label="Nivel de tueste servicio completo">
+                <button type="button" class="maquila-chip" data-tueste="Claro" role="radio" aria-checked="false">Claro</button>
+                <button type="button" class="maquila-chip active" data-tueste="Medio" role="radio" aria-checked="true">Medio</button>
+                <button type="button" class="maquila-chip" data-tueste="Oscuro" role="radio" aria-checked="false">Oscuro</button>
+              </div>
+            </div>
+          </article>
+
         </div>
 
         <!-- BARRA DE ACCIÓN UNIFICADA (ADMIN: LIBRAS + AGREGAR | CLIENTE/INVITADO: WHATSAPP) -->
@@ -511,7 +537,7 @@
   <script src="/js/pages/main.js?v=1797372900"></script>
 
   <!-- 8️⃣ Maquila y Tueste Logic -->
-  <script src="/js/pages/maquila.js?v=1796848000"></script>
+  <script src="/js/pages/maquila.js?v=1798332100"></script>
 
 </body>
 
