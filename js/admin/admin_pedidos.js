@@ -652,7 +652,7 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
             }
             
             const mostrador = isMostradorOrder(o);
-            card.querySelector(".card-order-number").textContent = `${mostrador ? "Venta" : "Pedido"} #${o.order_number}`;
+            card.querySelector(".card-order-number").textContent = `${mostrador ? "Venta" : "Pedido"} N° ${o.order_number}`;
             card.querySelector(".card-user-name").textContent = o.users?.name || o.address?.full_name || "Cliente";
             card.querySelector(".card-date").textContent = formatOrderDateRow(o.created_at);
             card.querySelector(".card-total").textContent = `L ${Number(o.total).toLocaleString('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
