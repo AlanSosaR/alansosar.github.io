@@ -2780,8 +2780,8 @@ body.page-admin-orders {
         flex-direction: column !important;
         align-items: stretch !important;
         gap: 0 !important;
-        padding: 14px 16px !important;
-        min-height: 106px !important;
+        padding: 12px 16px 10px !important;
+        min-height: 0 !important;
     }
 
     #order-detail .header-info-stitch {
