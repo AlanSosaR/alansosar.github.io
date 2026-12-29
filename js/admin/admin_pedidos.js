@@ -909,10 +909,11 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
                               customerRaw.toLowerCase().includes("venta rápida") ||
                               customerRaw.toLowerCase().includes("venta rapida");
 
-        // Cabecera unificada
-        const titleText = (isPOS || isVentaRapida) ? "Detalle de venta" : "Detalle del pedido";
+        // Cabecera unificada: "Pedido Web N° 11" / "Venta en local N° 11"
+        const tipoTitulo = isVentaRapida ? "Venta rápida" : isPOS ? "Venta en local" : "Pedido Web";
+        const numDisplay = o.order_number != null && String(o.order_number).trim() !== "" ? ` N° ${o.order_number}` : "";
         const orderIdEl = document.getElementById("order-id-display");
-        if (orderIdEl) orderIdEl.textContent = titleText;
+        if (orderIdEl) orderIdEl.textContent = `${tipoTitulo}${numDisplay}`;
 
         const badge = document.getElementById("order-status-badge");
         const config = STATUS_MAP[o.status] || STATUS_MAP.pending;
@@ -987,10 +988,13 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
             const horaStr = d.toLocaleTimeString("es-HN", {
                 hour: "2-digit", minute: "2-digit"
             });
+            const fechaCorta = d.toLocaleDateString("es-HN", { day: "numeric", month: "short" }).replace(".", "");
+            setTxt("order-header-date-compact", `${fechaCorta}, ${horaStr}`);
             setTxt("order-date-display", `${fechaLarga} • ${horaStr}`);
             setTxt("fechaPedido", fechaStr);
             setTxt("horaPedido", horaStr);
         } else {
+            setTxt("order-header-date-compact", "—");
             setTxt("order-date-display", "—");
             setTxt("fechaPedido", "—");
             setTxt("horaPedido", "—");
