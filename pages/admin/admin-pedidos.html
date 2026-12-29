@@ -84,7 +84,15 @@
                         <span class="material-symbols-outlined">arrow_back</span>
                     </button>
                     <div class="header-info-stitch">
-                        <h2 id="order-id-display" class="order-number-stitch">Pedido Web</h2>
+                        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                            <span style="position:relative;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
+                                <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="position:absolute;inset:0;width:100%;height:100%;">
+                                    <path fill="#E4F0E7" d="M50 3 C59 3 63 11 71 13 C79 15 88 12 92 20 C96 28 90 36 92 44 C94 52 99 60 95 68 C91 76 82 76 76 83 C70 90 68 97 59 97 C50 97 45 91 37 93 C29 95 21 93 16 85 C11 77 14 69 9 62 C4 55 2 46 6 38 C10 30 19 29 24 22 C29 15 32 6 41 4 C44 3.3 47 3 50 3 Z" />
+                                </svg>
+                                <span class="material-symbols-outlined" id="headerOriginIcon" style="position:relative;z-index:1;font-size:16px;color:#377b4c;">language</span>
+                            </span>
+                            <h2 id="order-id-display" class="order-number-stitch" style="margin:0;">Pedido Web</h2>
+                        </div>
                         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px;">
                             <span id="order-status-badge" class="status-badge-stitch">PENDIENTE</span>
                             <span id="order-header-date-compact" style="font-family:'Poppins',sans-serif;font-size:12.5px;font-weight:500;color:#6B6B6B;white-space:nowrap;">—</span>
@@ -125,15 +133,6 @@
                                 </div>
                             </div>
                             <div class="document-info">
-                                <div id="invoiceOriginBadge" style="display:inline-flex;align-items:center;justify-content:flex-end;gap:6px;font-family:'Poppins',sans-serif;font-size:12.5px;font-weight:700;color:#512615;margin-bottom:3px;white-space:nowrap;">
-                                    <span style="position:relative;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
-                                        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="position:absolute;inset:0;width:100%;height:100%;">
-                                            <path fill="#E4F0E7" d="M50 3 C59 3 63 11 71 13 C79 15 88 12 92 20 C96 28 90 36 92 44 C94 52 99 60 95 68 C91 76 82 76 76 83 C70 90 68 97 59 97 C50 97 45 91 37 93 C29 95 21 93 16 85 C11 77 14 69 9 62 C4 55 2 46 6 38 C10 30 19 29 24 22 C29 15 32 6 41 4 C44 3.3 47 3 50 3 Z" />
-                                        </svg>
-                                        <span class="material-symbols-outlined" id="invoiceOriginIcon" style="position:relative;z-index:1;font-size:16px;color:#377b4c;">language</span>
-                                    </span>
-                                    <span id="invoiceOriginLabel">Pedido Web</span>
-                                </div>
                                 <div class="number"><span class="prefix">N°</span> <span id="numeroPedido" class="digits">—</span></div>
                             </div>
                         </div>

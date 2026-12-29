@@ -1003,21 +1003,15 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
         const statusBlock = document.querySelector(".status-block");
         if (statusBlock) statusBlock.style.display = "none";
 
-        const originBadge = document.getElementById("invoiceOriginBadge");
-        const originIcon = document.getElementById("invoiceOriginIcon");
-        const originLabel = document.getElementById("invoiceOriginLabel");
-        if (originBadge && originIcon && originLabel) {
+        const headerOriginIcon = document.getElementById("headerOriginIcon");
+        if (headerOriginIcon) {
             if (isVentaRapida) {
-                originIcon.textContent = "bolt";
-                originLabel.textContent = "Venta rápida";
+                headerOriginIcon.textContent = "bolt";
             } else if (isPOS) {
-                originIcon.textContent = "point_of_sale";
-                originLabel.textContent = "Venta en local";
+                headerOriginIcon.textContent = "point_of_sale";
             } else {
-                originIcon.textContent = "language";
-                originLabel.textContent = "Pedido Web";
+                headerOriginIcon.textContent = "language";
             }
-            originBadge.style.display = "inline-flex";
         }
 
         const estadoContainer = document.getElementById("estado-pildora-container");
