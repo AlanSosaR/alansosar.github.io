@@ -78,7 +78,7 @@ function renderResumen() {
     const resolvedImg = pid === "00000000-0000-4000-8000-000000000001"
       ? "/imagenes/trillado.svg"
       : pid === "00000000-0000-4000-8000-000000000002"
-        ? "/imagenes/machine.png?v=2"
+        ? "/imagenes/tostado.png"
         : pid === "00000000-0000-4000-8000-000000000005"
           ? "/imagenes/servicio-completo.svg"
         : pid === "00000000-0000-4000-8000-000000000003"

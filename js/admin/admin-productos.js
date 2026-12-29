@@ -208,13 +208,13 @@ document.addEventListener("keydown", (e) => {
    RENDERIZAR LISTA DE PRODUCTOS
 ============================================================ */
 function getServiceIconUrl(product) {
-  if (product?.image_url) return getImageUrl(product);
   const name = String(product?.name || "").toLowerCase();
+  if (product?.id === "00000000-0000-4000-8000-000000000002" || name.includes("tostado")) {
+    return "/imagenes/tostado.png";
+  }
+  if (product?.image_url) return getImageUrl(product);
   if (product?.id === "00000000-0000-4000-8000-000000000001" || name.includes("trillado")) {
     return "/imagenes/trillado.svg";
-  }
-  if (product?.id === "00000000-0000-4000-8000-000000000002" || name.includes("tostado")) {
-    return "/imagenes/machine.png";
   }
   if (product?.id === "00000000-0000-4000-8000-000000000003" || name.includes("molido")) {
     return "/imagenes/smart-factory.png";

@@ -19,7 +19,7 @@ console.log("📉 finanzas/egresos.js — INIT");
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => document.querySelectorAll(sel);
 
-  const CATEGORIAS = ["Todos", "Gasolina", "Aceite motor", "Mano de obra", "Gas tostadora", "Insumos", "Mantenimiento", "Empaque", "Tienda", "Otros"];
+  const CATEGORIAS = ["Todos", "Pago por café", "Gasolina", "Aceite motor", "Mano de obra", "Gas tostadora", "Insumos", "Mantenimiento", "Empaque", "Tienda", "Otros"];
 
   function fmtDate(d) {
     const y = d.getFullYear();

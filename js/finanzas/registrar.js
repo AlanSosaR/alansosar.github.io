@@ -30,6 +30,7 @@ console.log("✏️ finanzas/registrar.js — INIT");
       { icon: "flag", label: "Meta de Ahorro" },
     ],
     egreso: [
+      { icon: "local_cafe", label: "Pago por café" },
       { icon: "groups", label: "Pago de Jornales · Corte" },
       { icon: "science", label: "Fertilizantes e Insumos" },
       { icon: "inventory_2", label: "Empaque y Bolsas 1 lb" },
@@ -43,7 +44,22 @@ console.log("✏️ finanzas/registrar.js — INIT");
       { icon: "shopping_bag", label: "Tienda" },
       { icon: "more_horiz", label: "Otros" },
     ],
+    prestamo: [
+      { icon: "shopping_basket", label: "Préstamo a finca · Corta de café" },
+      { icon: "local_cafe", label: "Préstamo a finca · Pago por café" },
+      { icon: "groups", label: "Préstamo a finca · Mano de obra" },
+      { icon: "eco", label: "Préstamo a finca · Insumos" },
+      { icon: "payments", label: "Abono / Devolución de finca" },
+      { icon: "account_balance", label: "Otros préstamos" },
+    ],
   };
+
+  function getTipoMeta(t) {
+    if (t === "ingreso") return { color: "#377b4c", tint: "#E8F3EB", tintSheet: "#EBF5EE", label: "Ingreso", cls: "primary", pill: "ingreso", dash: "rgba(55, 123, 76, 0.45)" };
+    if (t === "ahorro") return { color: "#512615", tint: "#F3ECE9", tintSheet: "#F3ECE9", label: "Ahorro", cls: "secondary", pill: "ahorro", dash: "rgba(81, 38, 21, 0.45)" };
+    if (t === "prestamo") return { color: "#1976D2", tint: "#E8F1FB", tintSheet: "#E8F1FB", label: "Préstamo", cls: "info", pill: "prestamo", dash: "rgba(25, 118, 210, 0.45)" };
+    return { color: "#C62828", tint: "#FDECEC", tintSheet: "#FDECEC", label: "Gasto", cls: "error", pill: "gasto", dash: "rgba(198, 40, 40, 0.45)" };
+  }
 
   const CATEGORIAS_DEFAULT = new Set(
     Object.values(CATEGORIAS).flatMap((c) => c.map((x) => x.label))
@@ -51,10 +67,17 @@ console.log("✏️ finanzas/registrar.js — INIT");
   const CATEGORIAS_CUSTOM = []; // { tipo, label }
 
   const PRECIOS_CAFE = {
-    "Café Molido": 5,
-    "Café Trillado": 8,
-    "Café Tostado": 9,
-    "Todo en Uno": 22,
+    "Café Molido": 3,
+    "Café Trillado": 3,
+    "Café Tostado": 7,
+    "Todo en Uno": 13,
+  };
+
+  const SERVICE_UUID_TO_LABEL = {
+    "00000000-0000-4000-8000-000000000001": "Café Trillado",
+    "00000000-0000-4000-8000-000000000002": "Café Tostado",
+    "00000000-0000-4000-8000-000000000003": "Café Molido",
+    "00000000-0000-4000-8000-000000000005": "Todo en Uno",
   };
 
   const PRECIOS_FINCA = {
@@ -63,6 +86,7 @@ console.log("✏️ finanzas/registrar.js — INIT");
   };
 
   const CATEGORIA_FINCA = "Café Finca La Rosa";
+  const CATEGORIA_CORTA = "Préstamo a finca · Corta de café";
 
   function isCategoriaCafe(label) {
     return label in PRECIOS_CAFE;
@@ -70,6 +94,10 @@ console.log("✏️ finanzas/registrar.js — INIT");
 
   function isCategoriaFinca(label) {
     return label === CATEGORIA_FINCA;
+  }
+
+  function isCategoriaCorta(label) {
+    return label === CATEGORIA_CORTA;
   }
 
   function formatDateCompact(dateObj) {
@@ -89,12 +117,26 @@ console.log("✏️ finanzas/registrar.js — INIT");
   }
 
   function showSnackbar(msg, type = "success") {
-    const el = document.getElementById("snackbar");
-    if (!el) return;
+    let el = document.getElementById("snackbar");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "snackbar";
+      el.style.cssText =
+        "position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:99999;max-width:calc(100vw - 32px);padding:12px 18px;border-radius:14px;font-family:'Poppins',sans-serif;font-size:13px;font-weight:600;color:#FFFFFF;box-shadow:0 8px 24px rgba(0,0,0,0.22);text-align:center;transition:opacity 0.25s ease,transform 0.25s ease;pointer-events:none;opacity:0;";
+      document.body.appendChild(el);
+    }
+    const bg = type === "error" ? "#C62828" : type === "warn" ? "#F9A825" : "#377b4c";
     el.textContent = msg;
-    el.className = "snackbar show";
-    if (type) el.classList.add(type);
-    setTimeout(() => el.classList.remove("show", "success", "error", "warn"), 3500);
+    el.style.background = bg;
+    el.style.color = type === "warn" ? "#2B2B2B" : "#FFFFFF";
+    el.style.opacity = "1";
+    el.style.transform = "translateX(-50%) translateY(0)";
+    el.className = `snackbar show ${type || ""}`;
+    clearTimeout(el._hideTimer);
+    el._hideTimer = setTimeout(() => {
+      el.style.opacity = "0";
+      el.classList.remove("show", "success", "error", "warn");
+    }, 4500);
   }
 
   function initUnifiedForm() {
@@ -120,6 +162,8 @@ console.log("✏️ finanzas/registrar.js — INIT");
     const cafeFields = document.getElementById("fin-cafe-fields");
     const cantidadInput = document.getElementById("fin-cantidad-libras");
     const precioInput = document.getElementById("fin-precio-libra");
+    const cortaFields = document.getElementById("fin-corta-fields");
+    const latasInput = document.getElementById("fin-cantidad-latas");
     const fincaFields = document.getElementById("fin-finca-fields");
     const unidadesInput = document.getElementById("fin-unidades-vendidas");
     let tamanoSeleccionado = "";
@@ -160,6 +204,32 @@ console.log("✏️ finanzas/registrar.js — INIT");
     // Load edit data
     const params = new URLSearchParams(window.location.search);
     const editId = params.get("id");
+
+    // Cargar precios globales de servicios desde Supabase (products)
+    (async () => {
+      try {
+        const ids = Object.keys(SERVICE_UUID_TO_LABEL);
+        const { data, error } = await sb
+          .from("products")
+          .select("id, price")
+          .in("id", ids);
+        if (error || !Array.isArray(data)) return;
+        data.forEach((row) => {
+          const lbl = SERVICE_UUID_TO_LABEL[row.id];
+          const num = Number(row.price);
+          if (lbl && Number.isFinite(num) && num >= 0) {
+            PRECIOS_CAFE[lbl] = num;
+          }
+        });
+        if (!editId && categoriaSeleccionada && isCategoriaCafe(categoriaSeleccionada) && precioInput) {
+          precioInput.value = Number(PRECIOS_CAFE[categoriaSeleccionada]).toFixed(2);
+          recalcularMontoCafe();
+        }
+      } catch (err) {
+        console.warn("No se pudieron cargar precios globales de servicios:", err);
+      }
+    })();
+
     if (editId) {
       (async () => {
         const { data, error } = await sb.from("finanzas_movimientos").select("*").eq("id", editId).single();
@@ -172,7 +242,7 @@ console.log("✏️ finanzas/registrar.js — INIT");
         conceptoInput.value = data.concepto;
         fechaInput.value = data.fecha;
         fechaDisplay.value = formatDateCompact(new Date(data.fecha + "T12:00:00"));
-        guardarBtn.innerHTML = `<span class="material-symbols-outlined" style="font-size:18px;">save</span> Actualizar ${data.tipo === "ingreso" ? "Ingreso" : data.tipo === "ahorro" ? "Ahorro" : "Gasto"}`;
+        guardarBtn.innerHTML = `<span class="material-symbols-outlined" style="font-size:18px;">save</span> Actualizar ${getTipoMeta(data.tipo).label}`;
         metodoPago = data.metodo_pago || "Efectivo";
         const mpLabel = mpTrigger?.querySelector(".fin-cat-trigger-label");
         if (mpLabel) mpLabel.textContent = metodoPago;
@@ -243,16 +313,18 @@ console.log("✏️ finanzas/registrar.js — INIT");
           if (montoValor <= 0) {
             const heroCard = document.getElementById("amount-hero-card") || document.querySelector(".fin-hero-monto-card");
             if (heroCard) {
+              heroCard.scrollIntoView({ behavior: "smooth", block: "center" });
               heroCard.classList.remove("shake-alert");
               void heroCard.offsetWidth;
               heroCard.classList.add("shake-alert");
             }
-            showSnackbar("Ingresa un monto o toca +100 / +500", "warn");
+            showSnackbar("Ingresa un monto mayor a 0", "warn");
             montoInput?.focus();
             guardarBtn.disabled = false;
             return;
           }
           if (!concepto || !categoriaSeleccionada) {
+            showSnackbar("Completa la categoría y la descripción", "warn");
             guardarBtn.disabled = false;
             return;
           }
@@ -279,9 +351,15 @@ console.log("✏️ finanzas/registrar.js — INIT");
             }
           }
 
+          const rawLatas = (latasInput?.value || "").replace(/[^0-9.]/g, "");
+          const latasVal = parseFloat(rawLatas);
+          const conceptoFinal = isCategoriaCorta(categoriaSeleccionada) && Number.isFinite(latasVal) && latasVal > 0 && !/\blatas?\b/i.test(concepto)
+            ? `${concepto} (${latasVal} ${latasVal === 1 ? "lata" : "latas"})`
+            : concepto;
+
           const payloadBase = {
             tipo,
-            concepto,
+            concepto: conceptoFinal,
             categoria: categoriaSeleccionada,
             monto: montoValor,
             fecha: fechaInput?.value || ahora.toISOString().split("T")[0],
@@ -302,7 +380,10 @@ console.log("✏️ finanzas/registrar.js — INIT");
 
           if (error) {
             console.error("❌ Error al guardar:", error);
-            showSnackbar("Error al guardar. Intentalo de nuevo.");
+            const detail = error.code === "23514"
+              ? "Falta habilitar 'prestamo' en la BD de Supabase (ejecuta la migración SQL)."
+              : (error.message || "Intentalo de nuevo.");
+            showSnackbar(`Error al guardar: ${detail}`, "error");
             guardarBtn.disabled = false;
             return;
           }
@@ -315,8 +396,10 @@ console.log("✏️ finanzas/registrar.js — INIT");
               return;
             }
             if (editId) {
-              const destino = tipo === "ingreso" ? "ingresos" : tipo === "ahorro" ? "ahorros" : "egresos";
+              const destino = tipo === "ingreso" ? "ingresos" : tipo === "ahorro" ? "ahorros" : tipo === "prestamo" ? "prestamos" : "egresos";
               window.location.href = `/pages/admin/finanzas/${destino}.html?_=${Date.now()}`;
+            } else if (tipo === "prestamo") {
+              window.location.href = `/pages/admin/finanzas/prestamos.html?_=${Date.now()}`;
             } else {
               window.location.href = "/pages/admin/finanzas/index.html";
             }
@@ -462,15 +545,17 @@ console.log("✏️ finanzas/registrar.js — INIT");
     function renderCategorias(t) {
       const grid = document.getElementById("cat-options-grid");
       const cats = CATEGORIAS[t].filter(c => !CATEGORIAS_OCULTAS.has(c.label));
-      const themeColor = t === "ingreso" ? "#377b4c" : t === "ahorro" ? "#512615" : "#C62828";
-      const tintBg = t === "ingreso" ? "#EBF5EE" : t === "ahorro" ? "#F3ECE9" : "#FDECEC";
+      const themeColor = getTipoMeta(t).color;
+      const tintBg = getTipoMeta(t).tintSheet;
 
       if (grid) {
         grid.innerHTML = cats.map((c) => {
           const isCurrent = c.label === categoriaSeleccionada;
           const iconHtml = c.label === CATEGORIA_FINCA
             ? `<img src="/imagenes/field.png" style="width:20px;height:20px;object-fit:contain;">`
-            : `<span class="material-symbols-outlined" style="font-size:18px;">${c.icon}</span>`;
+            : c.label === CATEGORIA_CORTA
+              ? `<span aria-hidden="true" style="display:inline-block;width:19px;height:19px;background-color:currentColor;-webkit-mask:url('/imagenes/corta-cafe.png') center/contain no-repeat;mask:url('/imagenes/corta-cafe.png') center/contain no-repeat;"></span>`
+              : `<span class="material-symbols-outlined" style="font-size:18px;">${c.icon}</span>`;
 
           return `
             <button type="button" class="cat-sheet-item ${isCurrent ? 'selected' : ''}" data-categoria="${c.label}" style="${isCurrent ? `border-color:${themeColor} !important; background:${tintBg} !important;` : ''}">
@@ -510,7 +595,7 @@ console.log("✏️ finanzas/registrar.js — INIT");
       const labelEl = document.getElementById("create-cat-field-label");
       if (!panel || !inputEl) return;
 
-      const themeColor = tipo === "ingreso" ? "#377b4c" : tipo === "ahorro" ? "#512615" : "#C62828";
+      const themeColor = getTipoMeta(tipo).color;
       panel.dataset.editing = editingLabel || "";
       if (titleEl) titleEl.textContent = editingLabel ? "Editar categoría" : "Nueva categoría";
       if (saveBtn) {
@@ -644,8 +729,14 @@ console.log("✏️ finanzas/registrar.js — INIT");
             img.style.cssText = "width:24px;height:24px;object-fit:contain;";
             triggerIcon.replaceWith(img);
           }
+        } else if (label === CATEGORIA_CORTA) {
+          const span = document.createElement("span");
+          span.className = "fin-cat-trigger-icon";
+          span.setAttribute("aria-hidden", "true");
+          span.style.cssText = "display:inline-block;width:22px;height:22px;flex-shrink:0;background-color:#8D6E63;-webkit-mask:url('/imagenes/corta-cafe.png') center/contain no-repeat;mask:url('/imagenes/corta-cafe.png') center/contain no-repeat;";
+          triggerIcon.replaceWith(span);
         } else {
-          if (triggerIcon.tagName === "IMG") {
+          if (triggerIcon.tagName === "IMG" || !triggerIcon.classList.contains("material-symbols-outlined")) {
             const span = document.createElement("span");
             span.className = "material-symbols-outlined fin-cat-trigger-icon";
             span.textContent = icon || "category";
@@ -705,8 +796,11 @@ console.log("✏️ finanzas/registrar.js — INIT");
     function actualizarCamposEspeciales(label) {
       const esCafe = isCategoriaCafe(label);
       const esFinca = isCategoriaFinca(label);
+      const esCorta = isCategoriaCorta(label);
       cafeFields.style.display = esCafe ? "" : "none";
       fincaFields.style.display = esFinca ? "" : "none";
+      if (cortaFields) cortaFields.style.display = esCorta ? "" : "none";
+      if (!esCorta && latasInput) latasInput.value = "";
 
       if (esFinca) {
         if (pagoVarWrapper) {
@@ -1043,17 +1137,32 @@ console.log("✏️ finanzas/registrar.js — INIT");
 
     function updateTipo(t) {
       tipo = t;
+      const meta = getTipoMeta(t);
       toggleBtns.forEach((btn) => {
         const isActive = btn.dataset.tipo === t;
         btn.classList.toggle("active", isActive);
+        btn.classList.remove("primary", "secondary", "error", "info");
         if (isActive) {
-          const cls = t === "ingreso" ? "primary" : t === "ahorro" ? "secondary" : "error";
-          btn.classList.add(cls);
-          btn.classList.remove(t === "ingreso" ? "error" : t === "ahorro" ? "primary" : "primary", t === "ahorro" ? "error" : "secondary");
+          btn.classList.add(meta.cls);
           const span = btn.querySelector(".fin-tipo-label") || btn.querySelector("span:last-child");
           if (span) span.style.fontWeight = "700";
+          if (window.matchMedia("(max-width: 768px)").matches) {
+            const track = btn.closest(".fin-tipo-toggle-grid");
+            if (track && track.scrollWidth > track.clientWidth) {
+              requestAnimationFrame(() => {
+                const trackRect = track.getBoundingClientRect();
+                const btnRect = btn.getBoundingClientRect();
+                const targetLeft =
+                  track.scrollLeft + (btnRect.left - trackRect.left) - (track.clientWidth - btnRect.width) / 2;
+                const maxLeft = Math.max(0, track.scrollWidth - track.clientWidth);
+                track.scrollTo({
+                  left: Math.max(0, Math.min(targetLeft, maxLeft)),
+                  behavior: "smooth",
+                });
+              });
+            }
+          }
         } else {
-          btn.classList.remove("primary", "secondary", "error");
           const span = btn.querySelector(".fin-tipo-label") || btn.querySelector("span:last-child");
           if (span) span.style.fontWeight = "500";
         }
@@ -1073,17 +1182,17 @@ console.log("✏️ finanzas/registrar.js — INIT");
       renderCategorias(t);
 
       // Sincronizar colores oficiales:
-      // Ingreso: #377b4c, Ahorro: #512615, Gasto: #C62828
-      const themeColor = t === "ingreso" ? "#377b4c" : t === "ahorro" ? "#512615" : "#C62828";
-      const label = t === "ingreso" ? "Ingreso" : t === "ahorro" ? "Ahorro" : "Gasto";
-      const tintBg = t === "ingreso" ? "#E8F3EB" : t === "ahorro" ? "#F3ECE9" : "#FDECEC";
+      // Ingreso: #377b4c, Ahorro: #512615, Gasto: #C62828, Préstamo: #1976D2
+      const themeColor = meta.color;
+      const label = meta.label;
+      const tintBg = meta.tint;
 
       // 1. Sincronizar Píldora superior de Modo y Botón Volver
       const modePill = document.getElementById("modeBadgePill");
       const modeText = document.getElementById("modeBadgeText");
       if (modePill && modeText) {
         modeText.textContent = `MODO ${label.toUpperCase()}`;
-        modePill.className = `mode-badge-pill mode-${t === "egreso" ? "gasto" : t}`;
+        modePill.className = `mode-badge-pill mode-${meta.pill}`;
       }
 
       const backBtn = document.getElementById("btn-back-circle");
@@ -1093,7 +1202,7 @@ console.log("✏️ finanzas/registrar.js — INIT");
 
       // 2. Sincronizar Botón Guardar Inferior
       if (guardarBtn) {
-        guardarBtn.className = `fin-btn-filled ${t === "ingreso" ? "primary" : t === "ahorro" ? "secondary" : "error"}`;
+        guardarBtn.className = `fin-btn-filled ${meta.cls}`;
         guardarBtn.style.setProperty("background", themeColor, "important");
         guardarBtn.innerHTML = `<span class="material-symbols-outlined" style="font-size:20px;">save</span> <span id="submit-btn-text">Guardar ${label}</span>`;
       }
@@ -1112,12 +1221,7 @@ console.log("✏️ finanzas/registrar.js — INIT");
 
       const heroWrap = document.querySelector(".fin-hero-input-wrap");
       if (heroWrap) {
-        const dashedColor = t === "ingreso"
-          ? "rgba(55, 123, 76, 0.45)"
-          : t === "ahorro"
-          ? "rgba(81, 38, 21, 0.45)"
-          : "rgba(198, 40, 40, 0.45)";
-        heroWrap.style.borderBottom = `2px dashed ${dashedColor}`;
+        heroWrap.style.borderBottom = `2px dashed ${meta.dash}`;
       }
 
       const hnlLabel = document.getElementById("fin-hnl-label");
@@ -1250,8 +1354,10 @@ console.log("✏️ finanzas/registrar.js — INIT");
       btn.addEventListener("click", () => updateTipo(btn.dataset.tipo));
     });
 
-    // Init default (ingreso)
-    updateTipo("ingreso");
+    // Init default (o desde ?tipo= en la URL)
+    const tipoParam = params.get("tipo");
+    const tipoInicial = ["ingreso", "ahorro", "egreso", "prestamo"].includes(tipoParam) ? tipoParam : "ingreso";
+    updateTipo(tipoInicial);
   }
 
   document.addEventListener("DOMContentLoaded", () => {

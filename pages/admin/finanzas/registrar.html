@@ -125,6 +125,11 @@
       color: #C62828;
     }
 
+    .mode-badge-pill.mode-prestamo {
+      background: rgba(25, 118, 210, 0.12);
+      color: #1976D2;
+    }
+
     /* Sección Monto Plana (Sin tarjeta) */
     .fin-hero-monto-card {
       background: transparent !important;
@@ -224,9 +229,35 @@
     /* Tipo de Movimiento Grid */
     .fin-tipo-toggle-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 10px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
       margin-bottom: 16px;
+    }
+
+    @media (max-width: 768px) {
+      .fin-tipo-toggle-grid {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        gap: 10px !important;
+        overflow-x: auto !important;
+        overflow-y: visible !important;
+        -webkit-overflow-scrolling: touch;
+        scroll-snap-type: x proximity;
+        scroll-padding-inline: 16px;
+        margin: -6px -16px 8px !important;
+        padding: 8px 16px 14px !important;
+        scrollbar-width: none;
+      }
+
+      .fin-tipo-toggle-grid::-webkit-scrollbar {
+        display: none;
+      }
+
+      .fin-tipo-toggle-grid .fin-tipo-btn {
+        flex: 0 0 calc((100% - 20px) / 3.15) !important;
+        min-width: 102px !important;
+        scroll-snap-align: start;
+      }
     }
 
     .fin-tipo-btn {
@@ -334,6 +365,24 @@
     .fin-tipo-btn.active.error .fin-tipo-label,
     .fin-tipo-btn.active[data-tipo="egreso"] .fin-tipo-label {
       color: #C62828 !important;
+      font-weight: 700 !important;
+    }
+
+    .fin-tipo-btn.active.info,
+    .fin-tipo-btn.active[data-tipo="prestamo"] {
+      border: 2.5px solid #1976D2 !important;
+      background: #E8F1FB !important;
+      box-shadow: 0 8px 18px -4px rgba(25, 118, 210, 0.25) !important;
+      transform: scale(1.02);
+    }
+    .fin-tipo-btn.active.info .fin-tipo-icon-circle,
+    .fin-tipo-btn.active[data-tipo="prestamo"] .fin-tipo-icon-circle {
+      background: #1976D2 !important;
+      color: #FFFFFF !important;
+    }
+    .fin-tipo-btn.active.info .fin-tipo-label,
+    .fin-tipo-btn.active[data-tipo="prestamo"] .fin-tipo-label {
+      color: #1976D2 !important;
       font-weight: 700 !important;
     }
 
@@ -1126,6 +1175,12 @@
             </div>
             <span class="fin-tipo-label" id="type-label-egreso">Gasto</span>
           </button>
+          <button type="button" class="fin-tipo-btn" data-tipo="prestamo" id="type-btn-prestamo">
+            <div class="fin-tipo-icon-circle" id="type-icon-prestamo">
+              <span class="material-symbols-outlined">account_balance</span>
+            </div>
+            <span class="fin-tipo-label" id="type-label-prestamo">Préstamo</span>
+          </button>
         </div>
       </section>
 
@@ -1158,10 +1213,21 @@
             </div>
             <div class="fin-field">
               <div class="fin-input-wrapper">
-                <span class="material-symbols-outlined fin-input-icon">attach_money</span>
+                <span class="fin-input-icon" aria-hidden="true" style="font-family:Poppins,Roboto,sans-serif;font-weight:700;font-size:1.05rem;line-height:1;display:inline-flex;align-items:center;justify-content:center;width:20px;">L</span>
                 <input type="text" id="fin-precio-libra" inputmode="decimal" placeholder="0.00">
                 <label class="fin-field-label">Precio por libra (HNL)</label>
               </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CAMPOS ESPECIALES DE CORTA DE CAFÉ (CANTIDAD DE LATAS) -->
+        <section style="margin-bottom:0;display:none;" id="fin-corta-fields">
+          <div class="fin-field">
+            <div class="fin-input-wrapper">
+              <span class="material-symbols-outlined fin-input-icon">local_cafe</span>
+              <input type="text" id="fin-cantidad-latas" inputmode="decimal" placeholder="0">
+              <label class="fin-field-label">Cantidad de latas de café</label>
             </div>
           </div>
         </section>

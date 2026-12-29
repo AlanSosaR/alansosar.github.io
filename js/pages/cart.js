@@ -94,7 +94,7 @@ function getCart() {
     const clean = [];
     const catalog = {
       trillado: { id: "00000000-0000-4000-8000-000000000001", baseName: "Servicio de Trillado", img: "/imagenes/trillado.svg", price: 3.00, grind: "En grano" },
-      tostado:  { id: "00000000-0000-4000-8000-000000000002", baseName: "Servicio de Tostado", img: "/imagenes/machine.png", price: 7.00, grind: "En grano" },
+      tostado:  { id: "00000000-0000-4000-8000-000000000002", baseName: "Servicio de Tostado", img: "/imagenes/tostado.png", price: 7.00, grind: "En grano" },
       molido:   { id: "00000000-0000-4000-8000-000000000003", baseName: "Servicio de Molido", img: "/imagenes/smart-factory.png", price: 3.00, grind: "Molido" }
     };
     raw.forEach((it) => {
@@ -337,7 +337,7 @@ async function renderCart() {
     const resolvedImg = pid === "00000000-0000-4000-8000-000000000001"
       ? "/imagenes/trillado.svg"
       : pid === "00000000-0000-4000-8000-000000000002"
-        ? "/imagenes/machine.png?v=2"
+        ? "/imagenes/tostado.png"
         : pid === "00000000-0000-4000-8000-000000000005"
           ? "/imagenes/servicio-completo.svg"
         : pid === "00000000-0000-4000-8000-000000000003"

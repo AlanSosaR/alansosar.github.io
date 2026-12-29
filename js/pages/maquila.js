@@ -18,7 +18,7 @@
     tostado: {
       id: '00000000-0000-4000-8000-000000000002',
       baseName: 'Servicio de Tostado',
-      img: '/imagenes/machine.png',
+      img: '/imagenes/tostado.png',
       grind: 'En grano'
     },
     molido: {
