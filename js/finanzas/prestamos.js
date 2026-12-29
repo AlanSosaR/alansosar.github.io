@@ -3,7 +3,7 @@
    ============================================================ */
 
 (() => {
-  const sb = window.supabaseClient;
+  const getSb = () => window.supabaseClient || window.supabase || null;
   const listEl = document.getElementById("loan-list");
   const alertEl = document.getElementById("loan-alert");
   const pendienteEl = document.getElementById("loan-pendiente");
@@ -119,68 +119,164 @@
     });
 
     if (!filtrados.length) {
+      const emptyMsgs = {
+        abonos: { icon: "payments", title: "Aún no hay abonos registrados", desc: "Cuando la finca devuelva dinero aparecerá aquí." },
+        corta: { icon: "local_cafe", title: "Sin registros de corta de café", desc: "Agrega un préstamo en Corta de café para verlo aquí." },
+        prestamos: { icon: "account_balance", title: "Aún no hay préstamos registrados", desc: "Registra un préstamo desde el botón Nuevo." },
+        todos: { icon: "account_balance", title: "Aún no hay movimientos", desc: "Registra un préstamo o abono desde el botón Nuevo." },
+      };
+      const em = emptyMsgs[filtro] || emptyMsgs.todos;
       listEl.innerHTML = `
         <div class="loan-empty">
-          <span class="material-symbols-outlined">account_balance</span>
-          <h3>Aún no hay préstamos registrados</h3>
-          <p>Registra cada préstamo a la finca o abono para llevar tu estado de cuenta.</p>
-          <a href="/pages/admin/finanzas/registrar.html?tipo=prestamo" class="loan-cta-btn">
-            <span class="material-symbols-outlined" style="font-size:18px;">add</span>
-            Registrar préstamo
-          </a>
+          <span class="material-symbols-outlined">${em.icon}</span>
+          <h3>${em.title}</h3>
+          <p style="margin-bottom:0;">${em.desc}</p>
         </div>`;
       return;
     }
 
-    listEl.innerHTML = filtrados
-      .map((item) => {
-        const abono = isAbono(item);
-        const cls = abono ? "is-abono" : "is-loan";
-        const signo = abono ? "− L " : "+ L ";
-        return `
-          <article class="loan-item" data-id="${escapeHtml(item.id)}">
-            <div class="loan-item-icon ${cls}">${renderIcon(item)}</div>
-            <div class="loan-item-body">
-              <div class="loan-item-top">
-                <div class="loan-item-cat">${escapeHtml(item.categoria || "Préstamo")}</div>
-                <div class="loan-item-monto ${cls}">${signo}${fmtNum(item.monto)}</div>
-              </div>
-              <div class="loan-item-desc">${escapeHtml(item.concepto || "")}</div>
-              <div class="loan-item-meta">
-                <span>${fmtFecha(item.fecha)} · ${escapeHtml(item.metodo_pago || "Efectivo")}</span>
-                <span class="loan-item-actions">
-                  <a href="/pages/admin/finanzas/registrar.html?id=${encodeURIComponent(item.id)}" class="loan-icon-btn" aria-label="Editar">
-                    <span class="material-symbols-outlined" style="font-size:16px;">edit</span>
-                  </a>
-                  <button type="button" class="loan-icon-btn danger" data-delete-id="${escapeHtml(item.id)}" aria-label="Eliminar">
-                    <span class="material-symbols-outlined" style="font-size:16px;">delete</span>
-                  </button>
-                </span>
-              </div>
-            </div>
-          </article>`;
+    const grupos = {};
+    filtrados.forEach((item) => {
+      const k = item.fecha || "";
+      if (!grupos[k]) grupos[k] = [];
+      grupos[k].push(item);
+    });
+
+    function fmtGrupoFecha(fechaStr) {
+      if (!fechaStr) return "Sin fecha";
+      const d = new Date(`${fechaStr}T12:00:00`);
+      if (Number.isNaN(d.getTime())) return fmtFecha(fechaStr);
+      return d.toLocaleDateString("es-HN", { weekday: "long", day: "numeric", month: "long" });
+    }
+
+    listEl.innerHTML = Object.keys(grupos)
+      .map((fechaKey) => {
+        const rows = grupos[fechaKey]
+          .map((item) => {
+            const abono = isAbono(item);
+            const cls = abono ? "is-abono" : "is-loan";
+            const signo = abono ? "+ L " : "− L ";
+            return `
+              <article class="loan-item" data-open-id="${escapeHtml(item.id)}">
+                <div class="loan-item-icon ${cls}">${renderIcon(item)}</div>
+                <div class="loan-item-body">
+                  <div class="loan-item-top">
+                    <div class="loan-item-cat">${escapeHtml(item.categoria || "Préstamo")}</div>
+                    <div class="loan-item-monto ${cls}">${signo}${fmtNum(item.monto)}</div>
+                  </div>
+                  <div class="loan-item-desc">${escapeHtml(item.concepto || "")}</div>
+                </div>
+                <button type="button" class="loan-more-btn" data-open-id="${escapeHtml(item.id)}" aria-label="Opciones">
+                  <span class="material-symbols-outlined">more_vert</span>
+                </button>
+              </article>`;
+          })
+          .join("");
+        return `<div class="loan-date-header">${escapeHtml(fmtGrupoFecha(fechaKey))}</div>${rows}`;
       })
       .join("");
 
-    listEl.querySelectorAll("[data-delete-id]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const id = btn.dataset.deleteId;
-        if (!id || !confirm("¿Eliminar este registro de préstamo?")) return;
-        const { error } = await sb.from("finanzas_movimientos").delete().eq("id", id);
-        if (error) {
-          showAlert(`No se pudo eliminar: ${error.message}`);
-          return;
-        }
-        movimientos = movimientos.filter((m) => String(m.id) !== String(id));
-        renderResumen();
-        renderLista();
+    listEl.querySelectorAll("[data-open-id]").forEach((el) => {
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const id = el.dataset.openId;
+        const item = movimientos.find((m) => String(m.id) === String(id));
+        if (item) openLoanSheet(item);
       });
     });
   }
 
-  async function cargarPrestamos() {
+  const sheetEl = document.getElementById("loan-sheet");
+  const sheetBackdrop = document.getElementById("loan-sheet-backdrop");
+  let activeLoanItem = null;
+
+  function closeLoanSheet() {
+    sheetEl?.classList.remove("active");
+    sheetBackdrop?.classList.remove("active");
+    sheetEl?.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+    activeLoanItem = null;
+  }
+
+  function openLoanSheet(item) {
+    activeLoanItem = item;
+    const abono = isAbono(item);
+    const cls = abono ? "is-abono" : "is-loan";
+    const signo = abono ? "+ L " : "− L ";
+
+    const iconBox = document.getElementById("ls-icon");
+    const badgeEl = document.getElementById("ls-badge");
+    const titleEl = document.getElementById("ls-title");
+    const amountEl = document.getElementById("ls-amount");
+    const descEl = document.getElementById("ls-desc");
+    const fechaEl = document.getElementById("ls-fecha");
+    const metodoEl = document.getElementById("ls-metodo");
+    const editEl = document.getElementById("ls-edit");
+
+    if (iconBox) {
+      iconBox.className = `loan-sheet-icon ${cls}`;
+      iconBox.innerHTML = renderIcon(item);
+    }
+    if (badgeEl) {
+      badgeEl.className = `loan-sheet-badge ${abono ? "is-abono" : ""}`;
+      badgeEl.textContent = abono ? "ABONO" : "PRÉSTAMO";
+    }
+    if (titleEl) titleEl.textContent = item.categoria || "Préstamo";
+    if (amountEl) {
+      amountEl.className = `loan-sheet-amount ${abono ? "is-abono" : ""}`;
+      amountEl.textContent = `${signo}${fmtNum(item.monto)}`;
+    }
+    if (descEl) {
+      descEl.textContent = item.concepto || "—";
+      descEl.style.display = item.concepto ? "inline-block" : "none";
+    }
+    if (fechaEl) {
+      const d = new Date(`${item.fecha}T${item.hora || "00:00:00"}`);
+      const fechaLong = Number.isNaN(d.getTime())
+        ? fmtFecha(item.fecha)
+        : d.toLocaleDateString("es-HN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+      const hora = item.hora ? ` · ${item.hora.slice(0, 5)}` : "";
+      fechaEl.textContent = `${fechaLong}${hora}`;
+    }
+    if (metodoEl) metodoEl.textContent = item.metodo_pago || "Efectivo";
+    if (editEl) editEl.href = `/pages/admin/finanzas/registrar.html?id=${encodeURIComponent(item.id)}`;
+
+    sheetBackdrop?.classList.add("active");
+    sheetEl?.classList.add("active");
+    sheetEl?.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden";
+  }
+
+  document.getElementById("ls-close")?.addEventListener("click", closeLoanSheet);
+  sheetBackdrop?.addEventListener("click", closeLoanSheet);
+  document.getElementById("ls-delete")?.addEventListener("click", async () => {
+    const sb = getSb();
+    if (!sb || !activeLoanItem) return;
+    if (!confirm("¿Eliminar este registro de préstamo?")) return;
+    const { error } = await sb.from("finanzas_movimientos").delete().eq("id", activeLoanItem.id);
+    if (error) {
+      showAlert(`No se pudo eliminar: ${error.message}`);
+      closeLoanSheet();
+      return;
+    }
+    const delId = String(activeLoanItem.id);
+    movimientos = movimientos.filter((m) => String(m.id) !== delId);
+    closeLoanSheet();
+    renderResumen();
+    renderLista();
+  });
+
+  async function cargarPrestamos(reintentos = 6) {
+    const sb = getSb();
     if (!sb) {
-      showAlert("Supabase no está inicializado.");
+      if (reintentos > 0) {
+        setTimeout(() => cargarPrestamos(reintentos - 1), 250);
+        return;
+      }
+      showAlert("No se pudo conectar con Supabase. Revisa tu conexión y recarga.");
+      if (listEl) {
+        listEl.innerHTML = `<div class="loan-empty"><span class="material-symbols-outlined">wifi_off</span><h3>Sin conexión</h3><p>No se pudo cargar Supabase. Pulsa recargar e intenta de nuevo.</p></div>`;
+      }
       return;
     }
     hideAlert();

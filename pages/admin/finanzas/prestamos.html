@@ -29,15 +29,21 @@
       --loan-error: #C62828;
     }
 
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
+    html,
     body.page-fin-prestamos {
-      margin: 0;
+      margin: 0 !important;
+      padding: 0 !important;
       background: var(--loan-bg);
       color: var(--loan-text);
       font-family: 'Poppins', Roboto, sans-serif;
       min-height: 100dvh;
-      padding-bottom: 92px;
+    }
+
+    body.page-fin-prestamos {
+      padding-top: calc(58px + env(safe-area-inset-top, 0px)) !important;
+      padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
     }
 
     .material-symbols-outlined {
@@ -45,13 +51,16 @@
     }
 
     .prestamos-topbar {
-      position: sticky;
+      position: fixed;
       top: 0;
-      z-index: 50;
-      height: 60px;
-      padding: 0 16px;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      height: calc(58px + env(safe-area-inset-top, 0px));
+      padding: env(safe-area-inset-top, 0px) 16px 0;
       background: #FFFFFF;
       border-bottom: 1px solid var(--loan-border);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -116,29 +125,38 @@
 
     /* Tarjeta resumen estilo banco */
     .loan-hero-card {
-      background: var(--loan-blue);
+      background: linear-gradient(135deg, #1976D2 0%, #1565C0 100%);
       color: #FFFFFF;
-      border-radius: 22px;
-      padding: 18px 18px 16px;
-      box-shadow: 0 10px 24px -8px rgba(25, 118, 210, 0.42);
+      border-radius: 24px;
+      padding: 20px 18px 18px;
+      box-shadow: 0 12px 28px -10px rgba(25, 118, 210, 0.45);
     }
 
     .loan-hero-label {
       font-size: 12px;
       font-weight: 500;
-      opacity: 0.9;
+      opacity: 0.94;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
     }
 
+    #loan-pct-label {
+      background: rgba(255, 255, 255, 0.2);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
     .loan-hero-amount {
-      margin: 4px 0 12px;
+      margin: 6px 0 14px;
       font-family: 'JetBrains Mono', monospace;
-      font-size: 30px;
+      font-size: 32px;
       font-weight: 800;
-      letter-spacing: -0.5px;
+      letter-spacing: -0.6px;
       line-height: 1.1;
     }
 
@@ -236,7 +254,7 @@
       color: var(--loan-blue);
     }
 
-    /* Lista de movimientos */
+    /* Lista de movimientos (estilo Finanzas principal) */
     .loan-list-card {
       background: #FFFFFF;
       border-radius: 18px;
@@ -244,20 +262,32 @@
       overflow: hidden;
     }
 
-    .loan-item {
-      display: flex;
-      align-items: flex-start;
-      gap: 12px;
-      padding: 14px 16px;
-      border-bottom: 1px solid #F0F3F1;
+    .loan-date-header {
+      padding: 12px 16px 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--loan-muted);
     }
 
+    .loan-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 12px 12px 16px;
+      border-bottom: 1px solid #F0F3F1;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .loan-item:active { background: #F5F7F6; }
     .loan-item:last-child { border-bottom: none; }
 
     .loan-item-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -309,52 +339,194 @@
     .loan-item-desc {
       margin-top: 2px;
       font-size: 12.5px;
-      color: var(--loan-text);
-      word-break: break-word;
-    }
-
-    .loan-item-meta {
-      margin-top: 6px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 11.5px;
       color: var(--loan-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    .loan-item-actions {
-      display: inline-flex;
-      gap: 6px;
-    }
-
-    .loan-icon-btn {
-      width: 30px;
-      height: 30px;
+    .loan-more-btn {
+      width: 34px;
+      height: 34px;
+      border: none;
       border-radius: 50%;
-      border: 1px solid var(--loan-border);
-      background: #FFFFFF;
+      background: transparent;
       color: var(--loan-muted);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      text-decoration: none;
+      flex-shrink: 0;
     }
 
-    .loan-icon-btn.danger { color: var(--loan-error); }
+    .loan-more-btn:active { background: #EEF2EF; }
+
+    /* Bottom sheet detalle préstamo (M3) */
+    .loan-sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 5100;
+      background: rgba(0, 0, 0, 0.48);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .loan-sheet-backdrop.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .loan-sheet {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 5200;
+      background: #FFFFFF;
+      border-radius: 28px 28px 0 0;
+      padding: 10px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+      transform: translateY(105%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.14);
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    .loan-sheet.active { transform: translateY(0); }
+    .loan-sheet-handle {
+      width: 36px;
+      height: 4px;
+      border-radius: 999px;
+      background: #D5DFD8;
+      margin: 0 auto 14px;
+    }
+    .loan-sheet-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .loan-sheet-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .loan-sheet-icon.is-loan { background: var(--loan-blue-tint); color: var(--loan-blue); }
+    .loan-sheet-icon.is-abono { background: var(--loan-green-tint); color: var(--loan-green); }
+    .loan-sheet-meta { flex: 1; min-width: 0; }
+    .loan-sheet-badge {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      color: var(--loan-blue);
+    }
+    .loan-sheet-badge.is-abono { color: var(--loan-green); }
+    .loan-sheet-title {
+      margin: 2px 0 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--loan-brown);
+      line-height: 1.25;
+    }
+    .loan-sheet-close {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--loan-border);
+      background: #FFFFFF;
+      color: var(--loan-brown);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .loan-sheet-amount-box {
+      background: #F5F7F6;
+      border: 1px solid var(--loan-border);
+      border-radius: 20px;
+      padding: 18px 16px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .loan-sheet-amount {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--loan-blue);
+      line-height: 1.15;
+    }
+    .loan-sheet-amount.is-abono { color: var(--loan-green); }
+    .loan-sheet-pill {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: #FFFFFF;
+      border: 1px solid var(--loan-border);
+      font-size: 12.5px;
+      color: var(--loan-text);
+    }
+    .loan-sheet-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 0;
+      border-bottom: 1px solid #F0F3F1;
+      font-size: 13px;
+    }
+    .loan-sheet-row span:first-child { color: var(--loan-muted); }
+    .loan-sheet-row span:last-child { color: var(--loan-brown); font-weight: 600; text-align: right; }
+    .loan-sheet-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .loan-sheet-btn {
+      height: 46px;
+      border-radius: 999px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 13.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      text-decoration: none;
+      border: none;
+    }
+    .loan-sheet-btn.edit { background: var(--loan-blue); color: #FFFFFF; }
+    .loan-sheet-btn.delete { background: #FDECEC; color: var(--loan-error); }
 
     .loan-empty {
-      padding: 36px 20px;
+      padding: 40px 20px;
       text-align: center;
       color: var(--loan-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
     }
 
     .loan-empty .material-symbols-outlined {
-      font-size: 40px;
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      background: var(--loan-blue-tint);
+      font-size: 28px;
       color: var(--loan-blue);
-      opacity: 0.7;
-      margin-bottom: 8px;
+      opacity: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
     }
 
     .loan-empty h3 {
@@ -394,13 +566,53 @@
       line-height: 1.45;
     }
 
-    /* Bottom nav */
+    /* Bottom nav M3 */
+    .fin-bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 60;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: center;
+      height: calc(68px + env(safe-area-inset-bottom, 0px));
+      padding: 6px 12px env(safe-area-inset-bottom, 0px);
+      background: #FFFFFF;
+      border-top: 1px solid var(--loan-border);
+      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.04);
+    }
+    .fin-bottom-nav .fin-nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      text-decoration: none;
+      color: var(--loan-muted);
+      font-size: 11.5px;
+      font-weight: 500;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .fin-bottom-nav .fin-nav-pill {
+      width: 60px;
+      height: 30px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .fin-bottom-nav .fin-nav-pill .material-symbols-outlined {
+      font-size: 22px;
+    }
     .fin-bottom-nav .fin-nav-item.active .fin-nav-pill {
       background: var(--loan-blue-tint) !important;
       color: var(--loan-blue) !important;
     }
     .fin-bottom-nav .fin-nav-item.active .fin-nav-label {
       color: var(--loan-blue) !important;
+      font-weight: 700;
     }
   </style>
 </head>
@@ -412,10 +624,6 @@
       </a>
       <h1 class="prestamos-title">Préstamos</h1>
     </div>
-    <a href="/pages/admin/finanzas/registrar.html?tipo=prestamo" class="prestamos-add-pill">
-      <span class="material-symbols-outlined" style="font-size:18px;">add</span>
-      Nuevo
-    </a>
   </header>
 
   <main class="prestamos-wrap">
@@ -476,8 +684,46 @@
     </a>
   </nav>
 
+  <div class="loan-sheet-backdrop" id="loan-sheet-backdrop"></div>
+  <section class="loan-sheet" id="loan-sheet" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="loan-sheet-handle"></div>
+    <div class="loan-sheet-head">
+      <div class="loan-sheet-icon is-loan" id="ls-icon"></div>
+      <div class="loan-sheet-meta">
+        <div class="loan-sheet-badge" id="ls-badge">PRÉSTAMO</div>
+        <h3 class="loan-sheet-title" id="ls-title"></h3>
+      </div>
+      <button type="button" class="loan-sheet-close" id="ls-close" aria-label="Cerrar">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <div class="loan-sheet-amount-box">
+      <div class="loan-sheet-amount" id="ls-amount"></div>
+      <div class="loan-sheet-pill" id="ls-desc"></div>
+    </div>
+    <div class="loan-sheet-row">
+      <span>Fecha y hora</span>
+      <span id="ls-fecha"></span>
+    </div>
+    <div class="loan-sheet-row" style="border-bottom:none;">
+      <span>Método de pago</span>
+      <span id="ls-metodo"></span>
+    </div>
+    <div class="loan-sheet-actions">
+      <a href="#" class="loan-sheet-btn edit" id="ls-edit">
+        <span class="material-symbols-outlined" style="font-size:18px;">edit</span>
+        Editar
+      </a>
+      <button type="button" class="loan-sheet-btn delete" id="ls-delete">
+        <span class="material-symbols-outlined" style="font-size:18px;">delete</span>
+        Eliminar
+      </button>
+    </div>
+  </section>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/js/core/supabase.js"></script>
-  <script src="/js/finanzas/prestamos.js?v=1"></script>
+  <script src="/js/core/supabase-client-core.js"></script>
+  <script src="/js/core/supabase-auth.js"></script>
+  <script src="/js/finanzas/prestamos.js?v=4"></script>
 </body>
 </html>

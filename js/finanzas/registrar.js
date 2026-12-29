@@ -141,7 +141,10 @@ console.log("✏️ finanzas/registrar.js — INIT");
 
   function initUnifiedForm() {
     const user = JSON.parse(localStorage.getItem("cortero_user") || "null");
-    if (!user || user.rol !== "admin") return;
+    if (!user || user.rol !== "admin") {
+      showSnackbar("Inicia sesión como administrador para registrar movimientos.", "warn");
+      return;
+    }
 
     let tipo = "ingreso";
     let categoriaSeleccionada = null;
@@ -1147,20 +1150,21 @@ console.log("✏️ finanzas/registrar.js — INIT");
           const span = btn.querySelector(".fin-tipo-label") || btn.querySelector("span:last-child");
           if (span) span.style.fontWeight = "700";
           if (window.matchMedia("(max-width: 768px)").matches) {
-            const track = btn.closest(".fin-tipo-toggle-grid");
-            if (track && track.scrollWidth > track.clientWidth) {
-              requestAnimationFrame(() => {
-                const trackRect = track.getBoundingClientRect();
-                const btnRect = btn.getBoundingClientRect();
-                const targetLeft =
-                  track.scrollLeft + (btnRect.left - trackRect.left) - (track.clientWidth - btnRect.width) / 2;
-                const maxLeft = Math.max(0, track.scrollWidth - track.clientWidth);
-                track.scrollTo({
-                  left: Math.max(0, Math.min(targetLeft, maxLeft)),
-                  behavior: "smooth",
-                });
+            const scrollSelectedCard = () => {
+              const track = btn.closest(".fin-tipo-toggle-grid");
+              if (!track || track.scrollWidth <= track.clientWidth) return;
+              const trackRect = track.getBoundingClientRect();
+              const btnRect = btn.getBoundingClientRect();
+              const targetLeft =
+                track.scrollLeft + (btnRect.left - trackRect.left) - (track.clientWidth - btnRect.width) / 2;
+              const maxLeft = Math.max(0, track.scrollWidth - track.clientWidth);
+              track.scrollTo({
+                left: Math.max(0, Math.min(targetLeft, maxLeft)),
+                behavior: "smooth",
               });
-            }
+            };
+            requestAnimationFrame(scrollSelectedCard);
+            setTimeout(scrollSelectedCard, 120);
           }
         } else {
           const span = btn.querySelector(".fin-tipo-label") || btn.querySelector("span:last-child");

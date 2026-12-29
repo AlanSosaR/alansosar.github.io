@@ -33,8 +33,16 @@
 
     .page-fin-unified-registro .fin-content {
       max-width: 600px;
+      width: 100%;
+      box-sizing: border-box;
+      overflow-x: hidden;
       margin: 0 auto;
       padding: 4px 16px calc(96px + env(safe-area-inset-bottom, 12px)) !important;
+    }
+
+    body.page-fin-unified-registro,
+    body.page-fin-unified-registro * {
+      -webkit-tap-highlight-color: transparent;
     }
 
     /* Sub-cabecera contextual con separación del Header */
@@ -235,17 +243,29 @@
     }
 
     @media (max-width: 768px) {
+      .tipo-movimiento-section {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        overflow: hidden;
+      }
+
       .fin-tipo-toggle-grid {
         display: flex !important;
         flex-wrap: nowrap !important;
         gap: 10px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
         overflow-x: auto !important;
         overflow-y: visible !important;
         -webkit-overflow-scrolling: touch;
+        touch-action: pan-x;
         scroll-snap-type: x proximity;
-        scroll-padding-inline: 16px;
-        margin: -6px -16px 8px !important;
-        padding: 8px 16px 14px !important;
+        scroll-padding-inline: 4px;
+        margin: -2px 0 6px !important;
+        padding: 6px 4px 12px !important;
         scrollbar-width: none;
       }
 
@@ -254,9 +274,10 @@
       }
 
       .fin-tipo-toggle-grid .fin-tipo-btn {
-        flex: 0 0 calc((100% - 20px) / 3.15) !important;
-        min-width: 102px !important;
-        scroll-snap-align: start;
+        flex: 0 0 98px !important;
+        width: 98px !important;
+        min-width: 98px !important;
+        scroll-snap-align: center;
       }
     }
 
@@ -967,6 +988,9 @@
 
     body.page-fin-unified-registro .tipo-movimiento-section {
       margin-bottom: 4px !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
     }
 
     body.page-fin-unified-registro .fin-tipo-btn {
@@ -1423,7 +1447,7 @@
   </aside>
 
   <script src="/js/finanzas/date-picker-m3.js?v=5"></script>
-  <script src="/js/finanzas/registrar.js?v=5"></script>
+  <script src="/js/finanzas/registrar.js?v=6"></script>
   <script>
     (function() {
       function cleanAndSyncHeader() {

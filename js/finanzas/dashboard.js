@@ -1949,15 +1949,21 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       grupos[key].forEach((item, idx) => {
         const isIngreso = item.tipo === "ingreso";
         const isAhorro = item.tipo === "ahorro";
-        const typeClass = isIngreso ? "primary" : isAhorro ? "secondary" : "error";
-        const sign = isIngreso ? "+" : isAhorro ? "+" : "-";
-        const amtColor = isIngreso ? "#2E7D32" : isAhorro ? "#512615" : "#C62828";
-        const icon = CATEGORY_ICONS[item.categoria] || (isIngreso ? "north_east" : isAhorro ? "savings" : "south_east");
+        const isPrestamo = item.tipo === "prestamo";
+        const isCortaCafe = isPrestamo && /corta de caf/i.test(item.categoria || "");
+        const typeClass = isIngreso ? "primary" : isAhorro ? "secondary" : isPrestamo ? "info" : "error";
+        const sign = isIngreso ? "+" : isAhorro ? "+" : isPrestamo ? (/abono|devoluci/i.test(item.categoria || "") ? "+" : "-") : "-";
+        const amtColor = isIngreso ? "#2E7D32" : isAhorro ? "#512615" : isPrestamo ? "#1976D2" : "#C62828";
+        const leadingStyle = isPrestamo ? ' style="background:#E8F1FB;color:#1976D2;"' : "";
+        const icon = CATEGORY_ICONS[item.categoria] || (isIngreso ? "north_east" : isAhorro ? "savings" : isPrestamo ? "account_balance" : "south_east");
+        const iconHtml = isCortaCafe
+          ? `<span aria-hidden="true" style="display:inline-block;width:20px;height:20px;background-color:#1976D2;-webkit-mask:url('/imagenes/corta-cafe.png') center/contain no-repeat;mask:url('/imagenes/corta-cafe.png') center/contain no-repeat;"></span>`
+          : `<span class="material-symbols-outlined">${icon}</span>`;
 
         html += `
           <div class="fin-item" data-id="${item.id}" style="cursor:pointer;">
-            <div class="fin-item-leading ${typeClass}">
-              <span class="material-symbols-outlined">${icon}</span>
+            <div class="fin-item-leading ${typeClass}"${leadingStyle}>
+              ${iconHtml}
             </div>
             <div class="fin-item-body">
               <div class="fin-item-head">
@@ -2682,10 +2688,11 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     const isPorCobrar = Boolean(item.isPorCobrar);
     const isIngreso = item.tipo === "ingreso";
     const isAhorro = item.tipo === "ahorro";
-    const typeClass = isPorCobrar ? "primary" : isIngreso ? "primary" : isAhorro ? "secondary" : "error";
-    const typeLabel = isPorCobrar ? "Por cobrar" : isIngreso ? "Ingreso" : isAhorro ? "Ahorro" : "Egreso";
-    const sign = isPorCobrar ? "" : isIngreso ? "+" : isAhorro ? "+" : "−";
-    const icon = isPorCobrar ? "schedule" : (CATEGORY_ICONS[item.categoria] || (isIngreso ? "trending_up" : isAhorro ? "savings" : "trending_down"));
+    const isPrestamo = item.tipo === "prestamo";
+    const typeClass = isPorCobrar ? "primary" : isIngreso ? "primary" : isAhorro ? "secondary" : isPrestamo ? "info" : "error";
+    const typeLabel = isPorCobrar ? "Por cobrar" : isIngreso ? "Ingreso" : isAhorro ? "Ahorro" : isPrestamo ? "Préstamo" : "Egreso";
+    const sign = isPorCobrar ? "" : isIngreso ? "+" : isAhorro ? "+" : isPrestamo ? (/abono|devoluci/i.test(item.categoria || "") ? "+" : "−") : "−";
+    const icon = isPorCobrar ? "schedule" : (CATEGORY_ICONS[item.categoria] || (isIngreso ? "trending_up" : isAhorro ? "savings" : isPrestamo ? "account_balance" : "trending_down"));
 
     const fechaObj = new Date(item.fecha + "T" + (item.hora || "00:00:00"));
     const fechaStr = fechaObj.toLocaleDateString("es-HN", {
@@ -2835,16 +2842,26 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       }
     }
 
-    if (iconEl) iconEl.className = `fin-sheet-icon ${typeClass}`;
+    if (iconEl) {
+      iconEl.className = `fin-sheet-icon ${typeClass}`;
+      iconEl.style.background = isPrestamo ? "#E8F1FB" : "";
+      iconEl.style.color = isPrestamo ? "#1976D2" : "";
+    }
     if (iconSym) iconSym.textContent = icon;
     if (badgeEl) {
       badgeEl.className = `fin-sheet-type-badge ${typeClass}`;
       badgeEl.textContent = typeLabel;
+      badgeEl.style.color = isPrestamo ? "#1976D2" : "";
     }
     if (titleEl) titleEl.textContent = formatMovimientoTitulo(item.categoria);
     if (montoEl) {
       montoEl.className = `fin-sheet-monto ${typeClass}`;
       montoEl.textContent = `${sign}${fmtMonto(item.monto)}`;
+      montoEl.style.color = isPrestamo ? "#1976D2" : "";
+      montoEl.style.cursor = isPrestamo ? "pointer" : "";
+      montoEl.onclick = isPrestamo
+        ? () => { window.location.href = "/pages/admin/finanzas/prestamos.html"; }
+        : null;
     }
     if (notasEl) notasEl.textContent = item.notas || "—";
     if (rowNotas) rowNotas.style.display = item.notas ? "flex" : "none";
@@ -3327,8 +3344,9 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
   function renderFinSearchItem(item, query = "") {
     const isIngreso = item.tipo === "ingreso";
     const isAhorro = item.tipo === "ahorro";
-    const sign = isIngreso ? "+" : isAhorro ? "+" : "-";
-    const color = isIngreso ? "#2E7D32" : isAhorro ? "#512615" : "#C62828";
+    const isPrestamo = item.tipo === "prestamo";
+    const sign = isIngreso ? "+" : isAhorro ? "+" : isPrestamo ? (/abono|devoluci/i.test(item.categoria || "") ? "+" : "-") : "-";
+    const color = isIngreso ? "#2E7D32" : isAhorro ? "#512615" : isPrestamo ? "#1976D2" : "#C62828";
     const bg = isIngreso ? "#E8F5E9" : isAhorro ? "#F3ECE9" : "#FDECEC";
     const icon = CATEGORY_ICONS[item.categoria] || (isIngreso ? "north_east" : isAhorro ? "savings" : "south_east");
     const catHtml = highlightSearchMatch(formatMovimientoTitulo(item.categoria), query);

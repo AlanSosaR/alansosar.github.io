@@ -980,10 +980,14 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
             const fechaStr = d.toLocaleDateString("es-HN", {
                 day: "2-digit", month: "2-digit", year: "numeric"
             });
+            const fechaLargaRaw = d.toLocaleDateString("es-HN", {
+                weekday: "long", day: "numeric", month: "long", year: "numeric"
+            });
+            const fechaLarga = fechaLargaRaw.charAt(0).toUpperCase() + fechaLargaRaw.slice(1);
             const horaStr = d.toLocaleTimeString("es-HN", {
                 hour: "2-digit", minute: "2-digit"
             });
-            setTxt("order-date-display", `${fechaStr} • ${horaStr}`);
+            setTxt("order-date-display", `${fechaLarga} • ${horaStr}`);
             setTxt("fechaPedido", fechaStr);
             setTxt("horaPedido", horaStr);
         } else {
@@ -993,30 +997,23 @@ console.log("🛠️ admin_pedidos.js — INIT STITCH");
         }
 
         const statusBlock = document.querySelector(".status-block");
-        const payIcon = document.getElementById("f-pay-icon");
-        if (statusBlock) {
+        if (statusBlock) statusBlock.style.display = "none";
+
+        const originBadge = document.getElementById("invoiceOriginBadge");
+        const originIcon = document.getElementById("invoiceOriginIcon");
+        const originLabel = document.getElementById("invoiceOriginLabel");
+        if (originBadge && originIcon && originLabel) {
             if (isVentaRapida) {
-                statusBlock.style.display = "none";
+                originIcon.textContent = "bolt";
+                originLabel.textContent = "Venta rápida";
+            } else if (isPOS) {
+                originIcon.textContent = "point_of_sale";
+                originLabel.textContent = "Venta en local";
             } else {
-                statusBlock.style.display = "";
-                setTxt("f-pay-title", isPOS ? "Venta en local" : "Pedido Web");
-                const paySub = document.getElementById("f-pay-subtitle");
-                if (paySub) {
-                    paySub.textContent = "";
-                    paySub.style.display = "none";
-                }
-                if (payIcon) {
-                    const innerIcon = isPOS
-                        ? '<span class="material-symbols-outlined" style="position:relative;z-index:1;font-size:20px;color:#377b4c;font-variation-settings:\'FILL\' 1;">point_of_sale</span>'
-                        : '<span class="material-symbols-outlined" style="position:relative;z-index:1;font-size:20px;color:#377b4c;">language</span>';
-                    payIcon.innerHTML = `
-                        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="position:absolute;inset:0;width:100%;height:100%;">
-                            <path fill="#E4F0E7" d="M50 3 C59 3 63 11 71 13 C79 15 88 12 92 20 C96 28 90 36 92 44 C94 52 99 60 95 68 C91 76 82 76 76 83 C70 90 68 97 59 97 C50 97 45 91 37 93 C29 95 21 93 16 85 C11 77 14 69 9 62 C4 55 2 46 6 38 C10 30 19 29 24 22 C29 15 32 6 41 4 C44 3.3 47 3 50 3 Z" />
-                        </svg>
-                        ${innerIcon}
-                    `;
-                }
+                originIcon.textContent = "language";
+                originLabel.textContent = "Pedido Web";
             }
+            originBadge.style.display = "inline-flex";
         }
 
         const estadoContainer = document.getElementById("estado-pildora-container");
