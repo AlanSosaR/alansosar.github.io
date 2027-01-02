@@ -361,6 +361,121 @@
 
     .loan-more-btn:active { background: #EEF2EF; }
 
+    /* Acordeón Finca Manager integrado como fila normal (igual que Maíz) */
+    .fm-card {
+      margin: 0;
+      border-radius: 0;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid #F0F3F1;
+      padding: 12px 12px 12px 16px;
+    }
+    .fm-card:last-child { border-bottom: none; }
+    .fm-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .fm-card-left {
+      flex: 1;
+      min-width: 0;
+    }
+    .fm-card-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .fm-card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #111827;
+      line-height: 1.25;
+    }
+    .fm-pill-cosecha {
+      background: #E8F1FB;
+      color: #1976D2;
+      border: 1px solid rgba(25, 118, 210, 0.22);
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 9px;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+    .fm-card-sub {
+      margin-top: 3px;
+      font-size: 12px;
+      color: #5a6b58;
+      line-height: 1.3;
+    }
+    .fm-card-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .fm-card-total {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #1976D2;
+      white-space: nowrap;
+    }
+    .fm-chevron {
+      font-size: 20px;
+      color: #1976D2;
+      transition: transform 0.22s ease;
+    }
+    .fm-card.open .fm-chevron {
+      transform: rotate(180deg);
+    }
+    .fm-card-body {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      border-top: 1px dashed #e3ebe0;
+      margin-top: 10px;
+      padding-top: 10px;
+    }
+    .fm-card.open .fm-card-body {
+      display: flex;
+    }
+    .fm-sub-item {
+      background: #ffffff;
+      border: 1px solid #e8eee6;
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .fm-sub-left { flex: 1; min-width: 0; }
+    .fm-sub-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: #111827;
+      line-height: 1.25;
+    }
+    .fm-sub-desc {
+      margin-top: 2px;
+      font-size: 12.5px;
+      color: #5a6b58;
+      line-height: 1.3;
+    }
+    .fm-sub-amount {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #1976D2;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
     /* Bottom sheet detalle préstamo (M3) */
     .loan-sheet-backdrop {
       position: fixed;
@@ -724,6 +839,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/js/core/supabase-client-core.js"></script>
   <script src="/js/core/supabase-auth.js"></script>
-  <script src="/js/finanzas/prestamos.js?v=4"></script>
+  <script src="/js/finanzas/prestamos.js?v=13"></script>
 </body>
 </html>

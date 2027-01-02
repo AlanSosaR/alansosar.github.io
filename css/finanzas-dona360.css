@@ -1114,13 +1114,17 @@ body.finanzas-page {
 /* Carrusel de Filter Chips (Salto de línea abajo con scroll horizontal nativo) */
 .fin-filter-chips-carousel {
   width: 100%;
-  overflow: hidden;
+  flex-shrink: 0 !important;
+  min-height: 44px;
+  overflow: visible;
   margin-top: 2px;
+  margin-bottom: 6px;
 }
 
 .fin-filter-chips {
   display: flex !important;
   align-items: center;
+  flex-wrap: nowrap;
   gap: 8px;
   overflow-x: auto !important;
   scroll-behavior: smooth;

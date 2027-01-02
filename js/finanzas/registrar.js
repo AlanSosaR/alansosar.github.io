@@ -100,6 +100,92 @@ console.log("✏️ finanzas/registrar.js — INIT");
     return label === CATEGORIA_CORTA;
   }
 
+  function normalizeUnicodeFracs(str) {
+    return String(str || "")
+      .replace(/¼/g, " 1/4")
+      .replace(/½/g, " 1/2")
+      .replace(/¾/g, " 3/4")
+      .replace(/⅛/g, " 1/8")
+      .replace(/⅜/g, " 3/8")
+      .replace(/⅝/g, " 5/8")
+      .replace(/⅞/g, " 7/8");
+  }
+
+  function toUnicodeFracDisplay(rawNum) {
+    const whole = Math.floor(rawNum + 1e-6);
+    const frac = rawNum - whole;
+    if (frac < 1e-4) return String(whole);
+    const fracs = [[0.25, "¼"], [0.5, "½"], [0.75, "¾"], [0.125, "⅛"], [0.375, "⅜"], [0.625, "⅝"], [0.875, "⅞"]];
+    for (const [dec, txt] of fracs) {
+      if (Math.abs(frac - dec) < 0.01) return whole > 0 ? `${whole} ${txt}` : txt;
+    }
+    return String(Number(rawNum.toFixed(2)));
+  }
+
+  function parseLatasInput(raw) {
+    const s = normalizeUnicodeFracs(raw).trim().replace(/,/g, ".");
+    if (!s) return null;
+    // Mixto: "29 1/2" o "29 y 1/2"
+    let m = s.match(/(\d+(?:\.\d+)?)\s*(?:latas?\s*)?(?:y|\+|&|\s)\s*(\d+)\s*\/\s*(\d+)/i);
+    if (m) {
+      const whole = parseFloat(m[1]);
+      const num = parseFloat(m[2]);
+      const den = parseFloat(m[3]);
+      if (Number.isFinite(whole) && Number.isFinite(num) && Number.isFinite(den) && den > 0) {
+        const val = whole + num / den;
+        return { display: toUnicodeFracDisplay(val), value: val };
+      }
+    }
+    // Fracción simple: "1/2", "3/4"
+    m = s.match(/(\d+)\s*\/\s*(\d+)/);
+    if (m) {
+      const num = parseFloat(m[1]);
+      const den = parseFloat(m[2]);
+      if (Number.isFinite(num) && Number.isFinite(den) && den > 0) {
+        const val = num / den;
+        return { display: toUnicodeFracDisplay(val), value: val };
+      }
+    }
+    // Decimal o entero: "28.25", "4"
+    m = s.match(/(\d+(?:\.\d+)?)/);
+    if (m) {
+      const val = parseFloat(m[1]);
+      if (Number.isFinite(val)) {
+        return { display: toUnicodeFracDisplay(val), value: val };
+      }
+    }
+    return null;
+  }
+
+  function formatLatasEnTexto(text) {
+    return String(text || "").replace(/(\d+(?:[.,]\d+)?)(\s*latas?)/gi, (_, numStr, unit) => {
+      const n = parseFloat(numStr.replace(",", "."));
+      if (!Number.isFinite(n)) return `${numStr}${unit}`;
+      return `${toUnicodeFracDisplay(n)}${unit}`;
+    });
+  }
+
+  function extractLatasDisplay(text) {
+    const s = normalizeUnicodeFracs(text);
+    if (!s) return "";
+    // "29 latas y 1/2", "29 y 1/2 latas", "29 1/2 latas"
+    let m = s.match(/(\d+(?:\.\d+)?)\s*(?:latas?\s*)?(?:y|\+)\s*(\d+)\s*\/\s*(\d+)/i);
+    if (m && parseFloat(m[3]) > 0) return toUnicodeFracDisplay(parseFloat(m[1]) + parseFloat(m[2]) / parseFloat(m[3]));
+    m = s.match(/(\d+(?:\.\d+)?)\s+(\d+)\s*\/\s*(\d+)\s*latas?/i);
+    if (m && parseFloat(m[3]) > 0) return toUnicodeFracDisplay(parseFloat(m[1]) + parseFloat(m[2]) / parseFloat(m[3]));
+    // "1/2 lata"
+    m = s.match(/(\d+)\s*\/\s*(\d+)\s*latas?/i);
+    if (m && parseFloat(m[2]) > 0) return toUnicodeFracDisplay(parseFloat(m[1]) / parseFloat(m[2]));
+    // "28.25 latas" o "4 latas" -> convierte decimales exactos (.25, .5, .75) a fracción
+    m = s.match(/(\d+(?:[.,]\d+)?)\s*latas?/i);
+    if (m) {
+      const rawNum = parseFloat(m[1].replace(",", "."));
+      if (Number.isFinite(rawNum)) return toUnicodeFracDisplay(rawNum);
+      return m[1].replace(",", ".");
+    }
+    return "";
+  }
+
   function formatDateCompact(dateObj) {
     if (!dateObj || Number.isNaN(dateObj.getTime())) return "";
     const d = String(dateObj.getDate()).padStart(2, "0");
@@ -242,7 +328,7 @@ console.log("✏️ finanzas/registrar.js — INIT");
         updateTipo(data.tipo);
         montoInput.value = Number(data.monto).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         montoValor = data.monto;
-        conceptoInput.value = data.concepto;
+        conceptoInput.value = isCategoriaCorta(data.categoria) ? formatLatasEnTexto(data.concepto) : data.concepto;
         fechaInput.value = data.fecha;
         fechaDisplay.value = formatDateCompact(new Date(data.fecha + "T12:00:00"));
         guardarBtn.innerHTML = `<span class="material-symbols-outlined" style="font-size:18px;">save</span> Actualizar ${getTipoMeta(data.tipo).label}`;
@@ -257,6 +343,10 @@ console.log("✏️ finanzas/registrar.js — INIT");
             updateTrigger(data.categoria, match.icon || "category");
             mostrarAcciones(data.categoria);
             actualizarCamposEspeciales(data.categoria);
+            if (isCategoriaCorta(data.categoria) && latasInput) {
+              const extracted = extractLatasDisplay(`${data.concepto || ""} ${data.notas || ""}`);
+              if (extracted) latasInput.value = extracted;
+            }
             if (isCategoriaCafe(data.categoria)) {
               if (data.cantidad_libras != null) cantidadInput.value = Number(data.cantidad_libras).toFixed(2);
               if (data.precio_por_libra != null) precioInput.value = Number(data.precio_por_libra).toFixed(2);
@@ -354,11 +444,24 @@ console.log("✏️ finanzas/registrar.js — INIT");
             }
           }
 
-          const rawLatas = (latasInput?.value || "").replace(/[^0-9.]/g, "");
-          const latasVal = parseFloat(rawLatas);
-          const conceptoFinal = isCategoriaCorta(categoriaSeleccionada) && Number.isFinite(latasVal) && latasVal > 0 && !/\blatas?\b/i.test(concepto)
-            ? `${concepto} (${latasVal} ${latasVal === 1 ? "lata" : "latas"})`
-            : concepto;
+          const latasParsed = isCategoriaCorta(categoriaSeleccionada)
+            ? parseLatasInput(latasInput?.value || "")
+            : null;
+          let conceptoFinal = concepto;
+          if (latasParsed && latasParsed.value > 0) {
+            const unit = latasParsed.value === 1 ? "lata" : "latas";
+            const newTag = `${latasParsed.display} ${unit}`;
+            if (/\(\s*\d+(?:[.,]\d+)?(?:\s*(?:y|\+|\s)\s*\d+\s*\/\s*\d+)?\s*latas?\s*\)/i.test(conceptoFinal) ||
+                /\(\s*\d+\s*\/\s*\d+\s*latas?\s*\)/i.test(conceptoFinal)) {
+              conceptoFinal = conceptoFinal.replace(/\(\s*(?:\d+(?:[.,]\d+)?(?:\s*(?:y|\+|\s)\s*\d+\s*\/\s*\d+)?|\d+\s*\/\s*\d+)\s*latas?\s*\)/i, `(${newTag})`);
+            } else if (/\d+(?:[.,]\d+)?\s*(?:latas?\s*)?(?:y|\+)\s*\d+\s*\/\s*\d+/i.test(conceptoFinal)) {
+              conceptoFinal = conceptoFinal.replace(/\d+(?:[.,]\d+)?\s*(?:latas?\s*)?(?:y|\+)\s*\d+\s*\/\s*\d+(?:\s*latas?)?/i, newTag);
+            } else if (/(?:\d+(?:[.,]\d+)?(?:\s+\d+\s*\/\s*\d+)?|\d+\s*\/\s*\d+)\s*latas?/i.test(conceptoFinal)) {
+              conceptoFinal = conceptoFinal.replace(/(?:\d+(?:[.,]\d+)?(?:\s+\d+\s*\/\s*\d+)?|\d+\s*\/\s*\d+)\s*latas?/i, newTag);
+            } else {
+              conceptoFinal = `${conceptoFinal} (${newTag})`;
+            }
+          }
 
           const payloadBase = {
             tipo,

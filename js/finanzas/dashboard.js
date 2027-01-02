@@ -1851,6 +1851,19 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
       });
       container.innerHTML = html;
 
+    container.querySelectorAll(".fm-acc-header").forEach((hdr) => {
+      hdr.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const card = hdr.closest(".fm-acc-card");
+        const body = card?.querySelector(".fm-acc-body");
+        const chev = card?.querySelector(".fm-acc-chev");
+        if (!body) return;
+        const isOpen = body.style.display === "flex";
+        body.style.display = isOpen ? "none" : "flex";
+        if (chev) chev.style.transform = isOpen ? "rotate(0deg)" : "rotate(180deg)";
+      });
+    });
+
       container.querySelectorAll(".fin-item[data-order-id]").forEach((el) => {
         el.addEventListener("click", () => {
           const orderId = el.dataset.orderId;
@@ -1891,6 +1904,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     if (filtro === "ingreso") filtered = data.filter((r) => r.tipo === "ingreso");
     else if (filtro === "egreso") filtered = data.filter((r) => r.tipo === "egreso");
     else if (filtro === "ahorro") filtered = data.filter((r) => r.tipo === "ahorro");
+    else if (filtro === "prestamo") filtered = data.filter((r) => r.tipo === "prestamo");
 
     const q = busqueda.trim().toLowerCase();
     if (q) {
@@ -1947,6 +1961,107 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     Object.keys(grupos).forEach((key) => {
       html += `<div class="fin-grupo-header">${key}</div>`;
       grupos[key].forEach((item, idx) => {
+        const fmMeta = (() => {
+          const raw = String(item.notas || "");
+          let meta = null;
+          let cleanNotas = raw;
+          const marker = "[fm_json:";
+          const startIdx = raw.indexOf(marker);
+          if (startIdx !== -1) {
+            const jsonStart = startIdx + marker.length;
+            let depth = 0, inStr = false, esc = false, endIdx = -1;
+            for (let i = jsonStart; i < raw.length; i++) {
+              const ch = raw[i];
+              if (inStr) {
+                if (esc) esc = false;
+                else if (ch === "\\") esc = true;
+                else if (ch === '"') inStr = false;
+              } else {
+                if (ch === '"') inStr = true;
+                else if (ch === "{") depth++;
+                else if (ch === "}") {
+                  depth--;
+                  if (depth === 0) { endIdx = i; break; }
+                }
+              }
+            }
+            if (endIdx !== -1) {
+              try { meta = JSON.parse(raw.slice(jsonStart, endIdx + 1)); } catch (_) {}
+              const closeBracket = raw[endIdx + 1] === "]" ? endIdx + 2 : endIdx + 1;
+              cleanNotas = (raw.slice(0, startIdx) + raw.slice(closeBracket));
+            }
+          }
+          cleanNotas = cleanNotas.replace(/\[fm_ref:[^\]]+\]/g, "").trim();
+          return { meta, cleanNotas };
+        })();
+
+        const fmtLatasF = (val) => {
+          const n = Number(val) || 0;
+          const whole = Math.floor(n);
+          const frac = Math.round((n - whole) * 4) / 4;
+          const sym = frac === 0.25 ? "¼" : frac === 0.5 ? "½" : frac === 0.75 ? "¾" : "";
+          if (whole === 0 && sym) return sym;
+          return sym ? `${whole} ${sym}` : String(whole);
+        };
+
+        const fmtLShort = (n) => {
+          const num = Number(n) || 0;
+          return Math.abs(num - Math.round(num)) < 0.005
+            ? Math.round(num).toLocaleString("en-US")
+            : num.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        };
+
+        if (fmMeta.meta && Array.isArray(fmMeta.meta.items) && fmMeta.meta.items.length > 0) {
+          const m = fmMeta.meta;
+          const semanaTxt = String(m.semana || "Cosecha")
+            .replace(/^Sem\.\s*/i, "Semana ")
+            .replace(/–/g, " – ");
+          const fd = item.fecha ? new Date(`${item.fecha}T12:00:00`) : null;
+          const fechaCorta = fd && !Number.isNaN(fd.getTime())
+            ? fd.toLocaleDateString("es-HN", { day: "numeric", month: "short" }).replace(".", "")
+            : (item.fecha || "");
+          const loteTxt = m.lote ? ` · Lote ${m.lote}` : "";
+          const subItemsHtml = m.items.map((it) => {
+            const lNum = Number(it.latas) || 0;
+            const unit = Math.abs(lNum - 1) < 1e-4 ? "lata" : "latas";
+            return `
+              <div style="background:#ffffff;border:1px solid #e8eee6;border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+                <div style="min-width:0;flex:1;">
+                  <div style="font-size:14px;font-weight:700;color:#111827;line-height:1.25;">${String(it.nombre || "Colaborador").replace(/</g, "&lt;")}</div>
+                  <div style="margin-top:3px;font-size:12.5px;color:#5a6b58;line-height:1.3;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <span style="display:inline-flex;align-items:center;background:#E8F3EB;color:#2E7D32;font-weight:700;font-size:11.5px;padding:1px 8px;border-radius:999px;white-space:nowrap;">${fmtLatasF(lNum)} ${unit}</span>
+                    <span>de café${String(loteTxt).replace(/</g, "&lt;")}</span>
+                  </div>
+                </div>
+                <div style="font-family:'JetBrains Mono',monospace;font-size:14.5px;font-weight:700;color:#1976D2;white-space:nowrap;flex-shrink:0;">– L ${fmtLShort(it.monto)}</div>
+              </div>`;
+          }).join("");
+
+          html += `
+            <div class="fm-acc-card" data-fm-id="${item.id}" style="margin:0;border-radius:0;background:transparent;border:none;padding:12px 0;">
+              <div class="fm-acc-header" style="display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;user-select:none;">
+                <div style="width:40px;height:40px;border-radius:50%;background:#E8F1FB;color:#1976D2;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
+                  <span aria-hidden="true" style="display:inline-block;width:20px;height:20px;background-color:#1976D2;-webkit-mask:url('/imagenes/corta-cafe.png') center/contain no-repeat;mask:url('/imagenes/corta-cafe.png') center/contain no-repeat;"></span>
+                </div>
+                <div style="flex:1;min-width:0;">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span style="font-size:14px;font-weight:700;color:#111827;">${String(semanaTxt).replace(/</g, "&lt;")}</span>
+                    <span style="background:#E8F1FB;color:#1976D2;border:1px solid rgba(25,118,210,0.22);border-radius:999px;font-size:11px;font-weight:700;padding:2px 9px;white-space:nowrap;">Cosecha</span>
+                  </div>
+                  <div style="margin-top:3px;font-size:12px;color:#5a6b58;">${m.items.length} movimientos · ${fmtLatasF(m.total_latas)} latas · Registrado ${fechaCorta}</div>
+                </div>
+                <div style="display:inline-flex;align-items:center;gap:4px;flex-shrink:0;">
+                  <span style="font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700;color:#1976D2;white-space:nowrap;">– L ${fmtLShort(m.total_monto != null ? m.total_monto : item.monto)}</span>
+                  <span class="material-symbols-outlined fm-acc-chev" style="font-size:20px;color:#1976D2;transition:transform 0.22s ease;">expand_more</span>
+                </div>
+              </div>
+              <div class="fm-acc-body" style="display:none;flex-direction:column;gap:8px;border-top:1px dashed #e3ebe0;margin-top:10px;padding-top:10px;">
+                ${subItemsHtml}
+              </div>
+            </div>`;
+          return;
+        }
+
         const isIngreso = item.tipo === "ingreso";
         const isAhorro = item.tipo === "ahorro";
         const isPrestamo = item.tipo === "prestamo";
@@ -1972,7 +2087,7 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
                   ${fmtMontoHTML(item.monto, sign, amtColor)}
                 </div>
               </div>
-              <div class="fin-item-categoria">${item.notas || item.concepto || "Sin notas adicionales"}</div>
+              <div class="fin-item-categoria">${fmMeta.cleanNotas || item.concepto || "Sin notas adicionales"}</div>
             </div>
             <span class="material-symbols-outlined fin-item-chevron">chevron_right</span>
           </div>`;
@@ -1983,6 +2098,19 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     });
 
     container.innerHTML = html;
+
+    container.querySelectorAll(".fm-acc-header").forEach((hdr) => {
+      hdr.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const card = hdr.closest(".fm-acc-card");
+        const body = card?.querySelector(".fm-acc-body");
+        const chev = card?.querySelector(".fm-acc-chev");
+        if (!body) return;
+        const isOpen = body.style.display === "flex";
+        body.style.display = isOpen ? "none" : "flex";
+        if (chev) chev.style.transform = isOpen ? "rotate(0deg)" : "rotate(180deg)";
+      });
+    });
 
     // Conectar clic para abrir el M3 Bottom Sheet
     container.querySelectorAll(".fin-item").forEach((el) => {
@@ -2863,8 +2991,89 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
         ? () => { window.location.href = "/pages/admin/finanzas/prestamos.html"; }
         : null;
     }
-    if (notasEl) notasEl.textContent = item.notas || "—";
-    if (rowNotas) rowNotas.style.display = item.notas ? "flex" : "none";
+    const fmSheetRaw = String(item.notas || "");
+    let fmSheetMeta = null;
+    let cleanSheetNotas = fmSheetRaw;
+    {
+      const marker = "[fm_json:";
+      const startIdx = fmSheetRaw.indexOf(marker);
+      if (startIdx !== -1) {
+        const jsonStart = startIdx + marker.length;
+        let depth = 0, inStr = false, esc = false, endIdx = -1;
+        for (let i = jsonStart; i < fmSheetRaw.length; i++) {
+          const ch = fmSheetRaw[i];
+          if (inStr) {
+            if (esc) esc = false;
+            else if (ch === "\\") esc = true;
+            else if (ch === '"') inStr = false;
+          } else {
+            if (ch === '"') inStr = true;
+            else if (ch === "{") depth++;
+            else if (ch === "}") {
+              depth--;
+              if (depth === 0) { endIdx = i; break; }
+            }
+          }
+        }
+        if (endIdx !== -1) {
+          try { fmSheetMeta = JSON.parse(fmSheetRaw.slice(jsonStart, endIdx + 1)); } catch (_) {}
+          const closeBracket = fmSheetRaw[endIdx + 1] === "]" ? endIdx + 2 : endIdx + 1;
+          cleanSheetNotas = fmSheetRaw.slice(0, startIdx) + fmSheetRaw.slice(closeBracket);
+        }
+      }
+      cleanSheetNotas = cleanSheetNotas.replace(/\[fm_ref:[^\]]+\]/g, "").trim();
+    }
+    if (notasEl && rowNotas) {
+      if (fmSheetMeta && Array.isArray(fmSheetMeta.items) && fmSheetMeta.items.length > 0) {
+        const loteTxt = fmSheetMeta.lote ? ` · Lote ${fmSheetMeta.lote}` : "";
+        const fmtLatasS = (val) => {
+          const n = Number(val) || 0;
+          const whole = Math.floor(n);
+          const frac = Math.round((n - whole) * 4) / 4;
+          const sym = frac === 0.25 ? "¼" : frac === 0.5 ? "½" : frac === 0.75 ? "¾" : "";
+          if (whole === 0 && sym) return sym;
+          return sym ? `${whole} ${sym}` : String(whole);
+        };
+        const rowsHtml = fmSheetMeta.items.map((it) => {
+          const lNum = Number(it.latas) || 0;
+          const unit = Math.abs(lNum - 1) < 1e-4 ? "lata" : "latas";
+          const mVal = Number(it.monto) || 0;
+          const mTxt = Math.abs(mVal - Math.round(mVal)) < 0.005
+            ? Math.round(mVal).toLocaleString("en-US")
+            : mVal.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          return `
+            <div style="background:#ffffff;border:1px solid #e8eee6;border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;box-sizing:border-box;">
+              <div style="min-width:0;flex:1;">
+                <div style="font-size:13px;font-weight:700;color:#111827;line-height:1.25;">${String(it.nombre || "Colaborador").replace(/</g, "&lt;")}</div>
+                <div style="margin-top:3px;font-size:12px;color:#5a6b58;line-height:1.3;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span style="display:inline-flex;align-items:center;background:#E8F3EB;color:#2E7D32;font-weight:700;font-size:11px;padding:1px 7px;border-radius:999px;white-space:nowrap;">${fmtLatasS(lNum)} ${unit}</span>
+                  <span>de café${String(loteTxt).replace(/</g, "&lt;")}</span>
+                </div>
+              </div>
+              <div style="font-family:'JetBrains Mono',monospace;font-size:13.5px;font-weight:700;color:#1976D2;white-space:nowrap;flex-shrink:0;">– L ${mTxt}</div>
+            </div>`;
+        }).join("");
+        rowNotas.style.display = "flex";
+        rowNotas.style.flexDirection = "column";
+        rowNotas.style.alignItems = "stretch";
+        rowNotas.style.gap = "8px";
+        notasEl.style.width = "100%";
+        notasEl.style.display = "flex";
+        notasEl.style.flexDirection = "column";
+        notasEl.style.gap = "8px";
+        notasEl.innerHTML = rowsHtml;
+      } else {
+        rowNotas.style.flexDirection = "";
+        rowNotas.style.alignItems = "";
+        rowNotas.style.gap = "";
+        notasEl.style.width = "";
+        notasEl.style.display = "";
+        notasEl.style.flexDirection = "";
+        notasEl.style.gap = "";
+        notasEl.textContent = cleanSheetNotas || "—";
+        rowNotas.style.display = cleanSheetNotas ? "flex" : "none";
+      }
+    }
     if (fechaEl) fechaEl.textContent = `${fechaStr}${horaStr ? ` · ${horaStr}` : ""}`;
     if (metodoEl) metodoEl.textContent = item.metodo_pago || "Efectivo";
 
@@ -3350,7 +3559,10 @@ console.log("📊 finanzas/dashboard.js — INIT (Material 3 Expressive & Dona 3
     const bg = isIngreso ? "#E8F5E9" : isAhorro ? "#F3ECE9" : "#FDECEC";
     const icon = CATEGORY_ICONS[item.categoria] || (isIngreso ? "north_east" : isAhorro ? "savings" : "south_east");
     const catHtml = highlightSearchMatch(formatMovimientoTitulo(item.categoria), query);
-    const subText = item.notas || item.concepto || item.fecha || "Sin notas";
+    const subText = String(item.notas || "")
+      .replace(/\[fm_json:\{[\s\S]*?\}\]/g, "")
+      .replace(/\[fm_ref:[^\]]+\]/g, "")
+      .trim() || item.concepto || item.fecha || "Sin notas";
     const subHtml = highlightSearchMatch(subText, query);
 
     return `
